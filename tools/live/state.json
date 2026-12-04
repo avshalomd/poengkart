@@ -14,6 +14,7 @@
   "420bb0d27100cb29e9298eb91e5987284589cc9411e4934a0bc2c5859e9c7a2f": "2a5b3b9e10f97690911e6b8b5e42a2fe0cbff693ce65eebe43dc559091569d90",
   "49657a8fc08b5303c4657e93c847fef71c25832f69a5ca6e0f41f37c7e39a749": "09334e74128b8846d96d5955f2b40c339736615cf59c1bb24aca86d73b7f9892",
   "49fd6bd5832352bf660a6b8bb9c4a8148eeda456109febaa3c5958c66d8dd522": "5e7a7acb840e09dc3f3a49d48ab6393b7646e4fbeb1c4447809a7c16384c1119",
+  "4a4ef3a79525b8bd645f2dae8e451783aaede8cc7ee70aa7598fbcf2641c16b2": "673638393b03dbe199a937f1a81625df757852737362b247e954d890f9baa2e6",
   "4b46838ce8841d36656299a950a7a98fca2391d4b7411932ad09472e025d0f2e": "70bdd5aa5b2aa5472906c5f969f2f1e0318fe045009b8a68bcd314e1777052f9",
   "4c766d132631b062c37eb3df7796fb1f635fba651a79e7976f08001ce6d8fcea": "98ca60a4ddeffbe2e11ea40960e09fbc9b047e4495fdd5b3eb43058d2b1cd6aa",
   "4d672e74caba5dd5c7a15c422284bb191d3bc6de3e7aad302323e4eb60d11b20": "a58a407a128dc7e90f0eba255cd840a7f13fd4f3fc92134500db0fa6da35b3bb",
@@ -61,10 +62,11 @@
   "akershus": {
    "seen": {
     "https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/poenggrenser.222835.aspx": {
-     "file": "akershus/akershus-2026-2027-rev2.html",
+     "captured": "2026-12-04",
+     "file": "akershus/akershus-2026-2027-rev3.html",
      "label": "Poenggrenser [2026]",
      "name": "akershus-2026-2027.html",
-     "sha256": "6e85a5124609cc1fff71e03a9275a7329d79a6236a94ba44699f1b24017950bc"
+     "sha256": "4a4ef3a79525b8bd645f2dae8e451783aaede8cc7ee70aa7598fbcf2641c16b2"
     }
    }
   },
@@ -86,7 +88,7 @@
      "file": "buskerud/buskerud-2026-2027-rev2.html",
      "label": "Her finner du nedre poenggrense for inntak i Buskerud 2026-2027",
      "name": "buskerud-2026-2027.html",
-     "sha256": "310ca764d015c56a87615b425ee0ed7dc54ee4502cd60e93a0c18c07b52ff6fb"
+     "sha256": "4feee486567e25e82c5832b6a41ad2328e1f55f26f2fcecda69bea156624e9f3"
     }
    }
   },
@@ -106,7 +108,7 @@
      "file": "mro/mro-powerbi-2026-2027.json",
      "label": "Karakterer",
      "name": "mro-powerbi-2026-2027.json",
-     "sha256": "e809b9207c1193ea7cdbc26de3e87728e43e8da092d412d2ffc02b1b7039644b"
+     "sha256": "89cc70c830bcad2290573c1bafe8f4d0aa710388b45c5e63388bf27c909f0c0f"
     }
    }
   },
@@ -116,7 +118,7 @@
      "file": "oslo/oslo-2026.html",
      "label": "inntaksrunde i 2026",
      "name": "oslo-2026.html",
-     "sha256": "f208230979e9e48f38b58000c29c0023b06e0a09855a113e6168fef0e628c11d"
+     "sha256": "4d67149f4970f79337a221b87d4814258a8e75ee5a5f4baa8019ed1db7e570a9"
     }
    }
   },
