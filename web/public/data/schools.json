@@ -3198,7 +3198,7 @@
      "grep": "STUSP1----",
      "values_r1": {
       "2025": 50.3,
-      "2026": "open"
+      "2026": 51.9
      }
     }
    ],
@@ -30700,8 +30700,8 @@
    "nsr_name": "Sunndal vidaregåande skole",
    "kommune": "Sunndal",
    "sted": "Sunndalsøra",
-   "lat": 62.66917,
-   "lon": 8.59046
+   "lat": 62.6691,
+   "lon": 8.59118
   },
   {
    "name": "Surnadal vidaregåande skule",
