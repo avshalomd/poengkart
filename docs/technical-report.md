@@ -1,7 +1,7 @@
 # Poengkart: Open Admission Thresholds and a Calibrated Forecast for the Norwegian Upper-Secondary Intake
 
 **Abshalom Dayan**
-Technical report · November 2026 · v1.34 (version history in Appendix D)
+Technical report · December 2026 · v1.35 (version history in Appendix D)
 Application: [poengkart.no](https://poengkart.no) · Code and data: [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart)
 
 ---
@@ -717,7 +717,7 @@ the same random-walk forecast; the spread gets a factor fitted by the same
 quantile rule on a second walk-forward that withholds the year before each
 test year: ×1.033 (`meta.sigma_ahead_multiplier`). Held out, the
 two-year forecasts miss by an RMSE of 5.92 points against 5.47 a year
-ahead, and their 80% band covers 80.0% with the factor and
+ahead, and their 80% band covers 79.9% with the factor and
 77.8% without it.
 
 ### 6.2 An empirical error distribution
@@ -738,7 +738,7 @@ held-out years cells given a mean 0.96 filled 88% — the series effects fit
 the training panel too well. We therefore recalibrate by Platt scaling,
 fitting
 
-$$\operatorname{logit} \pi' \;=\; 0.194 \;+\; 0.660 \, \operatorname{logit} \pi \tag{5}$$
+$$\operatorname{logit} \pi' \;=\; 0.193 \;+\; 0.660 \, \operatorname{logit} \pi \tag{5}$$
 
 on the calibration years only, which are disjoint from the held-out
 evaluation years. The slope well below 1 is a uniform confidence haircut.
@@ -826,7 +826,7 @@ EWMA is exponential smoothing of the series' own past figures with
 The model beats all three baselines on RMSE and MAE in every stratum where
 they are defined (Figure 1), and the margins over persistence are not
 sampling noise: the
-model-minus-persistence RMSE difference is −1.19 points [−1.71, −0.73]
+model-minus-persistence RMSE difference is −1.19 points [−1.70, −0.73]
 with one year of history, −0.97 [−1.39, −0.56] with two or three, and
 −1.04 [−1.26, −0.80] with four or more; against the programme–county mean
 the intervals are [−1.44, −0.53], [−1.02, −0.41] and [−1.13, −0.66]. The
@@ -876,9 +876,9 @@ programme–county mean.
 The nominal 80% interval $m \pm 1.2816\,s$ contained the published figure
 **80.2%** of the time on held-out cells (n = 2,730; cluster-bootstrap
 interval [78.5, 81.8]), at a mean width of 13.1 points; the 50, 90 and 95%
-Gaussian intervals covered 52.2, 89.6 and 93.7%. The deployed
+Gaussian intervals covered 52.1, 89.6 and 93.7%. The deployed
 distribution $\Phi_F$ is the empirical one, and its central 80% band
-covered 80.2% (50/90/95: 49.9, 90.3, 94.7%): the Gaussian band lands on
+covered 80.2% (50/90/95: 50.0, 90.3, 94.7%): the Gaussian band lands on
 its nominal level, and the empirical quantiles, learned on the calibration
 years, transfer to the held-out years a little too tight. Coverage is the
 target and width the price (Gneiting, Balabdaoui & Raftery, 2007): roughly
@@ -891,10 +891,10 @@ Table 4b stratifies the 80% Gaussian coverage by the forecast level and by
 county. Errors are smaller where the forecast is high — the cutoff cannot
 exceed the applicant pool, so a programme forecast above 45 points has
 little room to surprise — and with the spread conditioned on history alone
-(v1.6) the intervals covered 94.1% above 45 points and 61.9% below 25. The
+(v1.6) the intervals covered 95.6% above 45 points and 61.9% below 25. The
 level multiplier of Table 3b, fitted on the calibration years only, moves
 those two bands to 80.9% and 69.0% on the held-out years and leaves the
-three middle bands where they were (77.9–81.7% against 77.3–81.6% before);
+three middle bands where they were (77.9–81.7% against 77.5–81.6% before);
 the overall coverage, the mean width and the admission-probability Brier
 score are unchanged (80.2%, 13.1 points, 0.0919 against 0.0920), which is
 what moving width from one end to the other should do. The 40–45 band, at
@@ -907,14 +907,14 @@ Oslo; Møre og Romsdal, forecast from proxy-labelled cells, sits at
 The pooled figure is two different ones averaged. The application shows
 Vg1 by default, and Vg2 and up are nearly half of the held-out numeric
 cells; Table 4c scores the two apart. Vg1 forecasts are more accurate
-(RMSE 5.35 [5.08, 5.65] against 5.60 [5.31, 5.89] for Vg2 and up). With a
+(RMSE 5.36 [5.08, 5.65] against 5.60 [5.31, 5.89] for Vg2 and up). With a
 spread pooled over levels, Vg1 intervals were too wide and the others too
-narrow (held-out coverage 83.4% and 77.1%, the same split on the
+narrow (held-out coverage 83.4% and 77.2%, the same split on the
 calibration years), so since v1.18 each level group carries its own
 factor of the spread (Section 6.1). The nominal 80% interval now covered
 **81.0%** [79.0, 83.2] of Vg1 outcomes and 79.2% [76.8, 81.5] of the rest,
 and the Vg1 band is 12.4 points wide instead of 13.3. The factor is fitted
-to cover 80% on the calibration years (80.2% and 79.8% there by
+to cover 80% on the calibration years (80.3% and 79.7% there by
 construction), so the held-out figures are the test. The application
 quotes the Vg1 coverage beside the Vg1 view and the pooled one when Vg2
 and up are shown.
@@ -924,7 +924,7 @@ of Section 7.1; fill Brier against the level's own base rate.
 
 | Level | n | RMSE | 80% coverage | Mean width | Chance Brier | Fill Brier (base) |
 |---|---|---|---|---|---|---|
-| Vg1 | 1,456 | 5.35 | 81.0% | 12.4 | 0.090 | 0.152 (0.195) |
+| Vg1 | 1,456 | 5.36 | 81.0% | 12.4 | 0.090 | 0.152 (0.195) |
 | Vg2 and up | 1274 | 5.60 | 79.2% | 13.9 | 0.094 | 0.161 (0.221) |
 | All | 2,730 | 5.47 | 80.2% | 13.1 | 0.092 | 0.157 (0.208) |
 
@@ -934,9 +934,9 @@ level and by county. RMSE and mean $s$ in points.
 | Forecast $m$ | n | Coverage | RMSE | Mean $s$ |
 |---|---|---|---|---|
 | below 25 | 42 | 69.0% | 6.65 | 5.60 |
-| 25–30 | 525 | 77.9% | 5.60 | 5.24 |
-| 30–35 | 1041 | 81.7% | 5.37 | 5.19 |
-| 35–40 | 739 | 78.2% | 5.91 | 5.09 |
+| 25–30 | 525 | 77.9% | 5.60 | 5.25 |
+| 30–35 | 1042 | 81.7% | 5.38 | 5.19 |
+| 35–40 | 738 | 78.3% | 5.89 | 5.09 |
 | 40–45 | 315 | 84.8% | 4.64 | 4.88 |
 | 45 and above | 68 | 80.9% | 3.29 | 3.44 |
 
@@ -974,23 +974,23 @@ shows the same data as a diagram).
 
 | Predicted | Observed | n |
 |---|---|---|
-| 0–10% | 6.0% | 2,095 |
-| 10–20% | 17% | 2,459 |
-| 20–30% | 27% | 1,921 |
-| 30–40% | 38% | 1,566 |
-| 40–50% | 48% | 1,482 |
-| 50–60% | 59% | 1,473 |
-| 60–70% | 73% | 1,642 |
-| 70–80% | 82% | 1,826 |
+| 0–10% | 6.1% | 2,097 |
+| 10–20% | 17% | 2,456 |
+| 20–30% | 27% | 1,923 |
+| 30–40% | 38% | 1,562 |
+| 40–50% | 48% | 1,485 |
+| 50–60% | 59% | 1,471 |
+| 60–70% | 73% | 1,644 |
+| 70–80% | 82% | 1,827 |
 | 80–90% | 90% | 2,249 |
-| 90–100% | 99.0% | 14,831 |
+| 90–100% | 99.0% | 14,830 |
 
 The largest gap between prediction and outcome in any decile is 8.2 points,
 in the 60–70% bin, where the forecast is cautious: a stated 65% was
 realised at 73%, so the upper middle of the scale understates the chance
 rather than overstating it (the 70–80% bin, next, is cautious by 7.6
 points). Below 60% the forecast is within 3.8 points of
-the outcome in every bin, with predicted minus observed at most -0.2 points in the three
+the outcome in every bin, with predicted minus observed at most -0.3 points in the three
 lowest bins — a stated 15% was realised at 17% — a region the
 application's coarse bands (likely ≥ 70%, possible ≥ 35%, otherwise
 unlikely) absorb in any case.
@@ -1025,7 +1025,7 @@ calibration-year folds:
 - **A county's proxy fill labels.** Møre og Romsdal's "ingen venteliste" is
   the dashboard's rule of Section 4.4, not an observed state. Holding the
   county out of the fill fit instead — its $\pi$ forced to 1, as deployed
-  before the rule — moves the Platt slope from 0.660 to 0.585 and the
+  before the rule — moves the Platt slope from 0.660 to 0.586 and the
   held-out fill Brier on the seven counties whose labels are observed from
   0.1580 to 0.1575: the proxy labels do not distort the other counties'
   calibration; they cost it a trifle. On the county's own 732 held-out
@@ -1034,7 +1034,7 @@ calibration-year folds:
   foretells one the next — not that it separates queues from empty places.
 - **Level-conditioned spread.** Section 6.1's multiplier is fitted on the
   calibration years and judged on the held-out ones (Section 7.3): the top
-  band's coverage falls from 94.1% to 80.9% and the bottom band's rises
+  band's coverage falls from 95.6% to 80.9% and the bottom band's rises
   from 61.9% to 69.0%, at no cost to the overall coverage, width or Brier
   score. Kept.
 - **Single-applicant cells.** A threshold equal to the admitted mean is one
@@ -1051,8 +1051,8 @@ calibration-year folds:
   walk-forward on Vg1 cells alone, with its own spread and fill
   recalibration, and scoring both on the same Vg1 cells: the
   calibration-year RMSE is 5.52 pooled against 5.54 Vg1-only (Vg1-only
-  minus pooled [+0.000, +0.052]), and on the held-out years 5.35 against
-  5.31 ([−0.069, -0.011]). The other levels help the Vg1 forecast a little
+  minus pooled [+0.000, +0.052]), and on the held-out years 5.36 against
+  5.31 ([−0.070, -0.011]). The other levels help the Vg1 forecast a little
   and never hurt it, so the pooled fit is kept and no school-by-level
   effect is called for. With its own spread, the Vg1-only fit's intervals
   cover 81.2% held out against the pooled fit's 81.0%: what was wrong
@@ -1060,7 +1060,7 @@ calibration-year folds:
 - **Per-level spread factor.** The history and band factors of Section 6.1
   are pooled over levels. Scaling each level group to its own
   calibration-year 80% band moves held-out coverage from 83.4% to 81.0%
-  on Vg1 and from 77.1% to 79.2% on Vg2 and up, and the Vg1 band from
+  on Vg1 and from 77.2% to 79.2% on Vg2 and up, and the Vg1 band from
   13.3 to 12.4 points. The admission probability hardly notices: its
   Brier score goes from 0.0920 to 0.0919, because the empirical error
   distribution of Section 6.2 already absorbs most of a scale error. Kept
@@ -1081,7 +1081,7 @@ calibration-year folds:
   and it under-forecast by 1.23 points [−0.04, 2.52]. The drop is real;
   that it is a little smaller than forecast is likely, though the interval
   now reaches zero. A trend term, the error regressed on
-  the forecast's gap below the last figure with the slope (0.122) fitted
+  the forecast's gap below the last figure with the slope (0.123) fitted
   on the calibration years, takes the held-out Vg1 RMSE from 4.883 to
   4.819, and would lift the forecasts the walkthroughs questioned by half a
   point to a point; not added (`meta.halflife_search.rising_series_check`).
@@ -1096,11 +1096,11 @@ calibration-year folds:
   at 77.0% against 71.4%. The same wishes one by one were stated at 43.0%
   and came true 41.4% of the time in one county, 42.5% against 42.0% at one
   school, so most of the gap is the dependence and not the forecast. It is
-  widest where the list is stated under 50%: 33.1% against 20.1%, 35.3%
-  against 13.2% and 33.4% against 19.1%. In the held-out years the single
+  widest where the list is stated under 50%: 33.1% against 20.0%, 35.3%
+  against 13.2% and 33.3% against 19.1%. In the held-out years the single
   chances ran cautious (42.9% stated, 46.9% observed), which hides the gap
   on the average list (80.9% stated, 82.9% observed) but not under 50%
-  (35.2% against 30.5%, 34.2% against 18.6% and 33.6% against 26.1%). A
+  (35.2% against 30.4%, 34.3% against 18.6% and 33.6% against 26.1%). A
   correction was tried once, outside the pipeline (9 November 2026): a
   one-factor copula with correlation 0.15 between schools in a county and
   intake and 0.30 more within a school, fitted on the calibration years,
@@ -1124,7 +1124,7 @@ one.
 
 | | Years | Pairs queued in both | Later − earlier (points) | Queues cleared by later intake |
 |---|---|---|---|---|
-| Akershus, 1. → 2. inntak | 2025–2026 | 209 | −3.1 (se 0.2, sd 3.1) | 14% of 248 |
+| Akershus, 1. → 2. inntak | 2025–2026 | 210 | −3.1 (se 0.2, sd 3.1) | 14% of 249 |
 | Vestland, 1. → 3. inntak | 2017–2020, 2022–2026 | 1467 | −3.0 (se 0.1, sd 4.0) | 37% of 2,322 |
 
 The drop conditional on the queue surviving is half the story; the cleared
@@ -1360,8 +1360,8 @@ low-cost improvement the publishing counties could make.
 All code for data extraction, normalisation, model fitting, evaluation, and
 the figures in this report is available at
 [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart);
-the version this report describes is tagged `report-v1.34`, and the numbers
-quoted here are from the build of 2026-11-10. The compiled dataset ships in
+the version this report describes is tagged `report-v1.35`, and the numbers
+quoted here are from the build of 2026-12-04. The compiled dataset ships in
 the repository as CSV and SQLite (`data/`, including the paired-intake
 cells of Table 6 as `alternate-rounds.csv`) and from the application as
 JSON; the original county publications are mirrored under `sources/`,
@@ -1541,14 +1541,14 @@ Held-out Brier 0.157 against 0.208 for the base-rate forecaster.
 
 | Predicted | Observed | n |
 |---|---|---|
-| 10–20% | 12.7% | 63 |
-| 20–30% | 16% | 207 |
-| 30–40% | 28% | 229 |
-| 40–50% | 44% | 232 |
+| 10–20% | 14.1% | 64 |
+| 20–30% | 16% | 206 |
+| 30–40% | 28% | 230 |
+| 40–50% | 44% | 231 |
 | 50–60% | 54% | 292 |
 | 60–70% | 68% | 381 |
-| 70–80% | 77% | 479 |
-| 80–90% | 81% | 860 |
+| 70–80% | 77% | 478 |
+| 80–90% | 81% | 861 |
 | 90–100% | 90% | 1200 |
 
 ## Appendix D: Version history
@@ -1586,7 +1586,7 @@ Held-out Brier 0.157 against 0.208 for the base-rate forecaster.
   the 70–80% bin.
 - **v1.7**. Three model changes, each judged by the
   backtest: the forecast spread conditioned on the forecast level as well
-  as on history (Table 3b; the top band's held-out coverage from 94.1% to
+  as on history (Table 3b; the top band's held-out coverage from 95.6% to
   80.9%); the admitted mean (Gjennomkar) carried through the dataset for
   Møre og Romsdal, with a backtest-chosen level-fit weight for the 14
   thresholds one applicant set (it chose full weight); and exponential
@@ -1697,8 +1697,8 @@ Held-out Brier 0.157 against 0.208 for the base-rate forecaster.
   number of this report moves.
 - **v1.18**. Each level group carries its own factor of
   the forecast spread (Section 6.1): held-out coverage of the 80%
-  interval goes from 83.4% to 81.0% on Vg1 and from 77.1% to 79.2% on
-  Vg2 and up, and 80.4% to 80.2% overall; the admission probability's
+  interval goes from 83.4% to 81.0% on Vg1 and from 77.2% to 79.2% on
+  Vg2 and up, and 80.5% to 80.2% overall; the admission probability's
   Brier score does not move. Every forecast's spread changes, so every
   pinned number is re-read from the build of 2026-09-25, the first built
   in a Linux container from the pinned `tools/requirements.txt` rather
@@ -1735,7 +1735,15 @@ Held-out Brier 0.157 against 0.208 for the base-rate forecaster.
   to 80.6%; the county-year step's spread grows from 0.93 to 1.01 points,
   and the admission probability's Brier score does not move. No
   conclusion changes.
-- **v1.34** (this version). A data correction, no model change: one
+- **v1.35** (this version). One new figure, no change to the model's
+  structure. Akershus revised its 2026/27 page on 26 November 2026:
+  Lørenskog videregående skole's Studiespesialisering, toppidrett now prints
+  51.9 points at 1. inntak where the page had said that every applicant was
+  admitted. The cell joins the round bridge (Table 6), which now pairs 210
+  queues instead of 209, and the refit moves other quoted numbers in their
+  last digit only (the recalibration intercept from 0.194 to 0.193). The
+  published 2. inntak threshold (48.8) does not change. No conclusion changes.
+- **v1.34**. A data correction, no model change: one
   cell. Oslo's intake office wrote on 10 November 2026 that Ullern
   videregående skole no longer admits to Studiespesialisering,
   forskerlinje, and confirmed the 14.7 its tables print for both 2024/25

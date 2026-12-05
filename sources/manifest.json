@@ -37,6 +37,11 @@
    "sha256": "93463a85a4227722233831a6576bb7bb8b8fd8328d36d86526222c5f20d2a378",
    "provenance": "Akershus fylkeskommune: «Poenggrenser [2026]»; served at https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/poenggrenser.222835.aspx; school year 2026/2027; captured as served, byte for byte, 21.10.2026 10:17 UTC by the live source watch (tools/live, source akershus)."
   },
+  "akershus/akershus-2026-2027-rev3.html": {
+   "size": 288469,
+   "sha256": "4a4ef3a79525b8bd645f2dae8e451783aaede8cc7ee70aa7598fbcf2641c16b2",
+   "provenance": "Akershus fylkeskommune: «Poenggrenser [2026]»; served at https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/poenggrenser.222835.aspx; school year 2026/2027; captured as served, byte for byte, 04.12.2026 06:04 UTC by the live source watch (tools/live, source akershus)."
+  },
   "akershus/akershus-2026-2027.html": {
    "size": 151513,
    "sha256": "4b46838ce8841d36656299a950a7a98fca2391d4b7411932ad09472e025d0f2e",
