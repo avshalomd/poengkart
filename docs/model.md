@@ -171,18 +171,18 @@ queue cannot outgrow its applicants' scores, so high forecasts miss by less:
 ×1.06 below 25 points, ×1.00 from 25 to 40, ×1.00 from 40 to 45, ×0.74 at 45 and above (fitted on
 the calibration years, constrained to fall with the level;
 `meta.sigma_level_multiplier`). On the held-out years it moved the top
-band's 80% coverage from 94.1% to 80.9% and the bottom band's from 61.9% to
+band's 80% coverage from 95.6% to 80.9% and the bottom band's from 61.9% to
 69.0%, and nothing else.
 
 Last, a factor per level group, fitted so each group's 80% band covers 80%
 of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.892
 for Vg1 and ×1.001 for Vg2 and up. Without it the pooled spread covered
-83.4% of held-out Vg1 outcomes and 77.1% of the rest.
+83.4% of held-out Vg1 outcomes and 77.2% of the rest.
 
 And a factor for a series whose two newest figures are more than 8 points
 apart (`meta.jump_points`), fitted the same way on the cells after such a
-step and on the rest (`meta.sigma_jump_multiplier`): ×1.225 after a jump
-and ×0.979 otherwise. Without it the spread covered 72.2% of held-out
+step and on the rest (`meta.sigma_jump_multiplier`): ×1.226 after a jump
+and ×0.978 otherwise. Without it the spread covered 72.2% of held-out
 outcomes after a jump and 80.9% of the rest; with it, 80.3% and 80.2%. The
 app flags such a step as «Uvanlig endring» (the forecast's `j`, the step
 in points).
@@ -198,7 +198,7 @@ so the level is unchanged and only the spread grows: a walk-forward with the
 year before each test year withheld measures the factor the same way
 (`meta.sigma_ahead_multiplier`), ×1.033. Two years ahead the held-out
 RMSE is 5.92 against 5.47 a year ahead, and the band covers
-80.0% of those outcomes with the factor and 77.8% without.
+79.9% of those outcomes with the factor and 77.8% without.
 
 F, the error distribution, is likewise the empirical distribution of those
 standardised errors (41 quantiles in `meta.error_quantiles`) rather than a
@@ -237,7 +237,7 @@ came in below the last one 82.7% of the time, the model's RMSE was
 under-forecast by 1.23 points on average (95% CI [-0.04, 2.52]). So the
 drop mostly comes, a little smaller than forecast. A trend term (the
 error regressed on the forecast's gap below the last figure, slope
-0.122 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.883 to
+0.123 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.883 to
 4.819: not enough to add one (`meta.halflife_search.rising_series_check`).
 
 The 80% interval (m ± 1.2816 s) contained the published figure 80% of the time.
@@ -245,12 +245,12 @@ The 80% interval (m ± 1.2816 s) contained the published figure 80% of the time.
 **Fill.** The hurdle's series effects make it sure of itself: programmes it
 gave 0.96 filled 0.88 of the time in the held-out years. So π is passed
 through a two-parameter recalibration learned on the calibration years
-(logit π′ = 0.194 + 0.660 logit π). Scored on all eight counties, Møre og
+(logit π′ = 0.193 + 0.660 logit π). Scored on all eight counties, Møre og
 Romsdal's proxy labels included: held-out Brier 0.157 against 0.208 for the
 base rate. Held out of the fill fit instead, with its fill probability
 fixed at 1 as it was until 5 September 2026, the other seven counties'
 held-out Brier goes from 0.1580 to 0.1575 and the Platt slope from 0.660 to
-0.585; on the county's own 732 held-out cells the proxy-labelled hurdle
+0.586; on the county's own 732 held-out cells the proxy-labelled hurdle
 scores 0.151 against 0.181 for its base rate
 (`meta.halflife_search.proxy_label_experiment`).
 
@@ -259,16 +259,16 @@ scores 0.151 against 0.181 for its base rate
 
 | predicted | observed | n |
 |---|---|---|
-| 0–10% | 6.0% | 2095 |
-| 10–20% | 17.0% | 2 459 |
-| 20–30% | 27% | 1 921 |
-| 30–40% | 38% | 1 566 |
-| 40–50% | 48% | 1 482 |
-| 50–60% | 59% | 1 473 |
-| 60–70% | 73% | 1 642 |
-| 70–80% | 82% | 1 826 |
+| 0–10% | 6.1% | 2097 |
+| 10–20% | 16.9% | 2 456 |
+| 20–30% | 27% | 1 923 |
+| 30–40% | 38% | 1 562 |
+| 40–50% | 48% | 1 485 |
+| 50–60% | 59% | 1 471 |
+| 60–70% | 73% | 1 644 |
+| 70–80% | 82% | 1 827 |
 | 80–90% | 90% | 2 249 |
-| 90–100% | 99.0% | 14 831 |
+| 90–100% | 99.0% | 14 830 |
 
 Brier 0.091, against 0.156 for the rule "the last published figure is the
 cutoff", on the pairs where that rule is defined (over all pairs the model's
@@ -278,7 +278,7 @@ on the forecast: that scores 0.096, so most of the gain over the bare rule
 is the uncertainty treatment, and the model's own point forecast is worth
 the last 0.006 of it.
 Below 60% the forecast is within 3.8 points of the outcome in every bin,
-with predicted minus observed at most -0.2 points in the three lowest — a 15% chance was
+with predicted minus observed at most -0.3 points in the three lowest — a 15% chance was
 really 17% — which the app's bands absorb (both are "unlikely"); from 60%
 up it is cautious — a stated 65% came true 73% of the time, the largest gap
 in any bin. The walk-forward forecasts themselves are in `data/model-backtest.csv`.
@@ -291,7 +291,7 @@ later round does:
 
 | | pairs with a queue in both | later − earlier | of the queues present in the earlier round, gone by the later |
 |---|---|---|---|
-| Akershus, 1. → 2. inntak | 209 | −3.1 (sd 3.1) | 14% of 248 |
+| Akershus, 1. → 2. inntak | 210 | −3.1 (sd 3.1) | 14% of 249 |
 | Vestland, 1. → 3. inntak | 1467 | −3.0 (sd 4.0) | 37% of 2 322 |
 
 The drop is conditional on the queue surviving; the right-hand column is the
@@ -388,7 +388,7 @@ of the choices is likely the list says so.
   the calibration years three wishes in one county were stated at 80.6% and
   came true 77.6% of the time, five wishes at 85.8% against 82.0%, and three
   wishes at one school at 77.0% against 71.4%. Lists stated under 50% came
-  true far less often: 33.1% against 20.1%, 35.3% against 13.2% and 33.4%
+  true far less often: 33.1% against 20.0%, 35.3% against 13.2% and 33.3%
   against 19.1%. A copula correction closed the gap in those years and scored
   worse on the held-out ones, so the figure is left as it is and printed as
   an upper bound.
