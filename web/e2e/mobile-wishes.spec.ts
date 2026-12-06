@@ -74,3 +74,23 @@ test('a tall phone keeps the whole card open at boot', async ({ page }) => {
   await boot(page);
   await expect(page.locator('body')).not.toHaveClass(/panel-folded/);
 });
+
+// Android's text zoom at 130% on a 360px phone leaves 277px of width, where the
+// folded card stacks into four rows; under 600px of height its cap still cut
+// the wish line off. The line now holds to the card's foot.
+test('with 130% text zoom on a short phone the folded card still shows the wish line', async ({ page }) => {
+  await page.setViewportSize({ width: 277, height: 560 });
+  await boot(page);
+  await seedWishes(page, 'Akershus', 'Asker', 1);
+  await page.reload();
+  await page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
+  await page.locator('#map canvas').dispatchEvent('touchstart');
+  await expect(page.locator('body')).toHaveClass(/panel-folded/);
+  await expect.poll(() => wishRowInSight(page)).toBe('ok');
+  // the points field is still whole once the card is scrolled to it
+  await page.locator('#my-points').focus();
+  await expect.poll(() => page.evaluate(() => {
+    const f = document.getElementById('my-points')!.getBoundingClientRect(), c = document.getElementById('panel')!.getBoundingClientRect();
+    return f.top >= c.top - 1 && f.bottom <= c.bottom + 1;
+  })).toBe(true);
+});

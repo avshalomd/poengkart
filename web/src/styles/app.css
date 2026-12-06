@@ -1867,6 +1867,17 @@
     body.panel-folded:not(.view-list) #panel #pts-label {
       position: absolute; width: 1px; height: 1px; min-height: 0; margin: -1px; padding: 0;
       overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    /* Android's text zoom at 130% leaves a 360px phone 277px of width, where
+       the folded card stacks into four rows, and under ~600px of height its
+       cap stopped short of the wish line: the line was scrolled out of sight
+       again. Folded, the line holds to the card's foot; there is only the
+       card's own spacing under it to cover, except at a 277px width under
+       560px, where it is the card's footer and the points field scrolls out
+       from under it (hence the fill). Not while the points field has focus:
+       with a keyboard up the card is a strip, and the line would lie over the
+       very field being typed in. */
+    body.panel-folded:not(.view-list) #panel:not(:has(#my-points:focus)) #choices.folded {
+      position: sticky; bottom: 12px; z-index: 1; background: var(--surface-solid); }
   }
   /* at Ekstra stor half the card leaves the points box under 40px, too
      narrow for «40,0» beside the clear button; the two stack instead. Only on
