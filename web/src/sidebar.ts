@@ -7,6 +7,7 @@ import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSet
          resizeMap } from "./map";
 import { renderList } from "./programs";
 import { queryParts, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
+import { privateHtml, privMetaHtml, privProgrammes } from "./private";
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
@@ -122,7 +123,8 @@ export function widenFor(s) {
   if (!s || !S.DATA) return false;
   let moved = false;
   if (S.mapFylke !== 'all' && s.fylke !== S.mapFylke) { S.mapFylke = 'all'; moved = true; }
-  if (S.mapCat !== 'all' && !shownPrograms(s).some(p => p.category === S.mapCat)) { S.mapCat = 'all'; moved = true; }
+  const cats = s.priv ? privProgrammes(s) : shownPrograms(s);
+  if (S.mapCat !== 'all' && !cats.some(p => p.category === S.mapCat)) { S.mapCat = 'all'; moved = true; }
   if (!moved) return false;
   const fy: any = document.getElementById('map-fylke'), ct: any = document.getElementById('map-cat');
   if (fy) fy.value = S.mapFylke;
@@ -325,6 +327,18 @@ export function renderSide() {
   // no freely licensed photo exists for this school: show where it actually is
   dropMiniMap();
   if (!s.photo && s.lat) buildMiniMap(s);
+  // a private school's sheet is an info page: none of the blocks below, which
+  // all read thresholds, are drawn for it (#side.priv hides them)
+  const pv = document.getElementById('s-priv')!;
+  document.getElementById('side')!.classList.toggle('priv', !!s.priv);
+  pv.hidden = !s.priv;
+  if (s.priv) {
+    document.getElementById('s-meta')!.innerHTML = privMetaHtml(s);
+    pv.innerHTML = privateHtml(s);
+    stickHead();
+    return;
+  }
+  pv.innerHTML = '';
   document.getElementById('s-meta')!.innerHTML = metaHtml(s);
   const notes = notesHtml(s);
   const noteBox = document.getElementById('s-notes');

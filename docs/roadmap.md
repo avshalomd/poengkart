@@ -526,3 +526,29 @@ threshold more than the history suggests. The forecast note says so since
   out like Telemark, since the file has no fill state, with a «veiledende»
   note on every school. Still open: the intake round, and whether the
   county will publish the table itself.
+
+## Private schools (6 December 2026)
+
+- **Shipped as information pages:** 87 private upper-secondary schools in the
+  twelve counties, drawn as hollow rings. A sheet says what the intake is
+  based on, where and by when to apply, the school's own admission rules,
+  its school fee (skolepenger; 76 schools) and what boarding costs (internat;
+  13 schools), its programmes with Udir's pupil
+  counts, and applicant counts where the school or a newspaper published them
+  (10 schools). No threshold, no chance, not in the model, not in the wish
+  list. Research and method: `docs/research/private-schools/README.md`.
+- **Why no thresholds:** the schools publish almost none. The sweep of 5–6
+  December 2026 found 573 sourced figures for 87 schools, nearly all of them
+  rules, minimums and applicant counts; a draft request to the schools for
+  their cutoffs waits for the owner's word (kept outside the repository).
+- **Open:**
+  - Private schools have no page of their own, and are not in search or in
+    the list view. The switch that hides them sits in settings only.
+  - Eleven schools have no fee on the sheet: Otto Treider private gymnas (its
+    robots.txt forbids automated reading; a person can read the page), nine
+    whose sites state no amount, and Bybroen (no Vg1 price for this year).
+  - 45 of the 87 have no photo; the schools can be asked for one.
+  - Six schools go by their own name instead of the register's company name
+    (`OWN_NAME` in `tools/private_schools.py`); others may need the same.
+  - Fees are for one school year: re-run `fees.py` on a fresh crawl each
+    autumn, when the schools publish next year's prices.

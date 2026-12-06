@@ -337,6 +337,70 @@ export const T = {
   // share the size legend describes: they take a dashed ring and this line
   legendHeldOut: { no: f => `Stiplet ring: ${f} oppgir ikke om programområdene ble fylt opp`,
                    en: f => `Dashed ring: ${f} does not report whether the programme areas filled up` },
+  /* ---- private schools: an info page, no thresholds (private.ts) ---- */
+  legendPriv: { no: 'Privat skole – eget inntak, ingen poenggrense', en: 'Private school – own intake, no admission threshold' },
+  setPrivate: { no: 'Private skoler', en: 'Private schools' },
+  setPrivateHint: {
+    no: n => `${n} private skoler har eget inntak. De vises med informasjon om skolen, uten poenggrenser.`,
+    en: n => `${n} private schools run their own intake. They are shown with information about the school, without thresholds.` },
+  privChip: { no: 'Privat skole', en: 'Private school' },
+  privTip: { no: 'Privat skole · eget inntak', en: 'Private school · own intake' },
+  privTipProgs: {
+    no: n => `${n} utdanningsprogram`,
+    en: n => `${n} education programme${n === 1 ? '' : 's'}` },
+  privTipHint: { no: 'Trykk for å se informasjon om skolen', en: 'Open for information about the school' },
+  privApplyH: { no: 'Søknad og inntak', en: 'Applying and intake' },
+  privLead: {
+    no: 'Private skoler har eget inntak og er ikke med i fylkets poenggrenser.',
+    en: 'Private schools run their own intake and are not in the county’s admission thresholds.' },
+  // what decides when a school has more applicants than places, by the
+  // classes of tools/private_schools.py ranking()
+  privRankLabel: { no: 'Inntaket bygger på', en: 'Admission is based on' },
+  privRank: {
+    no: k => ({ 'grades': 'karakterer', 'grades+sport': 'karakterer og idrettslig vurdering',
+      'grades+audition': 'karakterer og opptaksprøve', 'need': 'dokumentert behov for tilrettelagt opplæring',
+      'assessment': 'skolens helhetsvurdering', 'priority': 'skolens prioriteringsregler' })[k],
+    en: k => ({ 'grades': 'grades', 'grades+sport': 'grades and a sport assessment',
+      'grades+audition': 'grades and an audition', 'need': 'a documented need for adapted teaching',
+      'assessment': 'the school’s overall assessment', 'priority': 'the school’s priority rules' })[k] },
+  privChannelLabel: { no: 'Søknad', en: 'Application' },
+  privChannel: {
+    no: k => ({ school: 'skolens eget søknadsskjema', vigo: 'vigo.no', both: 'vigo.no og skolens eget søknadsskjema' })[k],
+    en: k => ({ school: 'the school’s own form', vigo: 'vigo.no', both: 'vigo.no and the school’s own form' })[k] },
+  privDeadlineLabel: { no: 'Søknadsfrist', en: 'Deadline' },
+  privDate: {
+    no: (d, m) => `${d}. ${['januar', 'februar', 'mars', 'april', 'mai', 'juni'][m - 1]}`,
+    en: (d, m) => `${d} ${['January', 'February', 'March', 'April', 'May', 'June'][m - 1]}` },
+  privRolling: { no: d => `${d}, deretter løpende inntak`, en: d => `${d}, then rolling intake` },
+  privRules: { no: 'Skolens inntaksreglement', en: 'The school’s admission rules' },
+  // the school's own price, in the unit it states it in (tools/private_schools.py fee())
+  privFeeLabel: { no: 'Skolepenger', en: 'School fees' },
+  privFeeNone: { no: 'Ingen skolepenger', en: 'No school fees' },
+  privFee: {
+    no: (amount, per, months, year, extra) => `${amount} kr ${({ year: 'per år', month: 'per måned', semester: 'per halvår' })[per]}` +
+      `${months ? ` i ${months} måneder` : ''}${year ? ` (${year})` : ''}${extra ? ', pluss kostnader til idrett' : ''}`,
+    en: (amount, per, months, year, extra) => `NOK ${amount} ${({ year: 'per year', month: 'per month', semester: 'per half-year' })[per]}` +
+      `${months ? ` for ${months} months` : ''}${year ? ` (${year})` : ''}${extra ? ', plus sports costs' : ''}` },
+  privBoardLabel: { no: 'Internat', en: 'Boarding' },
+  privBoard: {
+    no: (amount, per, year, from, meals) => `${from ? 'fra ' : ''}${amount} kr ${per === 'year' ? 'per år' : 'per måned'}` +
+      `${year ? ` (${year})` : ''}${meals ? `, pluss kost ${meals} kr ${per === 'year' ? 'per år' : 'per måned'}` : ''}`,
+    en: (amount, per, year, from, meals) => `${from ? 'from ' : ''}NOK ${amount} ${per === 'year' ? 'per year' : 'per month'}` +
+      `${year ? ` (${year})` : ''}${meals ? `, plus meals NOK ${meals} ${per === 'year' ? 'per year' : 'per month'}` : ''}` },
+  privFeeSrc: { no: 'Skolens priser', en: 'The school’s prices' },
+  privOfferH: { no: y => `Tilbud og elevtall ${y}`, en: y => `Programmes and pupils ${y}` },
+  privPupils: { no: n => `${n} elever`, en: n => `${n} pupils` },
+  privPupilsVg1: { no: n => `${n} elever på Vg1`, en: n => `${n} pupils in Vg1` },
+  privTotal: { no: n => `${n} elever på hele skolen, Vg1–Vg3`, en: n => `${n} pupils in the whole school, Vg1–Vg3` },
+  privNoPupils: { no: y => `Utdanningsdirektoratet har ingen elevtall for skolen for ${y}.`, en: y => `The Directorate for Education has no pupil counts for this school for ${y}.` },
+  privPupilSrc: { no: y => `Kilde: Utdanningsdirektoratet, elever per 1. oktober ${y}.`, en: y => `Source: the Directorate for Education, pupils as of 1 October ${y}.` },
+  privFigH: { no: 'Søkertall', en: 'Applicants' },
+  privApplicants: {
+    no: (n, p) => p ? `${n} søkere til ${p} plasser` : `${n} søkere`,
+    en: (n, p) => p ? `${n} applicants for ${p} places` : `${n} applicants` },
+  privFigNote: {
+    no: 'Søkertall slik skolen selv eller en avis har oppgitt dem. Mange søker flere skoler, så tallene viser ikke sjansen for å få plass.',
+    en: 'Applicant counts as the school itself or a newspaper has stated them. Many pupils apply to several schools, so the counts do not show the chance of a place.' },
   legendOpen: { no: 'Ingen venteliste – alle kvalifiserte søkere fikk plass', en: 'No waiting list – all qualified applicants got a place' },
   legendNone: { no: 'Ingen data', en: 'No data' },
   fortrinnTitle: {
@@ -442,9 +506,13 @@ export const T = {
                         en: ys => `The figures for ${ys} are the lowest points among those admitted. The county does not say whether every applicant got a place, so a low figure may mean everyone got in.` },
   closeAria:  { no: 'Lukk skoledetaljer', en: 'Close school details' },
   // x: the cluster's mix when points are entered, so the label says what the ring shows
-  clusterAria: { no: (n, x, place) => `${n} skoler${place ? ` i ${place}` : ' i dette området'}.` + (x ? ` Best sjanse: ${x.likely} sannsynlig · ${x.possible} mulig · ${x.unlikely} lite sannsynlig${x.none ? ` · ${x.none} uten prognose` : ''}.` : '') + ' Trykk for å zoome inn.',
-                 en: (n, x, place) => `${n} schools${place ? ` in ${place}` : ' in this area'}.` + (x ? ` Best chance: ${x.likely} likely · ${x.possible} possible · ${x.unlikely} unlikely${x.none ? ` · ${x.none} without a forecast` : ''}.` : '') + ' Press to zoom in.' },
+  clusterAria: { no: (n, x, place, also = '') => `${n} skole${n === 1 ? '' : 'r'}${place ? ` i ${place}` : ' i dette området'}.` + (also && ` ${also}`) + (x ? ` Best sjanse: ${x.likely} sannsynlig · ${x.possible} mulig · ${x.unlikely} lite sannsynlig${x.none ? ` · ${x.none} uten prognose` : ''}.` : '') + ' Trykk for å zoome inn.',
+                 en: (n, x, place, also = '') => `${n} school${n === 1 ? '' : 's'}${place ? ` in ${place}` : ' in this area'}.` + (also && ` ${also}`) + (x ? ` Best chance: ${x.likely} likely · ${x.possible} possible · ${x.unlikely} unlikely${x.none ? ` · ${x.none} without a forecast` : ''}.` : '') + ' Press to zoom in.' },
   clusterMore:   { no: k => `${k} m.fl.`, en: k => `${k} and more` },
+  // how many of a cluster's schools are private; said straight after its number (clusterAria's `also`)
+  clusterAlsoPriv: { no: n => n === 1 ? 'Én av dem er en privat skole.' : `${n} av dem er private skoler.`, en: n => n === 1 ? 'One of them is a private school.' : `${n} of them are private schools.` },
+  clusterPrivAria: { no: (n, place) => `${n} private skoler${place ? ` i ${place}` : ' i dette området'}. Trykk for å zoome inn.`,
+                     en: (n, place) => `${n} private schools${place ? ` in ${place}` : ' in this area'}. Press to zoom in.` },
   markerAria: { no: (n, v) => `${n}. ${v}. Trykk for å se detaljer.`, en: (n, v) => `${n}. ${v}. Press to open details.` },
   gone:       { no: 'Utgått', en: 'Discontinued' },
   tipPrograms:{ no: (n, span) => `${n} programområde${n === 1 ? '' : 'r'} · ${span}`, en: (n, span) => `${n} programme area${n === 1 ? '' : 's'} · ${span}` },

@@ -13,6 +13,12 @@ English. It is for pupils choosing where to apply, their parents, and the
 school counsellors who plan each pupil's programmes and schools with them.
 There are no accounts: everything a reader enters stays in their browser.
 
+The map also carries 87 private schools in the same counties, as hollow rings.
+They run their own intake and publish almost no thresholds, so each has an
+information page instead: what admission is based on, where and when to apply,
+the school fee, the programmes and pupil counts, and applicant counts where
+they were published. They are not in the forecast.
+
 ![The map of southern and central Norway with Bryne vidaregåande skule open: its photo, figures, trend and every programme](docs/map.png)
 
 ![A school: photo, your chance of a place at the next intake, the trend, and every programme with its own figure](docs/school.png)

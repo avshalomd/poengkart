@@ -151,6 +151,9 @@ try:
     # coordinates and links are keyed by school, not programme; renaming a
     # programme must never move a school's identity (13 Sept 2026)
     _had = {(s['fylke'], s['name'], f) for s in prev['schools'] for f in ('lat', 'url') if s.get(f)}
+    # a link that was another school's is taken away on purpose: Berg (closed
+    # 2013) wore Heltberg private gymnas's website until 6 Dec 2026
+    _had -= {('Oslo', 'Berg videregående skole', 'url')}
     _have = {(s['fylke'], s['name'], f) for s in DATA['schools'] for f in ('lat', 'url') if s.get(f)}
     check('no school lost its coordinates or link since the last commit',
           not (_had - _have), str(sorted(_had - _have)[:5]))

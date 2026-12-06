@@ -11,6 +11,8 @@ export const S = {
   map: null as GLMap | null,
   webgl: null as boolean | null,   // the WebGL2 probe's answer (map.ts hasWebGL), null until it runs
   MODEL: null as Model | null,   // data/model.json — forecasts; optional
+  PRIV: [] as School[],   // data/private.json — private schools' info cards; optional
+  showPrivate: true,   // draw the private schools (map.ts visiblePrivate)
   myPoints: null as number | null,   // the reader's own points, or null
   showOld: false,   // show programme areas with no figures lately
   showStale: false,   // show schools with no figures lately (helpers.ts shownSchools)

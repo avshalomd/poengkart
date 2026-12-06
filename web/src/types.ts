@@ -41,6 +41,74 @@ export interface Program {
   official?: string;
 }
 
+/** One programme a private school runs this year, from Udir's pupil counts. */
+export interface PrivProgramme {
+  code: string;
+  /** Udir's two-letter utdanningsprogram code; the keys of CATS in i18n.ts */
+  category: string;
+  name: string;
+  level: Level;
+  pupils: number;
+}
+/** A published applicant count: one per school year and scope. */
+export interface PrivFigure {
+  /** the school year the intake was for, «2026/27» */
+  year: string;
+  scope: 'vg1' | 'programme';
+  programme?: string;
+  /** the utdanningsprogram's code, where the programme is one the app can name */
+  category?: string;
+  applicants: number;
+  places?: number;
+  source: string;
+  source_name: string;
+}
+/** The school fee (skolepenger) the school itself states: lowest to highest
+    across its programmes for one school year, or that it charges none. */
+export interface PrivFee {
+  none?: true;
+  min?: number;
+  max?: number;
+  per?: 'year' | 'month' | 'semester';
+  /** how many months of the year are paid, where the school says so */
+  months?: number;
+  /** the school year the price is for, «2027/28»; absent where the school names none */
+  year?: string;
+  /** the price has a second part that varies with the sport */
+  extra?: boolean;
+  /** the school's own page or document the price stands in */
+  source: string;
+}
+/** What boarding (internat) costs at a boarding school, as the school states
+    it: lowest to highest across its rooms. */
+export interface PrivBoard {
+  min: number;
+  max: number;
+  per: 'year' | 'month';
+  year?: string;
+  /** the one figure is a base price with supplements on top: «fra» */
+  from?: true;
+  /** meals are priced apart from the room, at this much in the same unit */
+  meals?: number;
+  source: string;
+}
+/** What a private school's sheet shows in place of thresholds
+    (tools/private_schools.py writes it; every key but pupil_year is optional). */
+export interface Priv {
+  ranking?: 'grades' | 'grades+sport' | 'grades+audition' | 'need' | 'assessment' | 'priority';
+  channel?: 'school' | 'vigo' | 'both';
+  /** the main application deadline, «MM-DD» */
+  deadline?: string;
+  /** after that deadline the school takes applicants as they come */
+  rolling?: boolean;
+  rules_url?: string;
+  pupil_year: string;
+  programmes?: PrivProgramme[];
+  figures?: PrivFigure[];
+  fee?: PrivFee;
+  board?: PrivBoard;
+}
+
 export interface School {
   name: string;
   fylke: string;
@@ -75,6 +143,10 @@ export interface School {
       not the school's county today (Røyken: Buskerud 2012–2014) */
   former_county?: Record<string, string[]>;
   uncertain_years?: number[];
+  /** Only on a private school (web/public/data/private.json): it runs its own
+      intake, has no thresholds (`programs` is empty) and is in S.PRIV, never
+      in the dataset the figures, the model and the counts are read from. */
+  priv?: Priv;
   /** Not in the JSON: progKeyMap() caches each programme's wish key on the
       school object it built it from (chance.ts). */
   _pk?: Map<Program, string>;

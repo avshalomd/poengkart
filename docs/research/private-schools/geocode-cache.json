@@ -1,0 +1,32 @@
+{
+ "913711793": {
+  "address": "Schweigaards gate 34, 0191, OSLO",
+  "lat": 59.90995,
+  "lon": 10.76458,
+  "matched": "Schweigaards gate 34A"
+ },
+ "971815817": {
+  "address": "Skoleskipet Gann Tømmerodden 1, 4077, HUNDVÅG",
+  "lat": 58.98959,
+  "lon": 5.72448,
+  "matched": "Tømmerodden 1"
+ },
+ "981089065": {
+  "address": "St. Olavsgate 4-6, 0165, OSLO",
+  "lat": 59.91792,
+  "lon": 10.74313,
+  "matched": "St. Olavs gate 4"
+ },
+ "986737162": {
+  "address": "Ringeriksveien 77, 3402, LIER",
+  "lat": 59.76838,
+  "lon": 10.25138,
+  "matched": "Ringeriksveien 77A"
+ },
+ "987546603": {
+  "address": "Langgata 1, 4306, SANDNES",
+  "lat": 58.85082,
+  "lon": 5.73271,
+  "matched": "Langgata 1A"
+ }
+}

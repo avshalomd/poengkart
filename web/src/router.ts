@@ -52,7 +52,8 @@ export function buildUrl(s: School | null): string {
   if (S.mapCat !== 'all') q.set('c', S.mapCat);
   if (S.allLevels) q.set('l', 'all');
   const qs = q.toString();
-  return (s ? schoolPath(s) : '/') + (qs ? '?' + qs : '');
+  // a private school has no prerendered page: its sheet opens over the map's own address
+  return (s && !s.priv ? schoolPath(s) : '/') + (qs ? '?' + qs : '');
 }
 export const schoolUrl = (s: School) => buildUrl(s);
 // The tab says what the sheet says: a school's own title while its sheet is
@@ -69,10 +70,10 @@ export function setDocHead(s: School | null) {
   document.title = docTitle(s);
   const link = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
   if (!link) return;
-  const url = new URL(s ? schoolPath(s) : '/', link.href).href;
+  const url = new URL(s && !s.priv ? schoolPath(s) : '/', link.href).href;
   link.href = url;
   document.querySelector('meta[property="og:url"]')?.setAttribute('content', url);
-  document.querySelector('meta[property="og:title"]')?.setAttribute('content', s ? schoolOgTitle(s) : HOME_OG_TITLE);
+  document.querySelector('meta[property="og:title"]')?.setAttribute('content', s && !s.priv ? schoolOgTitle(s) : HOME_OG_TITLE);
 }
 export function setUrlSchool(s: School | null) {
   setDocHead(s);
