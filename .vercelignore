@@ -1,0 +1,17 @@
+# Upload only what the production build reads. The CLI uploads untracked and
+# gitignored folders too (local caches, test output, docs/private), which put
+# a deploy over Vercel's 15,000-file limit on 6 Dec 2026 and would publish
+# private working files to the deployment's source.
+/*
+!/api
+!/web
+/web/dist
+/web/node_modules
+!/tools
+/tools/*
+!/tools/*.mjs
+!/package.json
+!/package-lock.json
+!/astro.config.mjs
+!/tsconfig.json
+!/vercel.json
