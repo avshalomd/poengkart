@@ -548,7 +548,7 @@ threshold more than the history suggests. The forecast note says so since
   - Eleven schools have no fee on the sheet: Otto Treider private gymnas (its
     robots.txt forbids automated reading; a person can read the page), nine
     whose sites state no amount, and Bybroen (no Vg1 price for this year).
-  - 28 of the 87 have no photo (59 have one since 6 December 2026, from the
+  - 26 of the 87 have no photo (61 have one since 6 December 2026, from the
     schools' own sites and Wikimedia Commons); the schools can be asked.
   - Fourteen schools go by their own name instead of the register's company
     name (`OWN_NAME` in `tools/private_schools.py`), and «Vgs»/«Kvs» are
