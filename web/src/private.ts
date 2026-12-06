@@ -54,7 +54,6 @@ function applyHtml(s: School): string {
   if (b) rows.push([t('privBoardLabel'), t('privBoard', span(b.min, b.max), b.per, b.year, b.from, b.meals ? nb(b.meals) : null)]);
   const prices = f?.source || b?.source;
   return `<section class="pv-card"><h3>${t('privApplyH')}</h3>` +
-    `<p class="pv-lead">${t('privLead')}</p>` +
     (rows.length ? `<dl class="pv-dl">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '') +
     (p.rules_url ? `<p class="pv-link"><a href="${esc(p.rules_url)}" target="_blank" rel="noopener">${t('privRules')} ↗</a></p>` : '') +
     (prices ? `<p class="pv-link"><a href="${esc(prices)}" target="_blank" rel="noopener">${t('privFeeSrc')} ↗</a></p>` : '') +
@@ -105,4 +104,10 @@ function figuresHtml(s: School): string {
     `<p class="pv-src">${t('privFigNote')}</p></section>`;
 }
 
-export const privateHtml = (s: School): string => applyHtml(s) + offerHtml(s) + figuresHtml(s);
+// Someone who knows a public school's sheet looks for the threshold, the chart
+// and the chance here: the sheet opens by saying they are absent, and why.
+const noteHtml = (): string =>
+  `<div class="pv-note" role="note"><span class="sign" aria-hidden="true">i</span>` +
+  `<p><b>${t('privNoteH')}</b> ${t('privNote')}</p></div>`;
+
+export const privateHtml = (s: School): string => noteHtml() + applyHtml(s) + offerHtml(s) + figuresHtml(s);

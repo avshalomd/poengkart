@@ -350,9 +350,12 @@ export const T = {
     en: n => `${n} education programme${n === 1 ? '' : 's'}` },
   privTipHint: { no: 'Trykk for å se informasjon om skolen', en: 'Open for information about the school' },
   privApplyH: { no: 'Søknad og inntak', en: 'Applying and intake' },
-  privLead: {
-    no: 'Private skoler har eget inntak og er ikke med i fylkets poenggrenser.',
-    en: 'Private schools run their own intake and are not in the county’s admission thresholds.' },
+  // the sheet's opening notice: what a public school's sheet has that this one
+  // lacks, and why
+  privNoteH: { no: 'Ingen poenggrense for denne skolen.', en: 'No admission threshold for this school.' },
+  privNote: {
+    no: 'Private skoler har eget inntak og offentliggjør ikke poenggrenser. Derfor står det ingen poenggrense, utvikling eller sjanse for plass her, slik det gjør for de offentlige skolene. Du finner i stedet det skolen selv opplyser om søknad, inntak og priser.',
+    en: 'Private schools run their own intake and do not publish thresholds. That is why there is no threshold, trend or chance of a place here, as there is for public schools. Instead you find what the school itself states about applying, intake and prices.' },
   // what decides when a school has more applicants than places, by the
   // classes of tools/private_schools.py ranking()
   privRankLabel: { no: 'Inntaket bygger på', en: 'Admission is based on' },

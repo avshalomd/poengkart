@@ -32,6 +32,17 @@ describe('a private school\'s pupil counts', () => {
     expect(html.indexOf('43 elever')).toBeLessThan(html.indexOf('31 elever'));
   });
 
+  it('opens by saying what a public school\'s sheet has that this one lacks, and why', () => {
+    const html = privateHtml(school([]));
+    expect(html.indexOf('pv-note')).toBeGreaterThan(-1);
+    expect(html.indexOf('pv-note')).toBeLessThan(html.indexOf('pv-card'));
+    expect(html).toContain('Ingen poenggrense for denne skolen.');
+    expect(html).toContain('offentliggjør ikke poenggrenser');
+    expect(html).toContain('sjanse for plass');
+    S.lang = 'en';
+    expect(privateHtml(school([]))).toContain('No admission threshold for this school.');
+  });
+
   it('draws no applicants card where nothing was published', () => {
     expect(privateHtml(school([]))).not.toContain('Søkertall');
     const s = school([]);

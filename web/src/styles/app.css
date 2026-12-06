@@ -1199,10 +1199,23 @@
   /* the private school's info page: the blocks that read thresholds are not drawn */
   #side.priv :is(#s-hero, #s-pts, #s-chance, #s-mix, .chart-card, #s-notes, #s-list, #s-record, #src-note) { display: none !important; }
   #s-priv { padding: 2px 18px 22px; }
+  /* the notice a private sheet opens with: the amber of .mixwarn, at the size
+     of the cards' own text, since it is the first thing to read here */
+  .pv-note {
+    display: flex; gap: 9px; align-items: flex-start;
+    margin: 12px 0 0; padding: 10px 12px 11px 11px; border-radius: 12px;
+    background: var(--warn-soft); border-left: 3px solid var(--warn);
+  }
+  .pv-note .sign {
+    flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%;
+    border: 1.5px solid var(--warn); color: var(--warn);
+    font: 700 11px/14px Georgia, 'Times New Roman', serif; text-align: center;
+  }
+  .pv-note p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .pv-note b { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 700; }
   .pv-card { margin: 14px 0 0; padding: 12px 14px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-solid); }
   .pv-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
   .pv-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
-  .pv-card p.pv-lead { margin-top: 0; }
   .pv-card p.pv-src { font-size: 12px; color: var(--ink-3); }
   .pv-card p.pv-sum { color: var(--ink); }
   .pv-dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
