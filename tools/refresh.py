@@ -24,6 +24,7 @@ STEPS = [
     ('geocode.py', 'NSR → Kartverket address → Kartverket place names'),
     ('places.py', 'kommune (NSR, then Brønnøysund; cached) and post town per school'),
     ('photos.py', 'curated photo and identity overrides'),
+    ('private_schools.py', 'the private schools’ information pages: web/public/data/private.json (no thresholds, not in the model)'),
     ('model.py', 'the forecast: fit, walk-forward backtest, web/public/data/model.json'),
     ('build_db.py', 'SQLite + CSV, including the forecasts'),
     ('make_og.py', 'the social share card: the map from the data, the school panel photographed from web/'),

@@ -1,7 +1,7 @@
 # Poengkart: Open Admission Thresholds and a Calibrated Forecast for the Norwegian Upper-Secondary Intake
 
 **Abshalom Dayan**
-Technical report · December 2026 · v1.35 (version history in Appendix D)
+Technical report · December 2026 · v1.36 (version history in Appendix D)
 Application: [poengkart.no](https://poengkart.no) · Code and data: [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart)
 
 ---
@@ -1215,6 +1215,22 @@ a reader can exclude them. Nor does it forecast the schools of the two
 counties with history only (Section 4.4): the application shows their
 figures, and says beside them why there is no chance of admission.
 
+Since v1.36 the map also carries the 87 private upper-secondary schools of
+the twelve counties, drawn as hollow rings beside the public schools' dots.
+A private school runs its own intake under its own *inntaksreglement*
+(admission rules) and is in no county's table; a sweep of the schools' own
+sites, their archived copies and the press (December 2026) found rules,
+minimum requirements and applicant counts, but almost no threshold. Such a
+school therefore has an information page in place of figures: what its
+intake is based on, where and by when to apply, its rules, its school fee
+(*skolepenger*, 76 schools) and what boarding costs (13 schools), its
+programmes with the Directorate's pupil counts, and the applicant counts that
+were published with a year (10 schools). Every fee was kept only where a
+verbatim quote containing the amount stands in the saved copy of the school's
+own page. None of this enters the model, the forecasts, the wish list or the
+evaluation of Sections 5–7, and no private school is given a chance of
+admission.
+
 ## 10. Limitations
 
 - **Marginal, not individual.** The model forecasts the queue's cutoff, not
@@ -1360,7 +1376,7 @@ low-cost improvement the publishing counties could make.
 All code for data extraction, normalisation, model fitting, evaluation, and
 the figures in this report is available at
 [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart);
-the version this report describes is tagged `report-v1.35`, and the numbers
+the version this report describes is tagged `report-v1.36`, and the numbers
 quoted here are from the build of 2026-12-04. The compiled dataset ships in
 the repository as CSV and SQLite (`data/`, including the paired-intake
 cells of Table 6 as `alternate-rounds.csv`) and from the application as
@@ -1735,7 +1751,16 @@ Held-out Brier 0.157 against 0.208 for the base-rate forecaster.
   to 80.6%; the county-year step's spread grows from 0.93 to 1.01 points,
   and the admission probability's Brier score does not move. No
   conclusion changes.
-- **v1.35** (this version). One new figure, no change to the model's
+- **v1.36** (this version). No change to the model or to any threshold.
+  (i) The 87 private upper-secondary schools of the twelve counties join the
+  map as information pages without figures (Section 9); they are outside the
+  dataset the model reads. (ii) One public school's identity is corrected:
+  Berg videregående skole in Oslo (closed, last figures 2013) had been matched
+  to a private school of a similar name and carried its organisation number,
+  website and position; it now has its own. Its figures do not change. The
+  shipped model is the fit of v1.35: a refit on the unchanged figures
+  reproduces it to the third decimal, and was not published.
+- **v1.35**. One new figure, no change to the model's
   structure. Akershus revised its 2026/27 page on 26 November 2026:
   Lørenskog videregående skole's Studiespesialisering, toppidrett now prints
   51.9 points at 1. inntak where the page had said that every applicant was

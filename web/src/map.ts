@@ -8,6 +8,7 @@ import { colorFor, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, progNa
 import { CATS, t } from "./i18n";
 import { EASE, play } from "./motion";
 import { say } from "./tips";
+import { privProgrammes, privTipLine } from "./private";
 import { renderListView } from "./listview";
 import { PREFS } from "./prefs";
 import { syncUrl } from './router';
@@ -152,7 +153,9 @@ export function zoomControl(): IControl {
 // in one pane over the canvas, moved with map.project() on every `move` — as
 // Leaflet moved its SVG. Nothing here depends on the style, so a blocked tile
 // host leaves the schools drawn on a blank map.
-export type Rec = { el: HTMLElement; s: School; lngLat: [number, number]; line: string; html: string; bucket: string };
+export type Rec = { el: HTMLElement; s: School; lngLat: [number, number]; line: string; html: string; bucket: string;
+  /** pixels to the side of the coordinate, for schools that share an address (drawMarkers) */
+  dx?: number };
 type Placed = { el: HTMLElement; lngLat: [number, number]; dx: number; dy: number };
 let pane: HTMLElement | null = null;
 let tip: HTMLElement | null = null;
@@ -206,13 +209,28 @@ export function clusterMix(f) {
   return { likely: p.likely || 0, possible: p.possible || 0, unlikely: p.unlikely || 0, none: p.none || 0 };
 }
 export const anyClusters = () => !!pane && !!pane.querySelector('.pk-cluster:not([hidden])');
+// A cluster's number is every school under it, private ones too: a number
+// that left them out drew one public school and one private as a «1» that had
+// lost the school's colour. A private school has no forecast, so in the chance
+// ring it is one of the schools without one (none). The element carries how
+// many of its schools are private (data-priv) for the spoken label and the
+// tests; a cluster of private schools alone is drawn as their ring, with
+// their number.
+export const clusterPriv = (f): number => f.properties.priv || 0;
+export const clusterCount = (f): number => f.properties.point_count;
+export function clusterLabel(f): string {
+  const n = clusterCount(f), pv = clusterPriv(f), place = clusterPlace(f);
+  if (pv === n) return t('clusterPrivAria', pv, place);
+  return t('clusterAria', n, chanceMode() ? clusterMix(f) : null, place, pv ? t('clusterAlsoPriv', pv) : '');
+}
 
 function clusterEl(f) {
-  const n = f.properties.point_count, size = n < 10 ? 32 : n < 30 ? 38 : 44;
+  const pv = clusterPriv(f), n = clusterCount(f), own = pv === n, size = n < 10 ? 32 : n < 30 ? 38 : 44;
   const el = document.createElement('div');
-  el.className = `pk-cluster${n >= 30 ? ' big' : ''}${chanceMode() ? ' mix' : ''}`;
+  el.className = `pk-cluster${own ? ' pk-cluster-priv' : ''}${n >= 30 ? ' big' : ''}${!own && chanceMode() ? ' mix' : ''}`;
   el.style.width = el.style.height = size + 'px';
-  if (chanceMode()) {
+  if (pv) el.dataset.priv = String(pv);
+  if (!own && chanceMode()) {
     const x = clusterMix(f), at = k => `${(100 * k / n).toFixed(2)}%`;
     el.dataset.mix = `${x.likely},${x.possible},${x.unlikely},${x.none}`;
     el.style.setProperty('--l', at(x.likely));
@@ -311,7 +329,8 @@ export function renderClusters() {
     }
     keep.add(el);
     if (!el.isConnected) pn.appendChild(el);
-    next.push({ el, lngLat: f.geometry.coordinates as [number, number], dx: 0, dy: 0 });
+    const dx = f.properties.cluster ? 0 : recs.get(f.properties.school)!.dx || 0;
+    next.push({ el, lngLat: f.geometry.coordinates as [number, number], dx, dy: 0 });
   }
   // Removing an element fires neither mouseleave nor blur, so a dot that
   // clusters away under the pointer left its tooltip floating over empty map
@@ -431,7 +450,7 @@ export function buildMiniMap(s: School) {
     locale: { 'Map.Title': t('viewMap') },
   });
   const dot = document.createElement('div');
-  dot.className = 'pk-minidot';          // centred by CSS: the map keeps its centre on resize
+  dot.className = s.priv ? 'pk-minidot priv' : 'pk-minidot';          // centred by CSS: the map keeps its centre on resize
   S.miniMap.getCanvasContainer().appendChild(dot);
   // the phone sheet is still sliding in when the map is built, so a single
   // deferred redraw left tiles on a fifth of the box; redraw on every resize
@@ -548,6 +567,24 @@ export function drawMarkers() {
   recs.clear(); clusterEls.clear();
   const points: any[] = [];
   const drawn: Rec[] = [];
+  // A private school is a marker of its own kind: no figure, no colour, no
+  // chance. It joins the clusters (bucket 'none'), so a cluster's count is
+  // every school under it.
+  for (const s of visiblePrivate()) {
+    const el = document.createElement('div');
+    el.className = 'pk-dot pk-priv';
+    el.dataset.pkBucket = 'none';
+    el.dataset.pkRadius = '7';
+    const line = privTipLine(s);
+    const html = `<div class="n">${esc(s.name)}</div><div class="v">${line}</div><div class="h">${t('privTipHint')}</div>`;
+    const rec: Rec = { el, s, lngLat: [s.lon, s.lat], line, html, bucket: 'none' };
+    el.addEventListener('mouseenter', () => showMapTip(rec));
+    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hideMapTip(el); });
+    el.addEventListener('click', () => openSide(s));
+    el.addEventListener('dblclick', ev => ev.stopPropagation());
+    recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
+    points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket: 'none', priv: 1 } });
+  }
   for (const s of visibleSchools()) {
     if (!s.lat) continue;
     const st8 = schoolPressure(s, S.mapCat);
@@ -628,12 +665,25 @@ export function drawMarkers() {
     recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
     points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket } });
   }
+  // Private schools often share a building (three at one address in Oslo), and
+  // past the last clustered zoom their markers lay on one pixel with only the
+  // top one reachable. Those at one coordinate stand side by side instead.
+  const shared = new Map<string, Rec[]>();
+  for (const r of drawn) {
+    const k = r.lngLat.map(v => v.toFixed(4)).join();
+    shared.set(k, [...(shared.get(k) || []), r]);
+  }
+  for (const g of shared.values()) {
+    if (g.length < 2 || !g.some(r => r.s.priv)) continue;
+    g.forEach((r, i) => { r.dx = Math.round((i - (g.length - 1) / 2) * 17); });
+  }
   // 190 schools overlap badly at national zoom — nearly half had no reachable
   // pixel before clustering
   index = new Supercluster({
     radius: 44, maxZoom: CLUSTER_MAX_ZOOM,
-    map: p => ({ likely: +(p.bucket === 'likely'), possible: +(p.bucket === 'possible'), unlikely: +(p.bucket === 'unlikely'), none: +(p.bucket === 'none') }),
-    reduce: (a, p) => { a.likely += p.likely; a.possible += p.possible; a.unlikely += p.unlikely; a.none += p.none; },
+    map: p => ({ likely: +(p.bucket === 'likely'), possible: +(p.bucket === 'possible'), unlikely: +(p.bucket === 'unlikely'),
+                 none: +(p.bucket === 'none'), priv: +!!p.priv }),
+    reduce: (a, p) => { a.likely += p.likely; a.possible += p.possible; a.unlikely += p.unlikely; a.none += p.none; a.priv += p.priv; },
   } as any).load(points);
   // A clustered school has no element on screen — and at the opening view
   // almost every school is clustered, so labelling once left the map with
@@ -665,8 +715,7 @@ export function drawMarkers() {
       el.dataset.pkKeyed = '1';
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', t('clusterAria', f.properties.point_count, chanceMode() ? clusterMix(f) : null,
-        clusterPlace(f)));
+      el.setAttribute('aria-label', clusterLabel(f));
       el.addEventListener('keydown', ev => {
         if (ev.key !== 'Enter' && ev.key !== ' ') return;
         ev.preventDefault();
@@ -711,7 +760,7 @@ export function onMapFylke(v) {
   }
   // The reader's own filter wins over a panel opened earlier: a school the new
   // selection excludes can no longer be shown as if it were on the map.
-  if (S.current && !visibleSchools().includes(S.current)) closeSide(true);
+  if (S.current && !onMap(S.current)) closeSide(true);
   drawMarkers(); renderPanel(); renderLegend(); renderCatNote(); renderSide();
   syncUrl(true);
   sayScope();
@@ -731,13 +780,30 @@ export function visibleSchools() {
     (S.mapCat === 'all' || shownPrograms(s).some(p => p.category === S.mapCat)));
 }
 
+// The private schools the map draws: the county filter applies as it does to
+// the public ones, and a lens keeps those that run that utdanningsprogram.
+export function visiblePrivate(): School[] {
+  if (!S.showPrivate) return [];
+  return S.PRIV.filter(s =>
+    (S.mapFylke === 'all' || s.fylke === S.mapFylke) &&
+    (S.mapCat === 'all' || privProgrammes(s).some(p => p.category === S.mapCat)));
+}
+// is the open school still one the map shows?
+export const onMap = (s: School) => (s.priv ? visiblePrivate() : visibleSchools()).includes(s);
+export function setPrivate(v) {
+  S.showPrivate = !!v;
+  try { localStorage.setItem('pk-private', S.showPrivate ? '1' : '0'); } catch (e) {}
+  if (S.current && !onMap(S.current)) closeSide(true);
+  drawMarkers(); renderLegend();
+}
+
 export function setLens(v) {
   S.mapCat = v;
   S.chart.cat = null;                  // an open sheet follows the filter it was opened on
   (document.getElementById('map-cat') as any).value = v;
   // a selected row survives any lens that still contains it
   if (S.chart.prog && v !== 'all' && S.chart.prog.category !== v) S.chart.prog = null;
-  if (S.current && !visibleSchools().includes(S.current)) closeSide(true);
+  if (S.current && !onMap(S.current)) closeSide(true);
   drawMarkers(); renderLegend(); renderCatNote(); renderPanelSum();
   renderSide();
   syncUrl(true);
@@ -772,7 +838,7 @@ export function setStale(v) {
   S.placeIx = null;                    // «Nær …» offers the places of the schools shown
   if (S.mapFylke !== 'all' && !shownSchools().some(s => s.fylke === S.mapFylke)) S.mapFylke = 'all';
   if (S.mapCat !== 'all' && !visibleSchools().length) S.mapCat = 'all';
-  if (S.current && !visibleSchools().includes(S.current)) closeSide(true);
+  if (S.current && !onMap(S.current)) closeSide(true);
   S.HOME = homeBounds();
   renderPanel();                       // the county menu and the header's counts
   drawMarkers(); renderLegend(); renderCatNote(); renderPanelSum();

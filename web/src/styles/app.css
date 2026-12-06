@@ -1180,10 +1180,55 @@
   .pk-dot { cursor: pointer; }
   /* the -was classes are a marker's fading copy after a recolour (recolourMap) */
   :is(.pk-dot, .pk-dot-was) { border-radius: 50%; box-sizing: border-box; }
+  /* A private school (private.ts): a hollow ring in the dots' own family, so
+     "no threshold" is a kind of marker and not a colour on the scale. Solid
+     and neutral, it is neither the dashed blue ring (everyone got a place)
+     nor the grey dot (no data). The box is the dot's own, moved by map.ts
+     with a transform; the ring is drawn inside it. */
+  /* the smaller marker lies over the larger: beside a public school's dot it
+     would otherwise show an edge and take no tap */
+  :is(.pk-dot, .pk-dot-was).pk-priv { width: 18px; height: 18px; background: none; border: 0; z-index: 1; }
+  :is(.pk-dot, .pk-dot-was).pk-priv::before {
+    content: ""; position: absolute; inset: 2px; box-sizing: border-box; border-radius: 50%;
+    background: var(--surface-solid); border: 2.5px solid var(--ink-3);
+    box-shadow: 0 1px 3px rgba(0,0,0,.25);
+  }
+  .pk-dot.pk-priv:hover::before, .pk-dot.pk-priv:focus-visible::before { border-color: var(--accent); }
+  #legend .none .dot.priv-dot { background: var(--surface-solid); border: 2px solid var(--ink-3); }
+  .round.priv { background: transparent; color: var(--ink-2); border: 1px solid var(--ink-3); cursor: default; }
+  /* the private school's info page: the blocks that read thresholds are not drawn */
+  #side.priv :is(#s-hero, #s-pts, #s-chance, #s-mix, .chart-card, #s-notes, #s-list, #s-record, #src-note) { display: none !important; }
+  #s-priv { padding: 2px 18px 22px; }
+  .pv-card { margin: 14px 0 0; padding: 12px 14px 13px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-solid); }
+  .pv-card h3 { margin: 0 0 6px; font-size: 14px; font-weight: 700; color: var(--ink); }
+  .pv-card p { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-2); }
+  .pv-card p.pv-lead { margin-top: 0; }
+  .pv-card p.pv-src { font-size: 12px; color: var(--ink-3); }
+  .pv-card p.pv-sum { color: var(--ink); }
+  .pv-dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 14px; margin: 10px 0 0; font-size: 13px; line-height: 1.4; }
+  .pv-dl dt { color: var(--ink-2); }
+  .pv-dl dd { margin: 0; color: var(--ink); font-weight: 600; }
+  .pv-link a, .pv-table a { color: var(--accent); text-decoration: none; }
+  .pv-link a:hover, .pv-table a:hover { text-decoration: underline; }
+  .pv-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; line-height: 1.35; }
+  .pv-table th { text-align: left; font-weight: 500; color: var(--ink); padding: 5px 8px 5px 0; vertical-align: top; }
+  .pv-table td { text-align: right; padding: 5px 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
+  .pv-table tr + tr :is(th, td) { border-top: 1px solid var(--line); }
+  .pv-lvl { font-size: 11px; color: var(--ink-3); margin-left: 4px; }
+  .pv-figs th { font-weight: 700; white-space: nowrap; width: 1%; padding-right: 12px; }
+  .pv-figs td.pv-scope { text-align: left; white-space: normal; color: var(--ink-2); padding-right: 8px; }
+  /* the count, and under it where the count was printed: beside each other
+     the two ran out of a phone's card («97 søkere til 33 plasser» + the host) */
+  .pv-figs td.pv-n :is(span, a) { display: block; }
+  .pv-figs td.pv-n span { white-space: normal; text-wrap: balance; }
+  .pv-figs td.pv-n a { font-size: 11.5px; line-height: 1.3; margin-top: 1px; }
+  .pv-figs tr:not(.pv-first) :is(th, td) { border-top: 0; padding-top: 0; }
   .pk-loc { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); border: 2px solid #fff; pointer-events: none; }
   .pk-loc-ring { border-radius: 50%; border: 1px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); pointer-events: none; }
   .pk-minidot { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%;
                 background: var(--accent); border: 3px solid #fff; pointer-events: none; }
+  /* a private school's place on its sheet's map: its own ring, not a dot of the scale */
+  .pk-minidot.priv { background: var(--surface-solid); border: 3.5px solid var(--ink-3); box-shadow: 0 1px 3px rgba(0,0,0,.3); }
 
   .pk-tip {
     background: var(--surface-solid); color: var(--ink); border: 1px solid var(--line);
@@ -1227,6 +1272,13 @@
                                var(--dot-unlikely) 0 var(--u), var(--ink-3) 0);
     -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
             mask: radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
+  }
+  /* A cluster of private schools alone is their ring, with their number; in a
+     cluster with public schools they are counted in its number (map.ts). */
+  :is(.pk-cluster, .pk-cluster-was).pk-cluster-priv { background: none; border: 0; box-shadow: none; color: var(--ink); isolation: isolate; }
+  :is(.pk-cluster, .pk-cluster-was).pk-cluster-priv::before {
+    content: ''; position: absolute; inset: 2px; z-index: -1; box-sizing: border-box; border-radius: 50%;
+    background: var(--surface-solid); border: 2.5px solid var(--ink-3); box-shadow: 0 1px 3px rgba(0,0,0,.25);
   }
 
   /* ---------- sidebar ---------- */
@@ -1603,6 +1655,10 @@
       display: block; grid-area: 5 / 1 / 6 / -1; max-width: none;
       margin-top: 2px; padding-top: 5px;
     }
+    /* the private schools' key has a row of its own under the scale, and the
+       warning gives it that row only while it is shown */
+    #legend .none.key-priv { grid-area: 5 / 1 / 6 / -1; }
+    #legend:has(.key-priv:not([hidden])) .sizenote.warn:not([hidden]) { grid-area: 6 / 1 / 7 / -1; }
     /* a 16px chip is a poor tap target; the tooltip is worth reaching */
     .prow .lv { padding: 4px 7px; }
     /* the history tag stacks under its chip: side by side it pushed the

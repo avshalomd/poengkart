@@ -106,6 +106,36 @@ _Avoid_: nedlagt, gone, closed
 No figure published for that school, county or year; not a cell state, the absence of one.
 _Avoid_: ikke data, ingen tall, mangler
 
+## Private schools
+
+**Privat skole** (private school):
+An upper-secondary school that runs its own intake under its own inntaksreglement and is not in the county's poenggrenser. On the map it is a hollow ring with an information page: no poenggrense, no sjanse for plass, not in the model. The term follows privatskolelova and Utdanningsdirektoratet's «private skoler».
+_Avoid_: friskole (the law's name from 2015 to 2022), privatskole as a label on the sheet, diamond (the first marker)
+
+**Inntaksreglement** (admission rules):
+The school's own document on who is admitted and in what order; the sheet links to it and summarises it as «Inntaket bygger på».
+_Avoid_: opptaksregler, opptaksreglement
+
+**Skolepenger** (school fees):
+What a pupil pays the private school for the teaching, as the school's own page states it for a school year: per år, per måned or per halvår, lowest to highest across its programmes, or «Ingen skolepenger» where the school says it charges none. Boarding and a sports school's separate sports costs are not part of the figure. The word is privatskolelova's.
+_Avoid_: skoleavgift, egenandel, elevbetaling, skolekostnad (schools' own variants), tuition as a Norwegian label
+
+**Internat** (boarding):
+What living at a boarding school costs, as the school states it, lowest to highest across its rooms: its own row under Skolepenger. Most schools price kost og losji (meals and room) together; where the meals are priced apart the row says «pluss kost», and a base price with supplements reads «fra».
+_Avoid_: hybel (a rented room off the school), internatpenger and oppholdspenger as labels (schools' own variants)
+
+**Løpende inntak** (rolling intake):
+The school takes applicants as they come once its dated søknadsfrist has passed; shown only where the school's rules say so («1. mars, deretter løpende inntak»).
+_Avoid_: fortløpende opptak, etterinntak
+
+**Søkertall** (applicant counts):
+How many applied to Vg1 or to one utdanningsprogram at a private school in a school year, as the school or a newspaper stated it, each with its source. It is not a sjanse for plass, and whole-school counts are left out.
+_Avoid_: søkermasse, popularity
+
+**Elevtall** (pupil counts):
+Pupils at the school on 1 October, from Utdanningsdirektoratet: per utdanningsprogram on Vg1, and the whole school (Vg1–Vg3) in one total. Not places.
+_Avoid_: plasser, kapasitet
+
 ## Chance
 
 **Sjanse for plass** (chance of a place):

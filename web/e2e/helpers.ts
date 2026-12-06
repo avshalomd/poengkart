@@ -41,15 +41,16 @@ export async function openSchool(page: Page, fylke: string, name: string): Promi
   await expect(page.locator('#side .chart-card')).toBeVisible();
 }
 
-/** Every school the map is showing: a cluster counts for the schools inside it
- *  (its label is that number), an unclustered school is one `.pk-dot`. Counting
+/** Every school with poenggrenser the map is showing: a cluster counts for the
+ *  schools inside it (its label is that number) less the private schools it
+ *  says it holds (data-priv), an unclustered school is one `.pk-dot`. Counting
  *  only the clusters would call a zoom-in that dissolves them a loss of every
- *  school on screen. */
+ *  school on screen. The private schools are not in the select's counts. */
 export function schoolsOnMap(page: Page): Promise<number> {
   return page.evaluate(() => {
     let n = 0;
-    document.querySelectorAll('#map .pk-cluster:not([hidden])').forEach(c => { n += Number(c.textContent) || 0; });
-    return n + document.querySelectorAll('#map .pk-dot').length;
+    document.querySelectorAll<HTMLElement>('#map .pk-cluster:not([hidden])').forEach(c => { n += (Number(c.textContent) || 0) - Number(c.dataset.priv || 0); });
+    return n + document.querySelectorAll('#map .pk-dot:not(.pk-priv)').length;
   });
 }
 

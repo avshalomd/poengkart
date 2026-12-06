@@ -4,7 +4,7 @@ import { esc, isCurrentSchool, staleBefore, staleCounties } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { setLang } from "./lang";
-import { drawMarkers, setLevels, setMapStyle, setStale } from "./map";
+import { drawMarkers, setLevels, setMapStyle, setPrivate, setStale } from "./map";
 import { listLayout, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
 import type { Prefs } from './types';
@@ -67,6 +67,9 @@ export function renderSettings() {
     (stale ? `<div class="row"><div class="t">${esc(t('setStale'))}</div>` +
       seg('stale', [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showStale ? '1' : '0', t('setStale')) +
       `<div class="hint">${esc(t('setStaleHint', stale, staleBefore(), goneTxt))}</div></div>` : '') +
+    (S.PRIV.length ? `<div class="row"><div class="t">${esc(t('setPrivate'))}</div>` +
+      seg('private', [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showPrivate ? '1' : '0', t('setPrivate')) +
+      `<div class="hint">${esc(t('setPrivateHint', S.PRIV.length))}</div></div>` : '') +
     `<div class="row"><div class="t">${esc(t('langLabel'))}</div>` +
     seg('lang', [['no', 'NO'], ['en', 'EN']], S.lang, t('langLabel')) + `</div>` +
     `<div class="row"><div class="t">${esc(t('setTheme'))}</div>` +
@@ -83,6 +86,7 @@ export function renderSettings() {
       if (k === 'lang') setLang(v);            // re-renders this sheet
       else if (k === 'levels') { setLevels(v === 'all'); renderSettings(); }
       else if (k === 'stale') { setStale(v === '1'); renderSettings(); }
+      else if (k === 'private') { setPrivate(v === '1'); renderSettings(); }
       else {
         if (k === 'cvd') PREFS.cvd = v === '1';
         else PREFS[k] = v;

@@ -67,6 +67,10 @@ MANUAL = {
     # 26.09.2026), and for Midt-Østerdal, which has none, the Koppang tettsted
     ('03', 'manglerud videregående skole'): (59.89390, 10.82408),
     ('03', 'sofienberg videregående skole'): (59.92203, 10.76975),
+    # closed in 2013 and inactive in NSR, so the name match fell on Heltberg
+    # private gymnas (Sognsveien 75B) and Berg wore its pin, orgnr and website;
+    # the pin is the address register's point for John Colletts allé 106
+    ('03', 'berg videregående skole'): (59.94929, 10.74146),
     ('46', 'fana gymnas'): (60.33916, 5.34221),
     ('46', 'garnes vidaregåande skule'): (60.44600, 5.46550),
     ('46', 'u. pihl videregående skole'): (60.46771, 5.32159),
@@ -96,6 +100,8 @@ MANUAL_IDENTITY = {
         {'address': '8470 Bø i Vesterålen', 'url': None, 'orgnr': None},
     ('03', 'manglerud videregående skole'): {'address': None, 'url': None, 'orgnr': '974590980'},
     ('03', 'sofienberg videregående skole'): {'address': None, 'url': None, 'orgnr': '974591049'},
+    ('03', 'berg videregående skole'):
+        {'address': 'John Colletts allé 106, 0870, OSLO', 'url': None, 'orgnr': '974590832'},
     ('46', 'fana gymnas'): {'address': None, 'url': None, 'orgnr': None},
     ('46', 'garnes vidaregåande skule'): {'address': None, 'url': None, 'orgnr': None},
     ('46', 'u. pihl videregående skole'): {'address': None, 'url': None, 'orgnr': None},

@@ -283,7 +283,10 @@
       drawMarkers();
       const KEYS = ['likely', 'possible', 'unlikely', 'none'];
       const zero = () => ({ likely: 0, possible: 0, unlikely: 0, none: 0 });
-      const clusters = [...document.querySelectorAll('#map .pk-cluster:not([hidden])')];
+      // A private school is one of a cluster's schools and, having no forecast,
+      // one of its «none». A cluster of private schools alone has no ring
+      // (I19); its schools are counted into the totals below.
+      const clusters = [...document.querySelectorAll('#map .pk-cluster:not([hidden]):not(.pk-cluster-priv)')];
       say('I16', clusters.length > 0, 'no clusters on screen to check');
       const got = zero();
       let held = 0;
@@ -298,16 +301,34 @@
                    && css('--u') === at(mix.likely + mix.possible + mix.unlikely),
             `cluster of ${n}: segments ${css('--l')} ${css('--p')} ${css('--u')} vs ${el.dataset.mix}`);
         // the label names the kommune the element carries (data-place)
-        say('I16', el.getAttribute('aria-label') === t('clusterAria', n, mix, el.dataset.place || null),
+        const also = el.dataset.priv ? t('clusterAlsoPriv', Number(el.dataset.priv)) : '';
+        say('I16', el.getAttribute('aria-label') === t('clusterAria', n, mix, el.dataset.place || null, also),
             `cluster of ${n}: label "${el.getAttribute('aria-label')}"`);
         KEYS.forEach(k => { got[k] += mix[k] || 0; });
         held += n;
       }
+      for (const el of document.querySelectorAll('#map .pk-cluster-priv:not([hidden])')) { got.none += Number(el.textContent); held += Number(el.textContent); }
       for (const d of document.querySelectorAll('#map .pk-dot')) { got[d.dataset.pkBucket]++; held++; }
-      const want = zero(), on = visibleSchools().filter(s => s.lat);
+      const want = zero(), on = visibleSchools().filter(s => s.lat), priv = visiblePrivate();
       for (const s of on) { const c = schoolChance(s, 'all', myPoints); want[c ? bucketOf(c.best) : 'none']++; }
-      say('I16', held === on.length && KEYS.every(k => got[k] === want[k]),
-          `map holds ${held} of ${on.length} schools, rings+dots ${JSON.stringify(got)}, dots' own rule ${JSON.stringify(want)}`);
+      want.none += priv.length;
+      say('I16', held === on.length + priv.length && KEYS.every(k => got[k] === want[k]),
+          `map holds ${held} of ${on.length + priv.length} schools, rings+dots ${JSON.stringify(got)}, dots' own rule ${JSON.stringify(want)}`);
+      // I19 — the private schools are counted where they stand: their rings
+      //       and the private schools each cluster says it holds (data-priv)
+      //       add up to the private schools shown; a cluster never claims
+      //       more of them than its number or its «none»; and a cluster of
+      //       private schools alone is all private and carries no chance ring
+      {
+        let pv = document.querySelectorAll('#map .pk-dot.pk-priv').length;
+        for (const el of document.querySelectorAll('#map .pk-cluster:not([hidden])')) {
+          const alone = el.classList.contains('pk-cluster-priv'), n = Number(el.textContent), inside = Number(el.dataset.priv || 0);
+          pv += inside;
+          if (alone) say('I19', inside === n && !el.dataset.mix && !el.classList.contains('mix'), `private cluster of ${n}: data-priv ${inside}, ring ${el.dataset.mix}`);
+          else say('I19', inside < n && inside <= Number((el.dataset.mix || '').split(',')[3]), `cluster of ${n} claims ${inside} private schools, ring ${el.dataset.mix}`);
+        }
+        say('I19', pv === priv.length, `map holds ${pv} of ${priv.length} private schools`);
+      }
       myPoints = null; drawMarkers();
       say('I16', !document.querySelector('#map .pk-cluster.mix, #map .pk-cluster[data-mix]'), 'ring drawn with points off');
       if (wasView !== 'map') setView(wasView);

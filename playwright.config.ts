@@ -22,9 +22,11 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
   },
+  // the patterns name spec files: matched against the whole path, a bare
+  // /school/ took every file of a checkout in a folder called private-schools
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } } },
-    { name: 'desktop-dark', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, colorScheme: 'dark' }, testMatch: /a11y|boot|school|settings/ },
-    { name: 'mobile', use: { ...devices['Pixel 5'] }, testMatch: /mobile|boot|school|points/ },
+    { name: 'desktop-dark', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, colorScheme: 'dark' }, testMatch: /(a11y|boot|school|settings)[^/]*\.spec\.ts$/ },
+    { name: 'mobile', use: { ...devices['Pixel 5'] }, testMatch: /(mobile|boot|school|points)[^/]*\.spec\.ts$/ },
   ],
 });

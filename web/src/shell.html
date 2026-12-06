@@ -130,6 +130,8 @@
     <div class="scroll">
       <div class="photo" id="s-photo"></div>
       <div class="meta" id="s-meta"></div>
+      <!-- a private school's info page (private.ts); every block below is hidden for it -->
+      <div id="s-priv" hidden></div>
       <div class="hero" id="s-hero"></div>
       <!-- the points field, again, where the sheet covers the panel (a phone,
            the narrow List view): without it the chance could only be changed
@@ -200,6 +202,8 @@
   <div class="t" id="legend-title"></div>
   <div class="sizenote" id="legend-zoom" hidden></div>
   <div class="bins" id="legend-bins"></div>
+  <!-- always in view: a marker with no colour on the scale needs its key beside the scale -->
+  <div class="none key-priv"><span class="dot priv-dot"></span><span id="legend-priv"></span></div>
   <div class="sizenote warn" id="legend-mixed" hidden></div>
   <details class="more" id="legend-more">
     <summary><span class="mt" id="legend-more-t"></span><span class="lt" id="legend-less-t"></span></summary>

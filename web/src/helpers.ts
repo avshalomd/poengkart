@@ -29,7 +29,8 @@ const fullSchoolName = (s: School) => {
   const kind = s.nsr_name?.match(/(?:videregående|vidaregåande) (?:skole|skule)/);
   return kind ? `${s.name} ${kind[0]}` : s.name;
 };
-export const schoolTitle = (s: School) => `${fullSchoolName(s)} – poenggrenser | Poengkart`;
+export const schoolTitle = (s: School) => s.priv ? `${s.name} – privat skole | Poengkart`
+  : `${fullSchoolName(s)} – poenggrenser | Poengkart`;
 // the share card's title, prerendered and kept in step as sheets open and close
 export const HOME_OG_TITLE = 'Poengkart – hva krevdes for å komme inn?';
 export const schoolOgTitle = (s: School) => `${s.name} – hva krevdes for å komme inn?`;

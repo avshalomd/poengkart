@@ -3,7 +3,7 @@ import { BIN_EDGES, BINS, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope,
 import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { placeToast } from "./locate";
-import { anyClusters, renderPanelSum, visibleSchools } from "./map";
+import { anyClusters, renderPanelSum, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
 import { bindTitleTips } from "./tips";
 
@@ -185,6 +185,9 @@ export function renderLegend() {
   heldEl.textContent = held.length ? t('legendHeldOut', held.join(', ')) : '';
   document.getElementById('legend-zero')!.parentElement!.hidden = chanceMode();
   document.getElementById('legend-zero')!.textContent = t('noPoints');
+  const privEl = document.getElementById('legend-priv')!;
+  privEl.parentElement!.hidden = !visiblePrivate().length;
+  privEl.textContent = t('legendPriv');
   // the intake-round chip in the title advertises an explanation with a dotted
   // underline and `cursor: help`, and every other surface that does so is bound
   // for touch; the legend was the one that never was, so on a phone the single

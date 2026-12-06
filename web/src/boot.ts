@@ -36,8 +36,16 @@ export function framePad(): { top: number; left: number; bottom: number; right: 
   // On a short screen every pixel of height counts, and the legend sits
   // bottom-left while the country sits centre-right — let the map run under it
   // rather than shrink the whole of Norway to avoid a corner.
+  // The private schools' key is one more row on the legend. Beside a map wider
+  // than a phone the left pad already clears the legend's column, so the frame
+  // is not shrunk for that row: on a 900px-high screen its 21px took the
+  // opening view from zoom 5.02 to 4.98 and a whole level of clusters with it
+  // (28 became 13).
+  const key = document.querySelector<HTMLElement>('#legend .key-priv');
+  const keyRow = innerWidth > 560 && key && !key.hidden
+    ? key.offsetHeight + (parseFloat(getComputedStyle(key).marginTop) || 0) : 0;
   const bottom = innerHeight <= 480 ? 12
-    : cap(innerHeight - l.top + 12, innerHeight * 0.3);
+    : cap(innerHeight - l.top - keyRow + 12, innerHeight * 0.3);
   if (innerWidth <= 560) return { left: 12, top: cap(p.height + 22, innerHeight * 0.34), right: 12, bottom };
   return { left: cap(p.right + 12, innerWidth * 0.32), top: 12, right: 12, bottom };
 }
@@ -71,6 +79,7 @@ export async function main() {
   try { S.showOld = localStorage.getItem('pk-showold') === '1'; } catch (e) {}
   try { S.showStale = localStorage.getItem('pk-showstale') === '1'; } catch (e) {}
   try { S.allLevels = localStorage.getItem('pk-alllevels') === '1'; } catch (e) {}
+  try { S.showPrivate = localStorage.getItem('pk-private') !== '0'; } catch (e) {}
   // setLang() does this on every switch, but a fresh load never called it, so a
   // reader who had chosen English got an English page inside a document still
   // declaring itself Norwegian — wrong to a screen reader and to a translator.
@@ -97,6 +106,8 @@ export async function main() {
     return fetch(url, { signal: c.signal }).then(read).finally(() => clearTimeout(timer));
   };
   const modelReq = timed('/data/model.json', 20000, async r => r.ok ? await r.json() : null).catch(() => null);
+  // the private schools' info cards are optional too: without the file the map is the public schools alone
+  const privReq = timed('/data/private.json', 20000, async r => r.ok ? await r.json() : null).catch(() => null);
   try {
     await timed('/data/schools.json', 45000, async r => {
       if (!r.ok) throw new Error(String(r.status));
@@ -109,6 +120,8 @@ export async function main() {
   }
   const model = await modelReq;
   if (model) S.MODEL = model;
+  const priv = await privReq;
+  if (priv && Array.isArray(priv.schools)) S.PRIV = priv.schools;
   performance.mark('pk:model');
   try {
     const sp = storedPoints(localStorage.getItem('pk-points'));
