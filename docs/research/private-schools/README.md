@@ -198,6 +198,56 @@ Open: Kristelig Gymnasium's 2019/20 Vg1 applicants are 360 in NRK's 2025 story
 and 340 in the parents' council minutes of June 2019, which give 360 for
 8. trinn; both are kept, each with its source.
 
+## Fourth sweep, 6 Dec 2026: every other place a figure could be
+
+A separate session ran waves of research agents over: the Wayback Machine again
+(deeper, and the schools' old and renamed domains), the National Library's
+newspapers and books (nb.no), the annual accounts the schools' owners file with
+Brønnøysund (the business register; scanned PDFs, read with text recognition),
+Udir's approval decisions and statistics, county council papers and intake
+booklets, studies and theses, old Wikipedia revisions, sports and local press,
+counsellors' slides, forums, ung.no, video, Common Crawl and county dashboards.
+Each direction kept its source texts under `~/poengkart-private-raw/sweep4/`
+(`<direction>/sources.jsonl` maps a cited URL to its saved text), and
+`merge_findings.py verify` reads those copies instead of fetching again
+(`VERIFY_OFFLINE=1` fetches nothing at all).
+
+Result after the merge: **1,096 figures for 103 of the 111 schools** (451 new).
+
+| figure_class | figures |
+|---|---|
+| cutoff | 14 |
+| cutoff_or_mean | 3 |
+| mean | 20 |
+| requirement | 48 |
+| applicants, waitlist | 426 |
+| places, pupils | 397 |
+| statement, other | 188 |
+
+Still 37 point-like figures in 11 schools, none from 2019 or later. The closest
+to a series is Akademiet Drammen: 54,80 lowest points in 2013, means of about
+4,5 (MK) and 5,0 (ST) after the final intake in 2013/14, «minst 5,4 i snitt» in
+2014/15. Deleted «Inntakskrav» values in old Wikipedia infoboxes (Akademiet
+Bergen and Sandnes, 4,6–4,7 for 2008–2011, unsourced there) are kept as
+requirements. What paid off was the annual accounts: applicant series for
+Skoleskipet Gann (2013–2021), Wang Hamar (2015–2022), Plus-Skolen (2013–2025,
+per programme) and Wang Oslo (1,285 applicants for 660 places in 2024/25).
+
+Dead ends: Udir publishes no per-school intake mean for upper secondary (its
+school contribution tables measure achievement); complaint decisions are
+withheld on eInnsyn; county booklets leave private schools out or pool them;
+counsellors' slides, forums and dashboards cover public schools; video captions
+need a token; Common Crawl's index was down throughout.
+
+The strongest remaining source is not public: SSB report RAPP2025/33 computes
+the mean lower-secondary points of admitted pupils for every upper-secondary
+school, 2011–2024, and publishes only group averages. Getting the per-school
+means needs a data request to SSB or Udir, which is the owner's call.
+
+statistikkportalen.udir.no's robots.txt disallows all crawling, and
+`udir_elevtall.py` read its API: do not run it again until the owner decides
+how the pupil counts are sourced.
+
 ## School fees (skolepenger), 6 Dec 2026
 
 `fees.py scan` reads the crawl already on disk (no network) and cuts out the

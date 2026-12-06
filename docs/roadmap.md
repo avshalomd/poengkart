@@ -539,8 +539,10 @@ threshold more than the history suggests. The forecast note says so since
   list. Research and method: `docs/research/private-schools/README.md`.
 - **Why no thresholds:** the schools publish almost none. The sweeps of 5–6
   December 2026 (the schools' sites, then the Wayback Machine and scanned
-  PDFs) found 645 sourced figures for 91 schools, nearly all of them rules,
-  minimums and applicant counts, and no school's cutoff series; a draft request to the schools for
+  PDFs, then newspapers, filed annual accounts and every other public trace)
+  found 1,096 sourced figures for 103 schools, nearly all of them rules,
+  minimums and applicant counts; 37 are cutoffs or means, in 11 schools, none
+  after 2018, and no school has a cutoff series; a draft request to the schools for
   their cutoffs waits for the owner's word (kept outside the repository).
 - **Open:**
   - Private schools have no page of their own, and are not in search or in
@@ -553,5 +555,10 @@ threshold more than the history suggests. The forecast note says so since
   - Fourteen schools go by their own name instead of the register's company
     name (`OWN_NAME` in `tools/private_schools.py`), and «Vgs»/«Kvs» are
     written VGS/KVS; others may need the same.
+  - The pupil counts came from Udir's statistics API, whose robots.txt
+    forbids automated reading: `udir_elevtall.py` stays unused until the
+    owner picks another way (a yearly export by hand, asking Udir, or none).
+  - SSB report RAPP2025/33 holds each school's mean intake points 2011–2024
+    unpublished; a data request is the owner's call.
   - Fees are for one school year: re-run `fees.py` on a fresh crawl each
     autumn, when the schools publish next year's prices.

@@ -119,8 +119,33 @@ def wayback_text(url):
     return text
 
 
+SAVED = None
+
+
+def saved_text(url):
+    """A source a later sweep already saved: `sweep*/<direction>/sources.jsonl`
+    maps each cited URL to the text file it was read from, so verifying never
+    fetches it again (brreg.no asks for 10 s between requests)."""
+    global SAVED
+    if SAVED is None:
+        SAVED = {}
+        for mp in glob.glob(os.path.join(RAW, 'sweep*', '*', 'sources.jsonl')):
+            for line in open(mp, encoding='utf-8'):
+                try:
+                    r = json.loads(line)
+                except ValueError:
+                    continue
+                if r.get('url') and r.get('file') and os.path.exists(r['file']):
+                    SAVED.setdefault(r['url'], r['file'])
+    f = SAVED.get(url)
+    return open(f, encoding='utf-8', errors='replace').read() if f else ''
+
+
 def source_text(url):
     """Plain text of a source, fetched once. '' when it cannot be opened."""
+    t = saved_text(url)
+    if t.strip():
+        return deocr(t) if 'nb.no/items/' in url else t
     if 'nb.no/items/' in url:
         return deocr(nb_text(url))
     if 'web.archive.org/web/' in url:
@@ -136,6 +161,8 @@ def fetched_text(url):
     key = os.path.join(CACHE, hashlib.sha1(url.encode()).hexdigest())
     if os.path.exists(key + '.txt'):
         return open(key + '.txt', encoding='utf-8').read()
+    if os.environ.get('VERIFY_OFFLINE'):
+        return ''   # only what is already on disk
     body = subprocess.run(['curl', '-sL', '-m', '60', '-A', UA, '-w', '\n%{http_code}', url],
                           capture_output=True).stdout
     code = body.rsplit(b'\n', 1)[-1].decode('ascii', 'replace')
