@@ -2,7 +2,7 @@ import { LngLatBounds, Map as GLMap } from 'maplibre-gl';
 import type { IControl } from 'maplibre-gl';
 import Supercluster from 'supercluster';
 import { framePad } from "./boot";
-import { bucketColor, bucketOf, chanceMode, pct, schoolChance } from "./chance";
+import { bucketColor, bucketOf, chanceMode, pct, renderChoices, schoolChance } from "./chance";
 import { legendZoomHint, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { colorFor, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, progName, schoolPressure, shownPrograms, shownSchools, visibleCount, yearSpan, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
@@ -594,8 +594,8 @@ export function drawMarkers() {
     const style = chanceMode()
       ? (ch
         ? { radius: 7 + 5 * ((ch.likely + ch.possible) / ch.n), weight: 2.5,
-            color: cssVar('--surface-solid'), fillColor: bucketColor(bucketOf(ch.best)), fillOpacity: 0.96 }
-        : { radius: 7.5, weight: 2, color: cssVar('--surface-solid'), fillColor: cssVar('--context'), fillOpacity: 0.9 })
+            color: cssVar('--dot-ring'), fillColor: bucketColor(bucketOf(ch.best)), fillOpacity: 0.96 }
+        : { radius: 7.5, weight: 2, color: cssVar('--dot-ring'), fillColor: cssVar('--context'), fillOpacity: 0.9 })
       : st8.kind === 'points'
       // share is null where the county publishes no fill state (HELD_OUT): the
       // size legend would otherwise read the fallback as "half filled up", the
@@ -603,15 +603,15 @@ export function drawMarkers() {
       // and renderLegend() adds the line that names the county
       ? (st8.share == null
         ? { radius: 8.5, weight: 2, dashed: true,
-            color: cssVar('--surface-solid'), fillColor: colorFor(v), fillOpacity: 0.96 }
+            color: cssVar('--dot-ring'), fillColor: colorFor(v), fillOpacity: 0.96 }
         : { radius: 7 + 5 * st8.share, weight: 2.5,
-            color: cssVar('--surface-solid'), fillColor: colorFor(v), fillOpacity: 0.96 })
+            color: cssVar('--dot-ring'), fillColor: colorFor(v), fillOpacity: 0.96 })
       : st8.kind === 'open'
       ? { radius: 8, weight: 2, color: cssVar('--accent'), dashed: true, fillColor: cssVar('--accent'), fillOpacity: 0.14 }
       // filled, but the last admitted had no points: the open ring, solid
       : st8.kind === 'zero'
       ? { radius: 8, weight: 2, color: cssVar('--accent'), fillColor: cssVar('--accent'), fillOpacity: 0.35 }
-      : { radius: 7.5, weight: 2, color: cssVar('--surface-solid'), fillColor: cssVar('--context'), fillOpacity: 0.9 };
+      : { radius: 7.5, weight: 2, color: cssVar('--dot-ring'), fillColor: cssVar('--context'), fillOpacity: 0.9 };
     const bucket = ch ? bucketOf(ch.best) : 'none';
     const el = document.createElement('div');
     el.className = 'pk-dot';
@@ -875,7 +875,19 @@ export function foldPanel(fold) {
   if (fold && !panelFolds()) return;
   if (fold === document.body.classList.contains('panel-folded')) return;
   if (fold) renderPanelSum();
+  // the wishes stay in the folded card as their one line, not the open list
+  if (fold && S.choicesOpen) { S.choicesOpen = false; renderChoices(); }
   document.body.classList.toggle('panel-folded', fold);
+}
+// A phone whose browser leaves the page under ~620px of height (Samsung
+// Internet's bottom toolbar on a 360×800 screen, Android's text zoom) caps the
+// unfolded card above its last row, and the wish list sat scrolled out of it
+// with nothing to say it was there. Such a card starts folded: the fold that
+// the first touch on the map would make anyway. Boot only: a card the reader
+// unfolds, or one shrunk by the keyboard, scrolls as it did.
+export function foldIfCrowded() {
+  const p = document.getElementById('panel');
+  if (p && panelFolds() && p.scrollHeight > p.clientHeight + 1) foldPanel(true);
 }
 export function unfoldPanel(ev) {
   foldPanel(false);

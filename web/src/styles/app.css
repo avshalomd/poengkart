@@ -49,6 +49,11 @@
     --chip-good: #0a6b0a; --chip-warn: #8a5308; --chip-danger: #a82f26;
     --warn: #a1620a; --warn-soft: rgba(180,120,20,.11);
     --dot-possible: var(--warn); --dot-unlikely: var(--danger);   /* map dots and chips; text keeps --warn/--danger */
+    /* A school's dot is ringed in this, not in the card's white: the white ring
+       stood 1.0-1.2:1 on every tile and the scale's palest bin was 1.8:1 against
+       the land, so the faint dots had no edge (Android report, 6 Dec 2026). On
+       the light tiles this clears 3:1 on 99.9% of map pixels (5.1:1 median). */
+    --dot-ring: #5b6570;
   }
   /* The dark palette exists twice: under the OS preference (yielding to an
      explicit light choice) and under the explicit dark choice. Keep the two
@@ -77,6 +82,7 @@
       --danger: #e26b6e;
       --chip-good: #3fbf4a; --chip-warn: #e0a052; --chip-danger: #ea8e90;
       --warn: #e0a052; --warn-soft: rgba(224,160,82,.13);
+      --dot-ring: #a9b4c0;         /* 3:1 on 99.9% of the dark tiles; the dark ring was 1.1:1 and the 42+ bin 2.4:1 */
     }
   }
   :root[data-theme="dark"] {
@@ -102,6 +108,7 @@
       --warn: #e0a052; --warn-soft: rgba(224,160,82,.13);
     --chip-ink: #0f1720;
     --chip-b2-ink: #0f1720;       /* dark ink clears 4.5:1 on the dark-mode mid blue */
+    --dot-ring: #a9b4c0;
   }
 
   /* colour-blind-friendly: the chance scale's green swaps to a blue nothing
@@ -1817,10 +1824,13 @@
   /* ---------- the folded phone panel ----------
      On a phone the panel lay across 279 of 812px, a third of the map, with the
      northern clusters under it. foldPanel() sets body.panel-folded once the
-     reader starts using the map: the selects, the notes and the wishes give way
-     to a button saying what the selects hold, and the points field stays beside
+     reader starts using the map: the selects and the notes give way to a
+     button saying what the selects hold, and the points field stays beside
      it, being the control a reader changes while looking at the map. Stacked,
-     the two still took 229px; side by side the card is 148px. The field's
+     the two still took 229px; side by side the card is 148px. The wishes stay,
+     as their one folded line (foldPanel closes an opened list): hidden with the
+     selects, a wish added on a school's sheet went into a list that was
+     nowhere on screen once the sheet closed (Android report, 5 Dec 2026). The field's
      label is only hidden from sight there: the legend below already says
      «med 4,0 i snitt», and the note that turns the average into karakterpoeng
      waits for the unfolded card. The rules exist only at the sizes where the panel lies
@@ -1845,7 +1855,6 @@
   @media (max-width: 560px), (max-height: 480px) {
     body.panel-folded:not(.view-list) #panel > .field:not(#pts-field),
     body.panel-folded:not(.view-list) #panel #cat-note,
-    body.panel-folded:not(.view-list) #panel #choices,
     body.panel-folded:not(.view-list) #panel #pts-note.hint { display: none; }
     body.panel-folded:not(.view-list) #panel-sum { display: flex; grid-column: 1; align-self: start; }
     body.panel-folded:not(.view-list) #panel #pts-field { grid-column: 2; margin-top: 0; align-self: start; }

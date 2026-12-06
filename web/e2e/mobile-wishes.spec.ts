@@ -1,0 +1,76 @@
+import { test, expect, type Page } from '@playwright/test';
+import { boot, seedWishes } from './helpers';
+
+// The wish list on a phone (Android report, 5 Dec 2026: «we couldn't find the
+// list»). On a phone the list lives in the top card, which the school sheet
+// covers while a wish is added and which folds on the first touch of the map.
+test.skip(({ isMobile }) => !isMobile, 'phone only');
+
+/** The fold row is drawn inside the card's visible box and takes a tap at its centre. */
+const wishRowInSight = (page: Page) => page.evaluate(() => {
+  const row = document.getElementById('choices-fold'), card = document.getElementById('panel');
+  if (!row || !card) return 'missing';
+  const r = row.getBoundingClientRect(), c = card.getBoundingClientRect();
+  if (!r.height) return 'not drawn';
+  if (r.top < c.top - 1 || r.bottom > c.bottom + 1) return `outside the card (${Math.round(r.bottom)} > ${Math.round(c.bottom)})`;
+  const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+  return hit && row.contains(hit) ? 'ok' : `covered by ${hit?.id || hit?.className}`;
+});
+
+test('a wish added after the map was touched is in sight once the sheet closes', async ({ page }) => {
+  await boot(page, '/?f=Oslo');
+  const vp = page.viewportSize()!;
+  // the first touch on the map folds the card (foldPanel in web/src/map.ts)
+  await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height / 2) + 40);
+  await expect(page.locator('body')).toHaveClass(/panel-folded/);
+  await page.locator('#map .pk-dot:not(.pk-priv)').first().click();
+  await expect(page.locator('#side')).toHaveClass(/open/);
+  const pick = page.locator('#s-list button.pick').first();
+  await pick.scrollIntoViewIfNeeded();
+  await pick.click();
+  await expect(pick).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#side button.close:not(.bug)').click();
+  await expect(page.locator('#side')).not.toHaveClass(/open/);
+  // the folded card used to drop the whole list: saved, and nowhere on screen
+  await expect(page.locator('#choices .h')).toContainText('Ønskene mine (1)');
+  await expect.poll(() => wishRowInSight(page)).toBe('ok');
+});
+
+test('an opened wish list folds back to its line when the card folds', async ({ page }) => {
+  await boot(page, '/?f=Oslo');
+  await seedWishes(page, 'Akershus', 'Asker', 2);
+  await page.reload();
+  await page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
+  await page.locator('#choices-fold').click();
+  await expect(page.locator('#choices-fold')).toHaveAttribute('aria-expanded', 'true');
+  // a touch that starts on the map, where no dot or cluster can take it
+  await page.locator('#map canvas').dispatchEvent('touchstart');
+  await expect(page.locator('body')).toHaveClass(/panel-folded/);
+  await expect(page.locator('#choices-fold')).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#choices .list')).toBeHidden();
+});
+
+// 360×600 is a 360×800 Android screen under Samsung Internet's top and bottom
+// bars: the unfolded card was capped above its last row, and the wishes sat
+// scrolled out of it with nothing to say they were there
+test('on a short phone the card starts folded with the wish line in sight', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 600 });
+  await boot(page);
+  await seedWishes(page, 'Akershus', 'Asker', 1);
+  await page.reload();
+  await page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
+  await expect(page.locator('body')).toHaveClass(/panel-folded/);
+  await expect.poll(() => wishRowInSight(page)).toBe('ok');
+  // and the points field, the card's other control, is whole
+  const inCard = await page.evaluate(() => {
+    const f = document.getElementById('my-points')!.getBoundingClientRect(), c = document.getElementById('panel')!.getBoundingClientRect();
+    return f.top >= c.top && f.bottom <= c.bottom;
+  });
+  expect(inCard).toBe(true);
+});
+
+test('a tall phone keeps the whole card open at boot', async ({ page }) => {
+  await page.setViewportSize({ width: 412, height: 780 });
+  await boot(page);
+  await expect(page.locator('body')).not.toHaveClass(/panel-folded/);
+});

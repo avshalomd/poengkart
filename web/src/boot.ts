@@ -7,7 +7,7 @@ import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
 import { setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
-import { createMap, drawMarkers, fitHome, fitVisible, foldPanel, hasWebGL, homeBounds,
+import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, hasWebGL, homeBounds,
          resizeMap, setMapStyle, viewSchool } from "./map";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
@@ -335,6 +335,7 @@ export async function main() {
   // an address no school answers to keeps the 404 page's prerendered title,
   // which is the home one — but in Norwegian, whatever the reader chose
   if (!S.current) document.title = t('pageTitle');
+  if (S.view === 'map') { liftMapControls(); foldIfCrowded(); }
   performance.mark('pk:boot-done');
   let seen = true;
   try { seen = !!localStorage.getItem(INTRO_SEEN); } catch (e) {}

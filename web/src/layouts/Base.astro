@@ -38,6 +38,11 @@ const page = body.replace('<!--fylker-->', fylker)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- the page has its own dark theme (app.css, prefers-color-scheme): say so
+     before any stylesheet, so a browser that darkens pages by itself (Samsung
+     Internet's force dark, on by default since v24) leaves it alone, and the
+     first paint on a dark phone is not a white flash -->
+<meta name="color-scheme" content="light dark">
 <title>{title}</title>
 <meta name="description" content={description}>
 {/* a page kept out of the index names no canonical: the 404 is not the home page */}

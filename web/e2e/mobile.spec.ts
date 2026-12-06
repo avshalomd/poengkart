@@ -84,8 +84,12 @@ test('the points field asks for the decimal keypad, and stays in sight when the 
 
 test('the panel folds to one row once the reader uses the map', async ({ page }) => {
   await boot(page);
-  const before = (await page.locator('#panel').boundingBox())!.height;
-  await page.mouse.move(200, 500); await page.mouse.down(); await page.mouse.move(260, 560, { steps: 5 }); await page.mouse.up();
+  const panel = (await page.locator('#panel').boundingBox())!, before = panel.height;
+  // in the open map between the card and the legend: a fixed y=500 was the
+  // legend on a 640px-high Android screen, and a drag there folds nothing
+  const legendTop = (await page.locator('#legend').boundingBox())!.y;
+  const y = Math.round((panel.y + panel.height + legendTop) / 2) - 20;
+  await page.mouse.move(150, y); await page.mouse.down(); await page.mouse.move(190, y + 40, { steps: 5 }); await page.mouse.up();
   await expect(page.locator('body')).toHaveClass(/panel-folded/);
   await expect.poll(async () => (await page.locator('#panel').boundingBox())!.height).toBeLessThan(before);
   // the folded line says what the two selects it hides are set to
