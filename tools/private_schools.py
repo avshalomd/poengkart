@@ -244,7 +244,25 @@ OWN_NAME = {
     '888361332': 'Telemark Toppidrett Gymnas',              # Stiftelsen Telemark Toppidrett gymnas
     '973465139': 'Ljabruskolen',                            # Stiftelsen ljabruskolen - steinerskole for Elever Med Spesielle Behov
     '971816317': 'Wang Toppidrett Oslo',                    # Wang videregående Skole/ Wang Toppidrett
+    # the chains' campuses, as their own pages head them (added 6 Dec 2026)
+    '825308512': 'Wang Toppidrett Romerike',                # Wang Romerike AS
+    '913391470': 'Wang Toppidrett Hamar',                   # Wang Hamar AS
+    '995354071': 'Wang Toppidrett Tønsberg',                # Wang Tønsberg AS
+    '982759846': 'Akademiet VGS Kristiansand',              # Akademiet Kristiansand AS
+    '985500568': 'Akademiet VGS Drammen',                   # Akademiet Drammen AS
+    '887664102': 'Akademiet VGS Oslo',                      # Akademiet Oslo AS
+    '987546603': 'Akademiet VGS Sandnes',                   # Akademiet Sandnes AS
+    '988938424': 'Akademiet VGS Ypsilon',                   # Akademiet Ypsilon videregående skole AS
 }
+
+
+def shown_name(orgnr, registered):
+    """The name on the sheet: the school's own where OWN_NAME has one, else the
+    register's without the company form («Drottningborg Vgs AS», «Oslo By
+    steinerskole Sti» for a stiftelse). The register title-cases the
+    abbreviations the schools write in capitals: «Norheim VGS», «KVS-Bygland»."""
+    n = OWN_NAME.get(orgnr) or re.sub(r'\s+(AS|Sti)$', '', registered)
+    return re.sub(r'\bVgs\b', 'VGS', n).replace('Kvs-', 'KVS-')
 
 
 def link(text):
@@ -361,9 +379,7 @@ def main():
             'board': board(fees.get(r['orgnr'], [])),
         }
         schools.append({
-            # the register's name without the company form: «Drottningborg Vgs AS»,
-            # «Oslo By steinerskole Sti» (stiftelse)
-            'name': OWN_NAME.get(r['orgnr']) or re.sub(r'\s+(AS|Sti)$', '', r['name']), 'fylke': r['county'], 'fylkesnummer': fylkesnummer[r['county']],
+            'name': shown_name(r['orgnr'], r['name']), 'fylke': r['county'], 'fylkesnummer': fylkesnummer[r['county']],
             'kommune': r['kommune'], 'orgnr': r['orgnr'], 'url': url,
             # the register now and then opens an address with the school's name
             'address': re.sub(r'^' + re.escape(re.sub(r'\s+(AS|Sti)$', '', r['name'])) + r'[\s,]+', '', r['address']),
@@ -374,7 +390,8 @@ def main():
         ph = photos.get(r['orgnr'])
         if ph:      # the fields a public school's photo has in schools.json
             # a school's own photo is credited to the name the sheet shows
-            own = lambda t: t.replace(r['name'], schools[-1]['name']) if t else t
+            bare = re.sub(r'\s+(AS|Sti)$', '', r['name'])
+            own = lambda t: t.replace(r['name'], schools[-1]['name']).replace(bare, schools[-1]['name']) if t else t
             schools[-1].update({k: v for k, v in {
                 'photo': ph['photo'], 'photo_source': ph.get('source'), 'photo_page': ph.get('page'),
                 'photo_credit': own(ph.get('credit')), 'photo_license': own(ph.get('license')),

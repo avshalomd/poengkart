@@ -157,6 +157,47 @@ Ringerike (934794575, new) and Jotunheimen (934836413, new).
 Raw material is outside git in `~/poengkart-private-raw/` (about 10 GB).
 
 
+## Third sweep, 6 Dec 2026: the Wayback Machine and the scanned PDFs
+
+`wayback.py` fetched old versions of the 88 school sites (admission pages, front
+pages once a year, news posts, PDFs; 2.1 GB outside git) and `wayback.py grep`
+cut 1,511 passages around the admission words out of them. Two readers went
+through every passage and recorded 70 figures with a verbatim quote;
+`merge_findings.py verify` now reads a snapshot from the local copy and found
+every quote. 648 archived PDFs and 50 PDFs of the live crawl have no text layer:
+macOS's own text recognition (Vision, no download) read 198 of them, which gave
+two more figures (Skoleskipet Gann 2022/23: 301 applicants for 135 places;
+Lundeneset's approved capacity from 2010/11).
+
+Result after the merge: **645 figures for 91 of the 111 schools.**
+
+| figure_class | figures |
+|---|---|
+| cutoff | 9 |
+| cutoff_or_mean | 3 |
+| mean | 18 |
+| requirement | 38 |
+| applicants, waitlist | 266 |
+| places, pupils | 290 |
+| statement, other | 21 |
+
+Ten schools now have a point-like figure. New among them: Skoleskipet Gann
+(2016/17 means of those admitted: 4,0 Vg1 TIP, 4,5 and 4,2 on two Vg2 courses;
+«rundt 4.0 for å komme inn» in the years before 2015) and Kvitsund gymnas
+(«snittet mellom 3,6 og 4 for å kome inn», 2012-2014). New applicant series:
+Oslo By steinerskole (336 for 165 places in 2021/22, over 380 for 167 in
+2022/23), Drottningborg (2011/12 to 2018/19 by level), Haugesund
+Toppidrettsgymnas (117 in 2014/15). The archive holds no yearly cutoff series
+for any school either: the conclusion of the second sweep stands.
+
+A sheet shows applicant counts for Vg1 from 2023/24 on only (`figures()` in
+`tools/private_schools.py`), so these older and whole-school counts stay in the
+research file.
+
+Open: Kristelig Gymnasium's 2019/20 Vg1 applicants are 360 in NRK's 2025 story
+and 340 in the parents' council minutes of June 2019, which give 360 for
+8. trinn; both are kept, each with its source.
+
 ## School fees (skolepenger), 6 Dec 2026
 
 `fees.py scan` reads the crawl already on disk (no network) and cuts out the

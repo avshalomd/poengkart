@@ -18,6 +18,7 @@ RAW = os.path.expanduser('~/poengkart-private-raw')
 CACHE = os.path.join(RAW, 'verify')
 UA = 'school-admission-research/1.0'
 REPORT = os.path.join(RAW, 'verify', 'verify-report.csv')
+sys.path.insert(0, HERE)
 
 
 def findings():
@@ -88,10 +89,44 @@ READ = {
 }
 
 
+WAYBACK = None
+
+
+def wayback_text(url):
+    """A Wayback snapshot from the copy wayback.py made (no network). A PDF with
+    no text layer is read from the text macOS's own recognition gave it
+    (<file>.ocr.txt beside the snapshot)."""
+    global WAYBACK
+    m = re.match(r'https?://web\.archive\.org/web/(\d{14})[a-z_]*/(.+)$', url)
+    if not m:
+        return ''
+    root = os.path.join(RAW, 'wayback')
+    if WAYBACK is None:
+        WAYBACK = {}
+        mp = os.path.join(root, 'manifest.jsonl')
+        for line in open(mp) if os.path.exists(mp) else []:
+            r = json.loads(line)
+            if r.get('file'):
+                WAYBACK[(r['ts'], r['url'])] = (r['file'], r['kind'])
+    hit = WAYBACK.get(m.groups())
+    if not hit:
+        return ''
+    import wayback
+    path = os.path.join(root, hit[0])
+    text = wayback.text_of(path, hit[1])
+    if hit[1] == 'pdf' and len(text.strip()) < 200 and os.path.exists(path + '.ocr.txt'):
+        text = open(path + '.ocr.txt', encoding='utf-8').read()
+    return text
+
+
 def source_text(url):
     """Plain text of a source, fetched once. '' when it cannot be opened."""
     if 'nb.no/items/' in url:
         return deocr(nb_text(url))
+    if 'web.archive.org/web/' in url:
+        t = wayback_text(url)
+        if t.strip():
+            return t
     t = fetched_text(url)
     return t if t.strip() else rendered_text(url)
 

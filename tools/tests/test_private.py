@@ -126,6 +126,10 @@ def test_a_school_goes_by_its_own_name_and_keeps_the_registers():
     by = {s['orgnr']: s for s in SCHOOLS}
     assert by['974139790']['name'] == 'Val videregående skole' and by['974139790']['nsr_name'].startswith('Val Skoler AS')
     assert not [s['name'] for s in SCHOOLS if re.search(r'^Stiftelsen |\bAS\b', s['name'])]
+    # the register's title-cased abbreviations are written as the schools write them
+    assert by['913404793']['name'] == 'Norheim VGS' and by['989280767']['name'] == 'KVS-Bygland'
+    assert by['825308512']['name'] == 'Wang Toppidrett Romerike'
+    assert not [s['name'] for s in SCHOOLS if re.search(r'\bVgs\b|Kvs-', s['name'] + ' ' + s.get('photo_credit', ''))]
 
 
 def test_an_address_does_not_repeat_the_schools_name():

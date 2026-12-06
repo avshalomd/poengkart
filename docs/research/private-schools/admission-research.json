@@ -299,6 +299,16 @@
     "source": "https://www.ung.no/oss/Fzo4r52zJHFgAqYFRSMV2M",
     "ambiguity": "teacher reply on ung.no, generic, not school-specific, not a measured cutoff",
     "figure_class": "statement"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg1 toppidrett (alle idretter)",
+    "kind": "places",
+    "value": "122 (sum av kvoter)",
+    "quote": "FOTBALL                           22\n HÅNDBALL                          22\n GOLF                              3\n BASIS                             18\n TOTALT                            122\nSøkere som blir tilbudt skoleplass vil motta en",
+    "source": "http://web.archive.org/web/20240509091832/https://wang.no/content/2024/03/Kvoter-WANG-Toppidrett-Romerike-2024_2025-1.pdf",
+    "ambiguity": "quota PDF \"WANG Toppidrett Romerike skoleåret 2024_2025\"; total of quotas",
+    "figure_class": "places"
    }
   ],
   "inntaksreglement_url": "https://wang.no/content/2025/11/Inntaksreglement-til-web-Toppidrett-2025-pdf.pdf",
@@ -951,6 +961,26 @@
     "source": "https://www.langrenn.com/external/settes-hoye-krav-til-sokere-pa-ntg-lillehammer/",
     "ambiguity": "Grade scale 1-6 average from lower secondary; threshold for progressing to tests, not a poenggrense; 2016",
     "figure_class": "requirement"
+   },
+   {
+    "year": "2008/09",
+    "programme": "Langrenn (NTG Lillehammer)",
+    "kind": "applicants",
+    "value": "31 søkere (pr. 25 februar, before the 1 March deadline)",
+    "quote": "NB! SØKNADSFRISTEN NÆRMER SEG: HUSK 1. MARS Pr. 25 FEBRUAR ER DET KOMMET INN 31 SØKERE.",
+    "source": "http://web.archive.org/web/20080312031302/http://www.ntg.no:80/Skoler/Lillehammer/Idretter_i_Lillehammer/Langrenn/Nyhetsarkiv/",
+    "ambiguity": "Partial count before deadline; year from snapshot date 12 Mar 2008.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Langrenn Vg1 (NTG Lillehammer)",
+    "kind": "places",
+    "value": "kvote 13 plasser i Vg1",
+    "quote": "NTG Lillehammer langrenn har en kvote på 13 plasser i VG1 for skoleåret 2016-17.",
+    "source": "http://web.archive.org/web/20160423075202/http://www.ntg.no/no/velg_skole/lillehammer/idretter/langrenn/informasjon_inntak_2016/media120754.media",
+    "ambiguity": "Known figures list 14 places for the same line and year; this page says 13.",
+    "figure_class": "places"
    }
   ],
   "inntaksreglement_url": "https://ntg.no/inntaksreglement/",
@@ -1502,6 +1532,66 @@
     "source": "https://lvs.no/mange-vil-til-lundeneset-neste-skulear/",
     "ambiguity": "Article of 2023-03-08. Page/post date: 2023-03-08.",
     "figure_class": "applicants"
+   },
+   {
+    "year": "2010/11",
+    "programme": "hele skolen",
+    "kind": "places",
+    "value": "godkjent for inntil 198 elever",
+    "quote": "Lundeneset vgs AS er fra og med skoleåret 2010-2011 godkjent for inntil 198 elever",
+    "source": "http://web.archive.org/web/20101228214421/http://lvs.no/attachments/Article_177/2010-03-11-utdanningsdirektoratet-godkjenning-etter-privatskoleloven.pdf",
+    "ambiguity": "approved capacity in Udir's decision, not an intake count; read from a scanned PDF by text recognition",
+    "figure_class": "places"
+   },
+   {
+    "year": "2010/11",
+    "programme": "Vg2 og Vg3 (egne elever)",
+    "kind": "requirement",
+    "value": "minimum 35 poeng, karakteren 2 eller betre i alle fag",
+    "quote": "Dei har karakteren 2 eller betre i alle fag, og minimum 35 poeng.\n           b) Dei har ikkje nedsett karakter i orden/åtferd i",
+    "source": "http://web.archive.org/web/20101227082709/http://lvs.no/attachments/Article_251/2010-02-03-inntaksreglement---vedtatt.pdf",
+    "ambiguity": "inntaksreglement vedtatt 3 Feb 2010; priority of own pupils (known_figures has the current 35 karakterpoeng without year)",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2011/12",
+    "programme": "Vg3 Påbygging og Vg3 Medier og kommunikasjon",
+    "kind": "requirement",
+    "value": "minimum 3,5 i snitt (norsk, matematikk, naturfag)",
+    "quote": "Ved inntak til Vg3 Påbygging og Vg3 Medier og kommunikasjon gjeld i tillegg krav om\n       at elevar som skal bli prioriterte skal ha minimum 3,5 i snitt i faga Norsk skriftleg,\n       Norsk muntleg, Matematikk og Naturfag. Tilleggskravet i dette avsnittet",
+    "source": "http://web.archive.org/web/20101227082709/http://lvs.no/attachments/Article_251/2010-02-03-inntaksreglement---vedtatt.pdf",
+    "ambiguity": "\"gjeld frå inntak til skuleåret 2011/2012\"; priority requirement for own pupils",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2016/17",
+    "programme": "hele skolen (internatplass, kan bu heime)",
+    "kind": "requirement",
+    "value": "minimum 32 karakterpoeng yrkesfag, 42 studiespesialisering",
+    "quote": "For at ein søkjar som kan bu\n     heime skal bli prioritert, må han ha minimum 32 karakterpoeng på yrkesfag og minimum 42\n     karakterpoeng på studiespesialisering.\nf)   Jamn fordeling av gutar og jenter\n     Dersom inntaksrangeringa ut",
+    "source": "http://web.archive.org/web/20160501200917/http://lvs.no/wp-content/uploads/2014/05/Inntaksreglement-skole-2.pdf",
+    "ambiguity": "reglement snapshot May 2016; applies when boarding is full for one sex; priority, not cutoff",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2019/20",
+    "programme": "hele skolen (internatplass, kan bu heime)",
+    "kind": "requirement",
+    "value": "minimum 32 karakterpoeng yrkesfag, 40 studiespesialisering",
+    "quote": "For at ein søkjar som kan bu heime skal bli prioritert, må han ha minimum 32 karakterpoeng på yrkesfag og minimum 40 karakterpoeng på studiespesialisering.\n f) Jamn fordeling av gutar og jenter\n Dersom inntaksrangeringa ut",
+    "source": "http://web.archive.org/web/20190715182834/http://lvs.no/wiki/elevhandbok/inntaksreglement-skole/",
+    "ambiguity": "reglement snapshot July 2019; changed from 42 (2016) to 40",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2019/20",
+    "programme": "Vg3 Påbygging",
+    "kind": "requirement",
+    "value": "minimum snitt 3,2 (norsk, matematikk, naturfag)",
+    "quote": "Dei har minimum gjennomsnittskarakteren 3,2 i faga norsk (Vg2), matematikk (Vg1) og naturfag (Vg1).\n Ved inntak til Vg3 vil elevar som har",
+    "source": "http://web.archive.org/web/20190715182834/http://lvs.no/wiki/elevhandbok/inntaksreglement-skole/",
+    "ambiguity": "snapshot July 2019; was 3,5 in 2016; priority requirement for own pupils from Vg2 yrkesfag",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://lvs.no/wiki/elevhandbok/reglement/inntaksreglement-skole/",
@@ -2313,6 +2403,26 @@
     "quote": "(search snippet) ca. 30 elever høsten 2018",
     "source": "https://karrierestart.no/bedrift/138256",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2018/19",
+    "programme": "Vg1 (priority categories)",
+    "kind": "requirement",
+    "value": "minst 37 poeng",
+    "quote": "For nevnte fem punkter gjelder at søkeren må ha minst 37 poeng.",
+    "source": "http://web.archive.org/web/20180416062212/http://www.hoppensprett.no:80/Skoler/Vaare-skoler/Ullensaker-kommune/Hoppensprett-VGS-Jessheim/Inntaksregler",
+    "ambiguity": "Applies only to the five priority groups (siblings, staff children, etc.), not to all applicants; snapshot 16 Apr 2018. Known figure for this school is 38 (undated).",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg1",
+    "kind": "requirement",
+    "value": "minimum 38 poeng for å kvalifisere til opptak 1. mars",
+    "quote": "For å kvalifisere til opptak 1.mars må søkeren ha en poengsum på minimum 38 poeng.",
+    "source": "http://web.archive.org/web/20240303181722/https://www.hoppensprett.no/Skoler/Vaare-skoler/Ullensaker-kommune/Hoppensprett-Akademiet-VGS/Inntaksregler",
+    "ambiguity": "Same number as known figure; this snapshot (3 Mar 2024, page header \"Søknadsskjema 2024/2025\") dates it to 2024/25.",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://www.hoppensprett.no/Skoler/Vaare-skoler/Ullensaker-kommune/Hoppensprett-Akademiet-VGS/Inntaksregler",
@@ -2733,7 +2843,28 @@
    "min_points": "none for Vg1; Vg2/Vg3 exclusion rules based on number of 1s/IV",
    "summary": "Vg1: 'Søkerne tas inn etter karaktersnitt.' +5 points for Catholic school pupils or Catholic parish members (max 5), only with St. Paul as first wish, documented by 1 May. Intake executed by Vestland fylkeskommune through 3 rounds."
   },
-  "published_figures": [],
+  "published_figures": [
+   {
+    "year": "2011/12",
+    "programme": "Vg1 studiespesialisering (priority groups)",
+    "kind": "requirement",
+    "value": "minst 37 poeng for priority",
+    "quote": "For pkt. a. og c. gjelder at søkeren må ha minst 37 poeng. Søkere med lavere poengsum må konkurrere med øvrige søkere.\n For øvrig foretas",
+    "source": "http://web.archive.org/web/20111003062725/http://stpaulgymnas.no:80/side/Inntaksreglement",
+    "ambiguity": "inntaksreglement as of snapshot Oct 2011; minimum for priority (Catholic school pupils / parish members); others compete on points",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Vg1 (priority groups)",
+    "kind": "requirement",
+    "value": "gjennomsnitt 4.0 eller bedre for priority",
+    "quote": "eller er avgangselev fra andre katolske skoler i Norge og søkere som er registrert medlem av en katolsk menighet i Norge som har et gjennomsnitt av karakterene sine fra grunnskolen",
+    "source": "http://web.archive.org/web/20160122163132/http://stpaulgymnas.no/inntaksreglementreglement",
+    "ambiguity": "inntaksreglement as of snapshot Jan 2016; priority group needs average 4.0 or better and St. Paul as first choice",
+    "figure_class": "requirement"
+   }
+  ],
   "inntaksreglement_url": "https://www.stpaulgymnas.no/om-skolen/sok-skoleplass (section 'Inntaksreglement'; /om-skolen/inntaksreglement redirects here)",
   "inntaksreglement_year": "adopted by board 1.10.2019 (text on page; bonus amounts appear updated since - a search snippet of an older version said 3 points for Catholic membership)",
   "sources": [
@@ -3196,7 +3327,18 @@
    "min_points": "none stated",
    "summary": "Listed order: 1 full-time, 2 higher poengsum (exact grade basis unclear: requires grades in 4 subjects), 3 conduct, 4 absence, plus bonus points. Reglement vedtatt oktober 2026 for intake 2027/2028; text is shared with Akademiet's Drammen schools."
   },
-  "published_figures": [],
+  "published_figures": [
+   {
+    "year": "2025/26",
+    "programme": "Vg1 (all)",
+    "kind": "requirement",
+    "value": "Karaktersnitt må være 4,0 eller høyere",
+    "quote": "Karaktersnitt må være 4,0 eller høyere. For elever som går i 10. klasse eller for søkere til Vg2 og Vg3, som går på hhv Vg1",
+    "source": "http://web.archive.org/web/20250320072423/https://www.akademiet.no/vgs/kongsberg/inntaksreglement/",
+    "ambiguity": "inntaksreglement vedtatt 15.02.2025, listed as a ranked priority criterion when over-subscribed",
+    "figure_class": "requirement"
+   }
+  ],
   "inntaksreglement_url": "https://www.akademiet.no/vgs/kongsberg/inntaksreglement/",
   "inntaksreglement_year": "2027/2028 (vedtatt oktober 2026)",
   "sources": [
@@ -3393,6 +3535,26 @@
     "source": "https://www.nlm.no/aktuelt/utsyn/2023/06/Skolesatsingen-som-tynger-Misjonssambandet/",
     "ambiguity": "Mapping 'Tryggheim Forus' to Forus friskole - Vgs (927794187) is an assumption; renamed per Forus Friskole doc; verify.",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg2 og Vg3 (egne elever)",
+    "kind": "requirement",
+    "value": "minimum 35 karakterpoeng, karakteren 2 i alle fag",
+    "quote": "De har karakteren 2 eller\nbedre i alle fag, og minimum 35 karakterpoeng. 2) De har ikke karakteren Ng eller Lg i\norden eller atferd.\nVed inntak til Vg3 vil",
+    "source": "http://web.archive.org/web/20241204181059/https://vgs.forusfriskole.no/wp-content/uploads/sites/3/2024/06/Vedtatt-inntaktsreglement-VGS-nov-2023.pdf",
+    "ambiguity": "reglement adopted Nov 2023, snapshot Dec 2024; priority of own pupils before external applicants, not a cutoff",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg3 Påbygging",
+    "kind": "requirement",
+    "value": "minimum snitt 3,5 (norsk, matematikk, naturfag)",
+    "quote": "Ved inntak til Vg3 Påbygging til generell studiekompetanse gjelder i tillegg krav om at elever\nsom skal bli prioriterte skal ha minimum gjennomsnittskarakteren 3,5 i fagene norsk skriftlig\n(Vg2), matematikk (Vg1) og naturfag (Vg1).\nEgne elever som ikke oppfyller krav",
+    "source": "http://web.archive.org/web/20241204181059/https://vgs.forusfriskole.no/wp-content/uploads/sites/3/2024/06/Vedtatt-inntaktsreglement-VGS-nov-2023.pdf",
+    "ambiguity": "priority requirement for own pupils",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://vgs.forusfriskole.no/wp-content/uploads/sites/3/2025/05/Inntaksreglement-VGS-2026.docx.pdf",
@@ -3664,6 +3826,26 @@
     "quote": "(search summary of KD decision 19 Jan 2026) approved for up to 120 student places from autumn 2026",
     "source": "https://www.regjeringen.no/no/aktuelt/flere-saker-fra-departementet/id2947373/?page=106",
     "figure_class": "places"
+   },
+   {
+    "year": "2025/26",
+    "programme": "Vg1/Vg2/Vg3 studiespesialisering; Vg1/Vg2 bygg- og anleggsteknikk",
+    "kind": "applicants",
+    "value": "studiespes. 29 (Vg1), 21 (Vg2), 21 (Vg3); BA 20 (Vg1), 12 (Vg2)",
+    "quote": "For studiespesialisering er det 29 søkjarar på VG1, 21 på VG2, og 21 på VG3.\nBygg- og anleggsteknikk har 20 søkjarar på VG1 og 12 på VG2. Nokre elevar har òg vist interesse for begge tilboda.\n Linje \n Bygg – og anleggsteknikk \n Studiespesialisering \n VG1\n 20*\n 29*",
+    "source": "http://web.archive.org/web/20250417233518/https://jotunheimenvgs.no/nyheiter/nyheiter-jotunheimen-privatistskule/gode-sokjartal-for-jotunheimen-privatistskule/",
+    "ambiguity": "news 17 April 2025, before approval; some pupils applied to both programmes (7 on Vg1, 2 on Vg2)",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2025/26",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "over 80 søkjarar",
+    "quote": "Vi har allereie over 80 søkjarar til den nye skulen! Her blir det tilbod om både\nstudiespesialisering og bygg- og",
+    "source": "http://web.archive.org/web/20250323144836/https://jotunheimenvgs.no/nyheiter/nyheiter-jotunheimen-privatistskule/spleiselag-til-privatskole-i-gang-interfil-i-skjak-gar-inn-med-45-millioner-kroner/",
+    "ambiguity": "article around Feb-Mar 2025, new school",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://jotunheimenvgs.no/wp-content/uploads/2025/10/Inntaksreglement-for-Jotunheimen-vi-daregaande-skule-oktober-2025.pdf",
@@ -3927,6 +4109,116 @@
     "source": "https://gann.no/wp-content/uploads/2026/03/2026-innkalling-arsmelding-og-kandidater-til-valg-LETT.pdf",
     "ambiguity": "Annual report says 470 applicants for 2025/26, the March 2025 news item says 460 total (91+155+214 per programme); count date not stated. A later news post on gann.no/flere-sokere/ is headed \"561 søkere til Skoleskipet Gann - 20 prosent økning\" (year not read; likely the 2026/27 intake).",
     "figure_class": "applicants"
+   },
+   {
+    "year": "2022/23",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "301 søkere, 135 plasser",
+    "quote": "Du er blant de 135 heldige av 301 søkere som har fått skoleplass hos oss.",
+    "source": "http://web.archive.org/web/20220813112140/https://www.gann.no/skjema%20diverse/Velkomstbrev%20nye%20elever%2022-23.pdf",
+    "ambiguity": "welcome letter to new pupils, all levels; read from a scanned PDF by text recognition",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2005/06 or 2006/07",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "over 180 søkere",
+    "quote": "Til skolen dette året var det over 180 søkere.\ninternat og til praktisk opplæring for elevene. Skipet blir kontinuerlig vedli-       Skolen er",
+    "source": "http://web.archive.org/web/20060617072331/http://www.gann.no:80/doc/Gannturene%20katalog/Gannbrosjyren%202006.pdf",
+    "ambiguity": "brochure \"Gannbrosjyren 2006\", snapshot June 2006; \"dette året\" not dated, so intake 2005/06 or 2006/07; columns interleaved in the PDF text",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2005/06 or 2006/07",
+    "programme": "hele skolen",
+    "kind": "pupils",
+    "value": "75 elever",
+    "quote": "Våre 75 elever kommer fra hele landet og fordeler seg på to klasser Grunn-",
+    "source": "http://web.archive.org/web/20060617072331/http://www.gann.no:80/doc/Gannturene%20katalog/Gannbrosjyren%202006.pdf",
+    "ambiguity": "same brochure; pupils enrolled, 2 classes Grunnkurs mekanisk, 2 VK1 Sjøfartsfag, 1 VK1 Skipsteknisk drift",
+    "figure_class": "pupils"
+   },
+   {
+    "year": "2006/07 or 2007/08",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "over 200 søkere",
+    "quote": "Til skolen dette året var det over 200 søkere.\ninternat og til praktisk opplæring for elevene. Skipet blir kontinuerlig vedli-     Skolen er",
+    "source": "http://web.archive.org/web/20070306110653/http://www.gann.no:80/doc/Gannbrosjyren%202007-ny%20b%C3%A5t.pdf",
+    "ambiguity": "brochure \"Gannbrosjyren 2007\", snapshot March 2007; year not dated in text, so 2006/07 or 2007/08",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2013/14-2015/16 (the \"last years\" before Dec 2015)",
+    "programme": "Vg1 TIP (Teknologi og industriell produksjon)",
+    "kind": "cutoff_or_mean",
+    "value": "rundt 4,0 i snitt (4.0)",
+    "quote": "De siste årene har snittet vært rundt 4.0 for å komme inn på VG1 TIP og noe høyere på VG2 Maritime Fag.\n Må jeg bo om bord på",
+    "source": "http://web.archive.org/web/20151222021225/http://www.gann.no:80/skole/faq",
+    "ambiguity": "FAQ text does not say cutoff or mean; also says VG2 Maritime fag was \"noe høyere\" (no number); multi-year, not one year",
+    "figure_class": "cutoff"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Vg1 TIP",
+    "kind": "mean",
+    "value": "4.0",
+    "quote": "For skoleåret 2016/2017 var karaktersnittet for de elevene som fikk skoleplass følgende: VG1 TIP 4.0, for VG2 fordypning dekk 4.5 og for VG2 fordypning maskin 4.2. \n Inntaksgrunnlag: \n1.",
+    "source": "http://web.archive.org/web/20190724004751/https://www.gann.no/aktuelt/s%C3%B8knadsfrist-for-skole%C3%A5ret-2017-2018-er-1-mars",
+    "ambiguity": "\"karaktersnittet for de elevene som fikk skoleplass\" = mean of admitted",
+    "figure_class": "mean"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Vg2 fordypning dekk",
+    "kind": "mean",
+    "value": "4.5",
+    "quote": "For skoleåret 2016/2017 var karaktersnittet for de elevene som fikk skoleplass følgende: VG1 TIP 4.0, for VG2 fordypning dekk 4.5 og for VG2 fordypning maskin 4.2. \n Inntaksgrunnlag: \n1.",
+    "source": "http://web.archive.org/web/20190724004751/https://www.gann.no/aktuelt/s%C3%B8knadsfrist-for-skole%C3%A5ret-2017-2018-er-1-mars",
+    "ambiguity": "same sentence; mean of those admitted",
+    "figure_class": "mean"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Vg2 fordypning maskin",
+    "kind": "mean",
+    "value": "4.2",
+    "quote": "For skoleåret 2016/2017 var karaktersnittet for de elevene som fikk skoleplass følgende: VG1 TIP 4.0, for VG2 fordypning dekk 4.5 og for VG2 fordypning maskin 4.2. \n Inntaksgrunnlag: \n1.",
+    "source": "http://web.archive.org/web/20190724004751/https://www.gann.no/aktuelt/s%C3%B8knadsfrist-for-skole%C3%A5ret-2017-2018-er-1-mars",
+    "ambiguity": "same sentence; mean of those admitted",
+    "figure_class": "mean"
+   },
+   {
+    "year": "2018/19",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "over 320 søkere, 120 plasser",
+    "quote": "Skoleåret 2018/19 var det over 320 søkere til 120 elevplasser. Det er en fin blanding av gutter og jenter selv",
+    "source": "http://web.archive.org/web/20190825102651/https://www.gann.no/aktuelt/dra-til-sj%C3%B8s-",
+    "ambiguity": "page snapshot Aug 2019",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2023/24",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "ca. 376 søkere (210 året før)",
+    "quote": "I alt hadde          Buskerud\t\t 2\n  vi ca. 376 søkere fra de fleste fylker våren 2023. Søkermassen            Telemark\t\t 2\n  har steget fra 210 året før. 46 av elevene fra Vg 1 forrige skoleår,\n                                                                             Troms\t\t3\n  fortsatte på Vg 2 Maritime fag",
+    "source": "http://web.archive.org/web/20240419063540/https://www.gann.no/skjema%20diverse/%C3%85rsmelding%202023%20til%20web.pdf",
+    "ambiguity": "annual report 2023; \"våren 2023\" = intake 2023/24. Conflicts with the 390 derived from later articles (known_figures); 210 refers to spring 2022 (intake 2022/23)",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2023/24",
+    "programme": "Vg1 Elektro, Vg1 TIF, Vg2 Maritime fag",
+    "kind": "places",
+    "value": "140 elever: 30 + 30 + 80",
+    "quote": "For skoleåret 2023/24 har vi 140 elever. Elevene fordeler seg             Akershus\t\t 4\n  slik: 30 elever på Vg 1 Elektro, 30 elever på Vg 1 Teknologi og          Agder \t\t               10\n  industrifag (TIF)",
+    "source": "http://web.archive.org/web/20240419063540/https://www.gann.no/skjema%20diverse/%C3%85rsmelding%202023%20til%20web.pdf",
+    "ambiguity": "annual report; pupils/places by programme",
+    "figure_class": "places"
    }
   ],
   "inntaksreglement_url": "https://gann.no/wp-content/uploads/2025/12/Inntaksreglement-for-Skoleskipet-Gann-godkjent-i-styret-for-USKF-101225.pdf",
@@ -4094,6 +4386,16 @@
     "source": "https://haugesund-toppidrettsgymnas.no/wp-content/uploads/2026/05/HTG-inntaksreglement-2026-27-rev.-februar-26.pdf",
     "ambiguity": "A minimum for being considered, not an admission cutoff; admission can occur below it for documented national-level athletes. Points = grade mean x10.",
     "figure_class": "requirement"
+   },
+   {
+    "year": "2014/15",
+    "programme": "Vg1 studiespesialisering med toppidrett",
+    "kind": "applicants",
+    "value": "117 søknader",
+    "quote": "Med 117søknader til studiespesialisering med toppidrett, får vi fra høsten for første gang fire klasser på Vg1. De fleste søknadene",
+    "source": "http://web.archive.org/web/20141109190232/http://haugesund-toppidrettsgymnas.no/2014/03/",
+    "ambiguity": "text gives \"117søknader\"; leads to four Vg1 classes for the first time",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://haugesund-toppidrettsgymnas.no/wp-content/uploads/2026/05/HTG-inntaksreglement-2026-27-rev.-februar-26.pdf",
@@ -4148,6 +4450,16 @@
     "value": "90 per trinn",
     "quote": "Skolen forbeholder seg retten til å sette en grense ved 90 elever per klassetrinn.",
     "source": "https://ottotreider.no/storage/images/0aee0bdd-b817-4a3a-aeb8-59de814dad6c.pdf",
+    "figure_class": "places"
+   },
+   {
+    "year": "2012/13",
+    "programme": "per klassetrinn",
+    "kind": "places",
+    "value": "tak 90 elever per klassetrinn",
+    "quote": "Skolen forbeholder seg retten til å sette medføre bortvisning, jfr. Privatskolelovens til skolen. en grense ved 90 elever per klassetrinn.",
+    "source": "http://web.archive.org/web/20120214114946/http://www.ottotreider.no:80/files/Brosjyrer/pvg.s%C3%B8knadsskjema%202012.1.pdf",
+    "ambiguity": "Application form 2012-2013 (two-column PDF text, sentence interleaved with the adjacent column). Known figure gives 90 per trinn for 2021 and 2025.",
     "figure_class": "places"
    }
   ],
@@ -4712,6 +5024,16 @@
     "source": "https://sambaandet.no/2026/08/11/skolestart-103-elever-inntok-bygland/",
     "ambiguity": "pupils who started",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2021/22",
+    "programme": "Vg2 og Vg3 (egne elever)",
+    "kind": "requirement",
+    "value": "minimum 32 poeng, bestått i alle fag",
+    "quote": "blir prioritert før eksterne søkjarar, når dei har bestått i alle fag, har minimum 32 poeng og beste karakter i orden og åtferd. Ved søknad",
+    "source": "http://web.archive.org/web/20210303232645/https://kvs.no/skoleinfo/inntaksreglement/",
+    "ambiguity": "priority of own pupils, not a cutoff; snapshot March 2021",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://kvs.no/media/l14j2asi/05-26-inntaksreglement-revisjon.pdf",
@@ -5082,7 +5404,18 @@
    "min_points": "none stated",
    "summary": "Adventist members first, then staff children, then others; ranked by karakterpoeng (avg x10, two decimals) plus bonus (+6 Hole residents, +10 Adventist school pupils, max 10); lottery on ties."
   },
-  "published_figures": [],
+  "published_figures": [
+   {
+    "year": "2025/26",
+    "programme": "voksne uten rett",
+    "kind": "places",
+    "value": "maks 13 elever",
+    "quote": "Inntak av voksne søkere uten rett til videregående opplæring er begrenset til 13 elever, jf forskrift til privatskolelova §3-5. \n §",
+    "source": "http://web.archive.org/web/20250320044556/https://www.tyrifjord.vgs.no/inntaksreglement/",
+    "ambiguity": "cap for one subgroup (adults without right), not the school total",
+    "figure_class": "places"
+   }
+  ],
   "inntaksreglement_url": "https://www.tyrifjord.vgs.no/inntaksreglement/ (PDF: https://www.tyrifjord.vgs.no/wp-content/uploads/Inntaksreglement v2025.pdf)",
   "inntaksreglement_year": "v2025",
   "sources": [
@@ -5572,6 +5905,16 @@
     "source": "https://www.nrk.no/vestfoldogtelemark/venteliste-ved-kvitsund-gymnas-1.12491135",
     "ambiguity": "Year inferred from article date 2015-08-08 (autumn 2015 intake); programme not named, text says 1. klasse; no points.",
     "figure_class": "waitlist"
+   },
+   {
+    "year": "2012/13 and 2013/14",
+    "programme": "Vg1",
+    "kind": "cutoff_or_mean",
+    "value": "snittet mellom 3,6 og 4",
+    "quote": "Dei to siste åra har snittet vore mellom 3,6 og 4 for å kome inn.",
+    "source": "http://web.archive.org/web/20140605092126/http://kvitsund.vgs.no/sporsmal-og-svar/",
+    "ambiguity": "FAQ archived 5 June 2014 (\"the last two years\"); the text does not say whether this is lowest admitted or average.",
+    "figure_class": "cutoff"
    }
   ],
   "inntaksreglement_url": "https://kvitsund.vgs.no/wp-content/uploads/2025/12/Inntaksreglement-2026.pdf",
@@ -6195,6 +6538,56 @@
     "source": "https://www.drottningborg.vgs.no/headless/data (news item, Sanity-style JSON loaded by the page)",
     "ambiguity": "No figure; confirms a long waiting list and a \"high\" mean at the 1st and 2nd intake rounds.",
     "figure_class": "statement"
+   },
+   {
+    "year": "2013/14",
+    "programme": "VG1, VG2, VG3, påbygg",
+    "kind": "applicants",
+    "value": "VG1 159, VG2 76, VG3 70, påbygg 34",
+    "quote": "Antall søknader: VG1: 159, VG2: 76, VG3: 70 og PB: 34",
+    "source": "http://web.archive.org/web/20170307012149/http://drottningborg.vgs.no/media/11509/Referat-130313.pdf",
+    "ambiguity": "Board minutes of 13 March 2013 (file Referat-130313.pdf). Vg1 159 is already known.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2011/12",
+    "programme": "VG1, VG2, VG3, påbygg",
+    "kind": "applicants",
+    "value": "VG1 146, VG2 76, VG3 71, påbygg 32, i alt 325",
+    "quote": "Trinn: i år I fjor VG1 150 søkere 146 søkere VG2 75 « 76 « VG3 75 71 « Påbygg: 58 32 I alt 358 325",
+    "source": "http://web.archive.org/web/20170307034325/http://drottningborg.vgs.no/media/12253/Drottningborgvennen-2012-1.pdf",
+    "ambiguity": "Drottningborgvennen 2012-1, \"Per 10. mai\": the first column is 2012/13 (VG1 150 known, VG2 75, VG3 75, PB 58, total 358), the second column \"i fjor\" is 2011/12 (146, 76, 71, 32, total 325).",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2015/16",
+    "programme": "VG1, VG2, VG3, påbygg",
+    "kind": "applicants",
+    "value": "VG1 200, VG2 89, VG3 73, påbygg 36",
+    "quote": "Vi hadde 200 søkere til vg1, 89 til vg2, 73 til vg3 og 36 til påbyggsklassen.",
+    "source": "http://web.archive.org/web/20170307064229/http://drottningborg.vgs.no/media/30749/Drottningborgvennen-2015-1.pdf",
+    "ambiguity": "Drottningborgvennen 2015-1 (spring 2015), headline \"God søknad til neste skoleår\".",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2016/17",
+    "programme": "VG1, VG2, VG3, påbygg",
+    "kind": "applicants",
+    "value": "VG1 159, VG2 85, VG3 72, påbygg 32",
+    "quote": "God søknad til neste år 159 søkere til Vg1 85 søkere til Vg2 72 søkere til Vg3 32 søkere til PB",
+    "source": "http://web.archive.org/web/20170307064709/http://drottningborg.vgs.no/media/39619/Drottningborgvennen-2016-1.pdf",
+    "ambiguity": "Drottningborgvennen 2016-1, the item before the entry dated 11/3-16.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2018/19",
+    "programme": "VG1, VG2, VG3, påbygg",
+    "kind": "applicants",
+    "value": "VG1 145, VG2 75, VG3 70, påbygg 45",
+    "quote": "Inntak (søkere): VG1 145, VG2 75, VG3 70, PB 45",
+    "source": "http://web.archive.org/web/20210509013138/https://www.drottningborg.vgs.no/media/63733/180315-Referat.pdf",
+    "ambiguity": "Board minutes of 15 March 2018 (file 180315-Referat.pdf).",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://www.drottningborg.vgs.no/media/pdgdsg2v/inntaksreglement-2728.pdf",
@@ -6314,6 +6707,36 @@
     "source": "https://www.nrk.no/rogaland/rekordmange-sokere-til-kristne-videregaende-skoler.-tryggheim-vgs-har-over-1000-sokere-1.17321759",
     "ambiguity": "NRK Rogaland 6 Mar 2025, application deadline 3 Mar 2025 so intake autumn 2025 (2025/26); applicants counts, not points; KG page may count other counts (ungdomsskole separate)",
     "figure_class": "applicants"
+   },
+   {
+    "year": "2019/20",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "340 søkere til vg1 (360 til 8. trinn)",
+    "quote": "Det har kommet inn 340 søkere til vgs1. Rundt 50 prosent bor i O",
+    "source": "http://web.archive.org/web/20190916225506/https://www.kg.vgs.no/wp-content/uploads/2019/08/Referat-FAU-m%C3%B8tet-4.-juni-2019.pdf",
+    "ambiguity": "FAU minutes of 4 June 2019, status for autumn 2019 start. The known figure 360 for 2019/20 Vg1 may be the 8. trinn number from the same bullet list (360 søkere til 8.trinn).",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "<=2020/21 (earliest snapshot 2020-11-28 has the same text)",
+    "programme": "Vg1 studiespesialisering",
+    "kind": "cutoff_or_mean",
+    "value": "snitt 4,6 på førsteinntaket",
+    "quote": "Dette skoleåret var snittet for søkere til Vg1 på førsteinntaket 4,6, men elever med litt lavere snitt kom også inn til slutt.",
+    "source": "http://web.archive.org/web/20240715230959/https://www.kg.vgs.no/sok-og-finn/",
+    "ambiguity": "Same number as known figure, but the identical sentence is in the 28 Nov 2020 snapshot (https://web.archive.org/web/20201128023949/https://www.kg.vgs.no/sok-og-finn/), so the year is 2020/21 at the latest; text unchanged in the 2024 snapshot, so it may be stale.",
+    "figure_class": "cutoff"
+   },
+   {
+    "year": "2024/25 (rules as archived 2024-08)",
+    "programme": "Vg1 (priority categories)",
+    "kind": "requirement",
+    "value": "minst 37 poeng fra ungdomsskolen",
+    "quote": "For søkere i disse kategoriene gjelder at søkeren må ha minst 37 poeng fra ungdomsskolen.",
+    "source": "http://web.archive.org/web/20240815014845/https://www.kg.vgs.no/videregaende-skole/soke-kg/inntaksreglement-vgs/",
+    "ambiguity": "The 37-point minimum applies only to priority groups (children of staff, mission-service families); others compete on points. Same 37 in the Aug 2019 snapshot.",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://kg.vgs.no/sok-skoleplass/sok-pa-videregaende-pa-kg/inntaksreglement-for-videregaende-skole/",
@@ -6733,6 +7156,46 @@
     "quote": "Mot slutten av skoleåret er det ca. 150 elever på videregående.",
     "source": "https://nlm.no/globalassets/dokumenter-og-filer/regioner-norge/midt-norge/arsmotehefte-2026.pdf",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2016/17",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "123 søkere til Vg1, 60 plasser (88 søkere året før); 225 førstevalg totalt",
+    "quote": "Til Vg1 er det 123 søkere, det er langt flere enn fjoråret som stoppet på 88, noe som også var et svært godt søkertall. Til sammen er det 60 plasser på Vg1.",
+    "source": "http://web.archive.org/web/20160710114504/http://val.vgs.no/2016/03/fin-okning-i-antall-soknader-til-skolen/",
+    "ambiguity": "Article dated 11 March 2016 for the next school year. 88 refers to the previous year (2015/16).",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2020/21",
+    "programme": "alle trinn og linjer",
+    "kind": "applicants",
+    "value": "216 søknader med Val på førsteplass (225 i 2016/17)",
+    "quote": "Vi har fått inn 216 søknader for skoleåret 20/21, og dette er søkere som har Val på førsteplass",
+    "source": "http://web.archive.org/web/20210118061835/https://val.vgs.no/2020/03/gode-sokertall-pa-val/",
+    "ambiguity": "Same article gives 225 for record year 16/17.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2020/21",
+    "programme": "Vg3 studieforberedende",
+    "kind": "applicants",
+    "value": "37 søkere; Vg1 naturbruk stabilt ca. 95 siste tre år",
+    "quote": "Søkningen på VG1 naturbruk har vært veldig stabil de tre siste åra, på ca. 95 stk. Det som er rekordstort i år er søkningen til VG3 Studieforberedende som er på 37 stk.",
+    "source": "http://web.archive.org/web/20210118061835/https://val.vgs.no/2020/03/gode-sokertall-pa-val/",
+    "ambiguity": "Two figures in one sentence: Vg1 naturbruk about 95 per year for 2017/18-2019/20; Vg3 studieforberedende 37 in 2020/21.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2017/18",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "over 100 søkere til vg1, over 200 totalt",
+    "quote": "Vi opplever gode søkertall med over 100 søkere til vg1 og totalt på alle trinn har vi mer enn 200 stykker som ønsker å gå på Val.",
+    "source": "http://web.archive.org/web/20210125232631/https://val.vgs.no/2017/03/gode-sokertall-for-hosten-2017/",
+    "ambiguity": "Article dated 13 March 2017.",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": null,
@@ -7031,6 +7494,16 @@
     "source": "https://www.kvt.vgs.no/sokertall-kvt",
     "ambiguity": "Year read as the application year (intake for the school year starting that autumn); column order Helse- og oppvekstfag Vg1 (45 places), Vg1 Breddeidrett (15), Vg1 Studiespesialisering (135), Påbygg Vg3 (50); counts are 1st-priority applicants at the 1 March deadline; places are the current figure, same for all years.",
     "figure_class": "applicants"
+   },
+   {
+    "year": "2015/16",
+    "programme": "Vg1 og påbygg til generell studiekompetanse",
+    "kind": "applicants",
+    "value": "304 søkere",
+    "quote": "304 elever har søkt vg1 og påbygg til generell studiekompetanse på KVT neste skoleår.",
+    "source": "http://web.archive.org/web/20150421044734/http://www.kvt.vgs.no:80/nyheter/rekordmange-vil-til-kvt",
+    "ambiguity": "News of 3 March 2015, described as a record. Same article: school has 500 pupils.",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://www.kvt.vgs.no/wp-content/uploads/2022/02/Inntaksregler-vedtatt-av-styret-29.04.2021.pdf",
@@ -7099,6 +7572,16 @@
     "source": "https://oya.vgs.no/aktuelt/inntaket-pa-skole-og-internat-er-i-gang/",
     "ambiguity": "Boarding places only, not school places; year inferred from \"nytt skoleår 2022-23\" in the same post",
     "figure_class": "statement"
+   },
+   {
+    "year": "2022/23",
+    "programme": "Vg3 Landbruk / Vg2-elever (egne elever)",
+    "kind": "requirement",
+    "value": "minst 35 karakterpoeng (bestått alle fag Vg1 og Vg2)",
+    "quote": "Elever som har gått Vg2 på Øya videregående skole vil prioriteres foran andre søkere, så lenge\n     de har ungdomsrett, har udokumentert fravær under 20 dager og har bestått alle fag på Vg1",
+    "source": "http://web.archive.org/web/20220625013826/https://oya.vgs.no/wp-content/uploads/2021/11/Inntaksreglement-vgs-2021-1.pdf",
+    "ambiguity": "inntaksreglement 2021 as of snapshot June 2022; priority of own pupils (the 35 points also in the Vg3 Landbruk to Vg4 påbygg rule)",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://oya.vgs.no/wp-content/uploads/2026/10/Inntaksreglement-vgs-per-300926.pdf",
@@ -7290,6 +7773,16 @@
     "source": "https://seiersborg.vgs.no/fredrikstad/seiersborg-vgs-feirer-50-ar/",
     "ambiguity": "Timeline entry on the 50-year page; priority and level of applicants not stated.",
     "figure_class": "applicants"
+   },
+   {
+    "year": "2003/04",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "81 søkere, 52 elevplasser, 55 inntatte",
+    "quote": "Antall søkere totalt 81 84 Antall elevplasser 52 52 Antall inntatte 55 58",
+    "source": "http://web.archive.org/web/20050901040245/http://www.seiersborg.vgs.no:80/Aarsmelding.htm",
+    "ambiguity": "Annual report archived Sept 2005, table \"Elevtelling 2003/2004 2004/2005\": first column 2003/04 (81 applicants, 52 places, 55 admitted), second 2004/05 (84, 52, 58: 43 helkurs and 15 delkurs). Page names Blå Kors Fredrikstad; assigned to the Fredrikstad school.",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://seiersborg.vgs.no/fredrikstad/wp-content/uploads/sites/1/2025/12/Inntaksreglement-SVS-Fredrikstad-2026.pdf",
@@ -7423,6 +7916,26 @@
     "quote": "Inntakskriterier: Søkerne må ha over 4.0 i gjennomsnittskarakter fra ungdomsskolen.",
     "source": "https://ntg.no/idrett/snowboard-ntg-geilo/",
     "ambiguity": "1-6 grade average from lower secondary; sport-specific page for NTG Geilo; year not stated. Page/post date: 2022-02-04.",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2012/13",
+    "programme": "Langrenn (NTG Geilo)",
+    "kind": "applicants",
+    "value": "23 søkere, 8 plasser",
+    "quote": "Vi hadde 23 søkere til 8 plasser og langt flere enn 8 som var godt kvalifiserte til å kunne begynne her.",
+    "source": "http://web.archive.org/web/20120403114322/http://www.ntg.no:80/no/velg_skole/geilo/idretter/langrenn/nyheter/page8345.html",
+    "ambiguity": "Year from snapshot (3 Apr 2012, intake still under way); page itself gives no year. Applicants may be those who reached the intake camp.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2012/13",
+    "programme": "Snowboard (NTG Geilo news page; applies to NTG Geilo)",
+    "kind": "requirement",
+    "value": "minimum 4,0 i snittkarakter",
+    "quote": "Minimum 4.0 i snittkarakter Søknadsfrist: Fristen er 1.mars 2012 men søk gjerne tidligere. D",
+    "source": "http://web.archive.org/web/20160502080940/http://www.ntg.no/no/velg_skole/geilo/nyheter/page7529.html",
+    "ambiguity": "Deadline 1 March 2012 given in text. Page is a Geilo snowboard recruitment text.",
     "figure_class": "requirement"
    }
   ],
@@ -7927,7 +8440,46 @@
    "min_points": "none stated",
    "summary": "FAQ 'Rangering av søkere': 'Inntak skjer på bakgrunn av karakterer fra grunnskolen, og søkere rangeres etter høyest snitt. Heltidselever vil bli prioritert. Ved oversøking vil det opprettes en venteliste hvor søkerne rangeres i henhold til karaktersnitt.' Music: 'Inntakspoeng beregnes ved å ta gjennomsnittet av grunnskolekarakterene og poengene fra ferdighetsprøven, der begge deler vektlegges likt.'"
   },
-  "published_figures": [],
+  "published_figures": [
+   {
+    "year": "2012/13",
+    "programme": "alle linjer",
+    "kind": "requirement",
+    "value": "3,5 i snitt (bestemmelsen tatt bort fra neste år)",
+    "quote": "Bestemmelsen om 3,5 i snitt blir tatt bort. I fjor var det slik a",
+    "source": "http://web.archive.org/web/20130701045432/http://www.oslo-bysteinerskole.no/om-oss/sporsmal-og-svar/",
+    "ambiguity": "FAQ archived 1 July 2013: the 3,5 minimum grade average rule existed in the 2012/13 rules and was dropped from the next year.",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2021/22",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "336 søkere til 165 plasser",
+    "quote": "I år hadde vi 336 søkere til skolens 165 plasser. Dersom du ikke h",
+    "source": "http://web.archive.org/web/20210619224532/https://www.oslo-bysteinerskole.no/aktuelt/goy-pa-venterommet-3",
+    "ambiguity": "Principal note archived 19 June 2021.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2021/22",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "mer enn 330 søkere til 165 plasser",
+    "quote": "Til skolestart 2021 er det mer enn 330 søkere til 165 plasser i Vg1",
+    "source": "http://web.archive.org/web/20220116225237/https://www.oslo-bysteinerskole.no/faq",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2022/23",
+    "programme": "Vg1",
+    "kind": "applicants",
+    "value": "mer enn 380 søkere til 167 plasser",
+    "quote": "Til skolestart 2022 var det mer enn 380 søkere til 167 plasser i Vg1.",
+    "source": "http://web.archive.org/web/20230201230016/https://oslo-bysteinerskole.no/faq",
+    "figure_class": "applicants"
+   }
+  ],
   "inntaksreglement_url": null,
   "inntaksreglement_year": null,
   "sources": [
@@ -8072,6 +8624,26 @@
     "quote": "Basketball 3-5 ... Ishockey 0-5 ... Golf 3-5 ... Ryttersport 3-5 ... HipHop 3-5 ... Ballett 3-5 ... Andre idretter 3-5 ... Totalt 58 (75)",
     "source": "https://www.akademiet.no/wp-content/uploads/2025/12/Idrettskvoter.pdf",
     "figure_class": "places"
+   },
+   {
+    "year": "2025/26",
+    "programme": "Vg1 (all)",
+    "kind": "requirement",
+    "value": "karakterpoeng over 40 (snitt 4,0) for prioritet over søknader på egen nettside",
+    "quote": "Primærsøkere på vigo.no med karakterpoeng på over 40 (snitt 4,0), prioriteres før søknader på egen webside (elevenes motivasjon for å velge Akademiet).\n Elever med karakteren G i orden og/eller adferd",
+    "source": "http://web.archive.org/web/20250320083318/https://www.akademiet.no/vgs/kristiansand/inntaksreglement/",
+    "ambiguity": "URL is the Kristiansand reglement though the text says \"skoler i Drammen\" (shared template); priority rule, not a cutoff",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2026/27",
+    "programme": "Vg1 toppidrett",
+    "kind": "requirement",
+    "value": "karaktersnitt under 3,0 gir 0 skolepoeng; krever Akademisk kartlegging",
+    "quote": "Karaktersnittet gir 3–6 skolepoeng. Et karaktersnitt under 3,0 gir 0 poeng. Søkere med karaktersnitt\nunder 3,0 som utmerker seg med særdeles gode idrettslige ferdigheter og prestasjoner, må gjennom en\nAkademisk kartlegging for å kunne bli tildelt skoleplass.\nVed opptak til",
+    "source": "http://web.archive.org/web/20251227203132/https://www.akademiet.no/wp-content/uploads/2025/12/20251209-Inntaksreglement-Akademiet-VGS-Kristiansand.pdf",
+    "ambiguity": "reglement dated 10.12.2025; applies to sports applicants with average under 3,0",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://www.akademiet.no/vgs/kristiansand/inntaksreglement/ (PDF: https://www.akademiet.no/wp-content/uploads/2025/12/20251209-Inntaksreglement-Akademiet-VGS-Kristiansand.pdf)",
@@ -8284,6 +8856,26 @@
     "quote": "Metis videregående er en av de mest populære videregående skolene i Vestland fylke - med årlig over 1.400 søkere til 590 elevplasser.",
     "source": "https://jobs.no/stillinger/metis-videregaende-soker-assistent-pv7mcz",
     "ambiguity": "employer's own marketing text in a job ad (published by the school's company, hosted on jobs.no); no year stated; \"over 1.400\" is a lower bound",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "annual (stated Feb 2020)",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "over 1.300 søkere til 590 elevplasser",
+    "quote": "Metis videregående er en av de mest populære videregående skolene i Vestland fylke – med årlig over 1.300 søkere til 590 elevplasser.",
+    "source": "http://web.archive.org/web/20200813233803/https://www.metis.no/vgs/bergen/soker-ny-rektor",
+    "ambiguity": "Job advert closing 9 Feb 2020; \"årlig\" so no single year. Known figure is \">1400 for 590\" in 2025.",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "annual (stated Jan 2021)",
+    "programme": "Toppidrett",
+    "kind": "applicants",
+    "value": "over 350 søkere til 180 toppidrettsplasser",
+    "quote": "med årlig over 350 søkere til 180 toppidrettsplasser. Vår toppidrettskoordinator Jan Stankiewicz har g",
+    "source": "http://web.archive.org/web/20210111191805/https://www.metis.no/vgs/aktuelt/gjesdal-blir-toppidrettssjef",
+    "ambiguity": "\"årlig\"; press release of Jan 2021.",
     "figure_class": "applicants"
    }
   ],
@@ -8563,6 +9155,42 @@
     "source": "https://ntg.no/inntaksreglement/",
     "ambiguity": "Chain-level scoring rule, not a cutoff of admitted pupils: average below 4,0 scores 0 points in NTG's own points system (4-6 points for averages above). Same text applies to all NTG schools. Quote was recorded from the page earlier; re-verify before use.",
     "figure_class": "requirement"
+   },
+   {
+    "year": "2015/16",
+    "programme": "Håndball jenter (NTG Kongsvinger)",
+    "kind": "places",
+    "value": "6-8 utøvere",
+    "quote": "NTG Kongsvinger/håndball skal ta inn 6-8 utøvere til neste skoleår NTG Kongsvinger har som hovedmålsetning:",
+    "source": "http://web.archive.org/web/20160621010412/http://www.ntg.no/no/velg_skole/kongsvinger/idretter/haandball/kriterier_for_inntak/page13879.html",
+    "figure_class": "places"
+   },
+   {
+    "year": "2015/16",
+    "programme": "Håndball jenter (NTG Kongsvinger)",
+    "kind": "requirement",
+    "value": "over 4,0 i snitt fra ungdomsskolen",
+    "quote": "Karaktersnitt fra ungdomskolen må være over 4,0 i snitt. Unntak kan gjøres ved spesielle tilfeller.",
+    "source": "http://web.archive.org/web/20160621010412/http://www.ntg.no/no/velg_skole/kongsvinger/idretter/haandball/kriterier_for_inntak/page13879.html",
+    "figure_class": "requirement"
+   },
+   {
+    "year": "2015/16",
+    "programme": "Skyting (NTG Kongsvinger)",
+    "kind": "places",
+    "value": "ca. 5 skyttere",
+    "quote": "NTG Kongsvinger skal ta inn ca. 5 skyttere til neste skoleår NTG skyting har som hovedmålsetning:",
+    "source": "http://web.archive.org/web/20160625021225/http://www.ntg.no/no/velg_skole/kongsvinger/idretter/skyting/kriterier_for_inntak/page13922.html",
+    "figure_class": "places"
+   },
+   {
+    "year": "2015/16",
+    "programme": "Skyting (NTG Kongsvinger)",
+    "kind": "requirement",
+    "value": "over 4,0 i snitt fra ungdomsskolen",
+    "quote": "Karaktersnittet fra ungdomsskolen må være over 4,0 i snitt. Unntak kan gjøres ved spesielle tilfeller.",
+    "source": "http://web.archive.org/web/20160625021225/http://www.ntg.no/no/velg_skole/kongsvinger/idretter/skyting/kriterier_for_inntak/page13922.html",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://ntg.no/inntaksreglement/ (plus sport pages ntg.no/idrett/<sport>-ntg-kongsvinger/inntaksregler/)",
@@ -8630,6 +9258,36 @@
     "quote": "Skolen har totalt 82 plasser fordelt på flere studieretninger. Ved søknadsfristens utløp hadde 58 unge søkt om studieplass.",
     "source": "https://www.dinhorsel.no/briskeby-vgs-har-flere-ledige-plasser.6190297-460100.html",
     "ambiguity": "year inferred from article date; \"58 unge søkt\" at deadline; school is for hearing-impaired",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2016/17",
+    "programme": "hele skolen",
+    "kind": "places",
+    "value": "kapasitet 60 elever totalt",
+    "quote": "1.6 Søknader for inneværende skoleår som mottas etter 30. september vil bli behandlet som søknad til andre termin som starter 01. januar. 1.7 Skolens kapasitet er vurdert til 60 elever totalt.",
+    "source": "http://web.archive.org/web/20160820121955/http://hlfbriskeby.no/Inntaksreglement.pdf",
+    "ambiguity": "Intake rules archived Aug 2016 (applicants form for 2016-2017 on same site).",
+    "figure_class": "places"
+   },
+   {
+    "year": "2013/14",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "65 (søknad/elever)",
+    "quote": "Rekordsøknad til skolen med 65 elever.\n 2014 \n Rødbygget restaurert.\n 2015 \n Ny paviljong for",
+    "source": "http://web.archive.org/web/20231202124513/https://briskebyvgs.no/2016/09/13/hlf-briskeby-et-kraftsentrum/",
+    "ambiguity": "timeline lists year 2013 only; wording \"65 elever\" under \"Rekordsøknad\", read as applicants; 12-word minimum not met by the one-line entry, quote kept short",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2017/18",
+    "programme": "hele skolen",
+    "kind": "applicants",
+    "value": "67 søkere",
+    "quote": "Rekordstor innsøking til Briskeby i 2017 med hele 67 søkere. Vi gleder oss til",
+    "source": "http://web.archive.org/web/20231202125021/https://briskebyvgs.no/2017/03/17/rekordstor-innsoking-til-briskeby-i-2017/",
+    "ambiguity": "known_figures has 69 for 2017/18; this news item of 17 March 2017 says 67 (earlier count)",
     "figure_class": "applicants"
    }
   ],
@@ -8710,6 +9368,16 @@
     "quote": "Alle de tre private videregående skolene har 60 plasser hver på VGI.",
     "source": "https://www.f-b.no/nesten-400-ungdommer-vil-ga-pa-privat-videregaende-skole-i-fredrikstad-neste-ar-det-er-langt-fra-plass-til-alle/s/5-59-2908731",
     "ambiguity": "Applies to Wang, Hans Nielsen Hauge and Akademiet in Fredrikstad.",
+    "figure_class": "places"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg1 toppidrett (alle idretter)",
+    "kind": "places",
+    "value": "58 (sum av minimumskvoter)",
+    "quote": "                                                               1\nGolf                                                                               2\nSum totalt                                                                       58\nSøkere som blir tilbudt skoleplass vil motta en e-post med lenke til",
+    "source": "http://web.archive.org/web/20240509174229/https://wang.no/content/2024/03/Minimumskvoter-for-inntak-VG1-WANG-Toppidrett-Fredrikstad-2024-25.pdf",
+    "ambiguity": "quota PDF \"Minimumskvoter for inntak VG1 WANG Toppidrett Fredrikstad 2024-25\"",
     "figure_class": "places"
    }
   ],
@@ -9127,6 +9795,26 @@
     "quote": "WANG Toppidrett Stavanger kommer til å ta inn to fulle klasser til Vg1-Toppidrett.",
     "source": "https://wang.no/content/2025/11/2025.11.26-Inntaksreglement-WANG-Toppidrett-Stavanger-AS-2026.pdf",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2024/25",
+    "programme": "Vg1 toppidrett (alle idretter)",
+    "kind": "places",
+    "value": "62 (sum av kvoter)",
+    "quote": " Utholdenhet                 2\n                     Volleyball                  4\n                                      Totalt    62\n Søkere som blir tilbudt skoleplass vil motta en e-post med lenke til",
+    "source": "http://web.archive.org/web/20240326083713/https://wang.no/content/2024/03/Kvoter-WANG-Toppidrett-Stavanger-2024-2025.pdf",
+    "ambiguity": "quota PDF \"Kvoter WANG Toppidrett Stavanger 2024-2025\"; minimum quotas per sport, total 62",
+    "figure_class": "places"
+   },
+   {
+    "year": "2025/26",
+    "programme": "Vg1 toppidrett (alle idretter)",
+    "kind": "places",
+    "value": "60 (sum av kvoter)",
+    "quote": "                Utholdenhet                  3\n                     Volleyball                   3\n                     Totalt                            60\n Søkere som blir tilbudt skoleplass vil motta en e-post med lenke til",
+    "source": "http://web.archive.org/web/20250316101039/https://wang.no/content/2025/03/2025.03.10-WANG-Toppidrett-Stavanger-2025.pdf",
+    "ambiguity": "quota PDF \"WANG Toppidrett Stavanger 2025\"; total of quotas",
+    "figure_class": "places"
    }
   ],
   "inntaksreglement_url": "https://wang.no/content/2025/11/2025.11.26-Inntaksreglement-WANG-Toppidrett-Stavanger-AS-2026.pdf",
@@ -9500,6 +10188,16 @@
     "source": "https://sambaandet.no/2026/08/11/skolestart-103-elever-inntok-bygland/",
     "ambiguity": "KVS Bygland; started pupils, not applicants",
     "figure_class": "pupils"
+   },
+   {
+    "year": "2023/24",
+    "programme": "Vg2 og Vg3 (egne elever)",
+    "kind": "requirement",
+    "value": "minimum 32 poeng, bestått i alle fag, under 10 dager udokumentert fravær",
+    "quote": "Egne elever blir prioritert før eksterne søkere når de oppfyller krav om bestått i alle fag, minimum 32\n        poeng og mindre enn 10 dager udokumentert fravær i 1. termin (timer",
+    "source": "http://web.archive.org/web/20230321233620/https://kvsbygland.no/wp-content/uploads/2023/03/inntaksreglement-2023-2024-KVS-Bygland.pdf",
+    "ambiguity": "inntaksreglement 2023-2024; priority of own pupils",
+    "figure_class": "requirement"
    }
   ],
   "inntaksreglement_url": "https://kvsbygland.no/assets/docs/inntaksreglement.pdf",
@@ -10420,6 +11118,16 @@
     "source": "https://ntg.no/idrett/volleyball-ntg-tromso/inntaksregler/",
     "ambiguity": "Rules may change until 1 December.",
     "figure_class": "places"
+   },
+   {
+    "year": "undated (article archived 2016-07; likely 2013-2016)",
+    "programme": "Langrenn, svømming, skiskyting, friidrett (NTG Tromsø)",
+    "kind": "applicants",
+    "value": "svømming 10, langrenn 12, skiskyting 5, friidrett 4 søkere pr. 1. mars",
+    "quote": "Pr. 1. mars har vi rundet 10 søkere. På langrennssiden har vi til nå fått 12 søkere, mens skiskyting nå er oppe i 5 søkere. Vår relativt nye friidrettsavdeling har foreløpig 4 søkere.",
+    "source": "http://web.archive.org/web/20160704054319/http://ntg.no/no/velg_skole/tromsoe/nyheter/page3732.html",
+    "ambiguity": "Article gives no year; \"Pr. 1. mars\" counts before the deadline closed. Also says total applications up \"i overkant av 20 prosent\" on the year before.",
+    "figure_class": "applicants"
    }
   ],
   "inntaksreglement_url": "https://ntg.no/inntaksreglement/ (common NTG vgs rules) + sport-specific https://ntg.no/idrett/<sport>-ntg-tromso/inntaksregler/",
@@ -10615,6 +11323,16 @@
     "quote": "Då søknadsfristen gjekkk ut, var det 49 søkjarar på lista.",
     "source": "https://www.nb.no/items/c0fa5091fafeb293ecfb397141e85b05 (Bygdebladet (Randaberg), 20170629, p.26; OCR text via api.nb.no ALTO, open-access issue)",
     "ambiguity": "adult agronomy course; deadline date not stated",
+    "figure_class": "applicants"
+   },
+   {
+    "year": "2013/14",
+    "programme": "Agronom (Finnøy)",
+    "kind": "applicants",
+    "value": "27 søkere, 19 plasser",
+    "quote": "27 elever har søkt elevplass på Finnøy - det er mykje meir enn det har vore på Finnøy tidligare. Gj. snittsalder er 31 år og det er 37% kvinner. Skåret i gleden er at skulen berre kan ta opp 19",
+    "source": "http://web.archive.org/web/20130719234622/http://www.vlr.no:80/",
+    "ambiguity": "news 8 May 2013 (published 5/8/2013); school moves municipality yearly, this year at Finnøy",
     "figure_class": "applicants"
    }
   ],

@@ -537,9 +537,10 @@ threshold more than the history suggests. The forecast note says so since
   counts, and applicant counts where the school or a newspaper published them
   (10 schools). No threshold, no chance, not in the model, not in the wish
   list. Research and method: `docs/research/private-schools/README.md`.
-- **Why no thresholds:** the schools publish almost none. The sweep of 5–6
-  December 2026 found 573 sourced figures for 87 schools, nearly all of them
-  rules, minimums and applicant counts; a draft request to the schools for
+- **Why no thresholds:** the schools publish almost none. The sweeps of 5–6
+  December 2026 (the schools' sites, then the Wayback Machine and scanned
+  PDFs) found 645 sourced figures for 91 schools, nearly all of them rules,
+  minimums and applicant counts, and no school's cutoff series; a draft request to the schools for
   their cutoffs waits for the owner's word (kept outside the repository).
 - **Open:**
   - Private schools have no page of their own, and are not in search or in
@@ -547,8 +548,10 @@ threshold more than the history suggests. The forecast note says so since
   - Eleven schools have no fee on the sheet: Otto Treider private gymnas (its
     robots.txt forbids automated reading; a person can read the page), nine
     whose sites state no amount, and Bybroen (no Vg1 price for this year).
-  - 45 of the 87 have no photo; the schools can be asked for one.
-  - Six schools go by their own name instead of the register's company name
-    (`OWN_NAME` in `tools/private_schools.py`); others may need the same.
+  - 28 of the 87 have no photo (59 have one since 6 December 2026, from the
+    schools' own sites and Wikimedia Commons); the schools can be asked.
+  - Fourteen schools go by their own name instead of the register's company
+    name (`OWN_NAME` in `tools/private_schools.py`), and «Vgs»/«Kvs» are
+    written VGS/KVS; others may need the same.
   - Fees are for one school year: re-run `fees.py` on a fresh crawl each
     autumn, when the schools publish next year's prices.

@@ -334,5 +334,142 @@
   "page": "https://www.signo.no/virksomheter/signo-grunn--og-videregaende-skole/",
   "credit": "Foto: Signo Grunn- og videregående skole",
   "license": "© Signo Grunn- og videregående skole"
+ },
+ "973149776": {
+  "name": "KVS-Lyngdal",
+  "photo": "https://kvs.no/media/sc3kybqr/kvs-header-1.jpg",
+  "source": "site",
+  "page": "https://kvs.no/",
+  "credit": "Foto: KVS-Lyngdal",
+  "license": "© KVS-Lyngdal"
+ },
+ "973465139": {
+  "name": "Ljabruskolen",
+  "photo": "https://ljabruskolen.no/wp-content/uploads/2012/05/om-skolen.jpg",
+  "source": "site",
+  "page": "https://ljabruskolen.no/",
+  "credit": "Foto: Ljabruskolen",
+  "license": "© Ljabruskolen"
+ },
+ "825322922": {
+  "name": "Moelv videregående skole",
+  "photo": "https://moelv.vgs.no/wp-content/uploads/IMG_5871-2.jpeg",
+  "source": "site",
+  "page": "https://moelv.vgs.no/om-skolen/",
+  "credit": "Foto: Moelv videregående skole",
+  "license": "© Moelv videregående skole"
+ },
+ "971816317": {
+  "name": "Wang Toppidrett Oslo",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Wang_Toppidrett%2C_Hansteens_gate_8%2C_Oslo.jpg/1280px-Wang_Toppidrett%2C_Hansteens_gate_8%2C_Oslo.jpg",
+  "source": "commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Wang_Toppidrett,_Hansteens_gate_8,_Oslo.jpg",
+  "credit": "Foto: Ssu (CC BY-SA 4.0)",
+  "license": "CC BY-SA 4.0"
+ },
+ "974312441": {
+  "name": "Blå Kors videregående skole Hop",
+  "photo": "https://v.imgi.no/blakors-348-219798d6303570833168d324345ebbb1-5464x3070__w=1536_h=863_cropmode=NOPAD/oversiktsbilde-hop-vgs.webp",
+  "source": "site",
+  "page": "https://www.blakors.no/videregaende-skole-hop/",
+  "credit": "Foto: Blå Kors videregående skole Hop",
+  "license": "© Blå Kors videregående skole Hop"
+ },
+ "989280767": {
+  "name": "KVS-Bygland",
+  "photo": "https://kvsbygland.no/img/RZI-YWEm_U-1200.webp",
+  "source": "site",
+  "page": "https://kvsbygland.no/",
+  "credit": "Foto: KVS-Bygland",
+  "license": "© KVS-Bygland"
+ },
+ "973638416": {
+  "name": "Lukas videregående skole",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f3/Rotvoll_Park%2C_Arkitekt_Ebbells_veg_22%2C_Trondheim_kommune.jpg/1280px-Rotvoll_Park%2C_Arkitekt_Ebbells_veg_22%2C_Trondheim_kommune.jpg",
+  "source": "commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Rotvoll_Park,_Arkitekt_Ebbells_veg_22,_Trondheim_kommune.jpg",
+  "credit": "Foto: Ssu (CC BY-SA 4.0)",
+  "license": "CC BY-SA 4.0"
+ },
+ "913003284": {
+  "name": "Momo waldorfskole",
+  "photo": "https://www.momoskole.no/wp-content/uploads/2026/03/311A0461-Edit-5-1536x1025.jpg",
+  "source": "site",
+  "page": "https://momoskole.no/",
+  "credit": "Foto: Momo waldorfskole",
+  "license": "© Momo waldorfskole"
+ },
+ "916694490": {
+  "name": "Norges Toppidrettsgymnas Bodø",
+  "photo": "https://ntg.no/wp-content/uploads/NTG-Bodo-1-k_grunstad-1280x853.jpg",
+  "source": "site",
+  "page": "https://ntg.no/ungdomsskole/bodo/fasiliteter-og-anlegg/",
+  "credit": "Foto: Norges Toppidrettsgymnas Bodø",
+  "license": "© Norges Toppidrettsgymnas Bodø"
+ },
+ "974176122": {
+  "name": "Norges Toppidrettsgymnas Geilo",
+  "photo": "https://ntg.no/wp-content/uploads/LOCKHART-0061.jpg",
+  "source": "site",
+  "page": "https://ntg.no/skoler/ntg-geilo/",
+  "credit": "Foto: Norges Toppidrettsgymnas Geilo",
+  "license": "© Norges Toppidrettsgymnas Geilo"
+ },
+ "985076308": {
+  "name": "Metis videregående",
+  "photo": "https://images.squarespace-cdn.com/content/v1/65ddffe98c9f3013fb35728d/539acc51-f3bd-4793-80d3-7aca4a38ab04/lokaler-LH17.jpg",
+  "source": "site",
+  "page": "https://metisvideregaende.no/",
+  "credit": "Foto: Metis videregående",
+  "license": "© Metis videregående"
+ },
+ "988602671": {
+  "name": "Metis Bergen private gymnas",
+  "photo": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1c/Bergen_Private_Gymnas.jpg/1280px-Bergen_Private_Gymnas.jpg",
+  "source": "commons",
+  "page": "https://commons.wikimedia.org/wiki/File:Bergen_Private_Gymnas.jpg",
+  "credit": "Foto: RudiEndr (CC0)",
+  "license": "CC0",
+  "position": "50% 30%"
+ },
+ "986737162": {
+  "name": "Briskeby videregående skole",
+  "photo": "https://briskebyvgs.no/wp-content/uploads/2023/11/oppholdsrom_1280x853.jpg",
+  "source": "site",
+  "page": "https://briskebyvgs.no/om-oss/elevtjenesten/",
+  "credit": "Foto: Briskeby videregående skole",
+  "license": "© Briskeby videregående skole"
+ },
+ "973494694": {
+  "name": "Kristen videregående skole Nordland",
+  "photo": "https://www.kvn.no/wp-content/uploads/2025/02/Kvn_Skolebygg-scaled.jpg",
+  "source": "site",
+  "page": "https://kvn.no/",
+  "credit": "Foto: Kristen videregående skole Nordland",
+  "license": "© Kristen videregående skole Nordland"
+ },
+ "974714426": {
+  "name": "Natur videregående skole",
+  "photo": "https://natur.vgs.no/wp-content/uploads/2026/04/Linderud-1536x1152.jpeg",
+  "source": "site",
+  "page": "https://natur.vgs.no/stolpejakt-linderud/",
+  "credit": "Foto: Natur videregående skole",
+  "license": "© Natur videregående skole"
+ },
+ "924422459": {
+  "name": "Seiersborg videregående skole Follo",
+  "photo": "https://seiersborg.vgs.no/follo/wp-content/uploads/sites/2/2025/04/Til-hjemmeside_web-16.jpg",
+  "source": "site",
+  "page": "https://seiersborg.vgs.no/follo/historikk/",
+  "credit": "Foto: Seiersborg videregående skole Follo",
+  "license": "© Seiersborg videregående skole Follo"
+ },
+ "974313804": {
+  "name": "Tveit vidaregåande skule",
+  "photo": "https://images.squarespace-cdn.com/content/v1/5d97362fed0e7f5642f2ee14/70097970-e6d8-4cba-af47-b5bb97e3e379/20200818_093642.jpg",
+  "source": "site",
+  "page": "https://tveit.vgs.no/sok-skoleplass",
+  "credit": "Foto: Tveit vidaregåande skule",
+  "license": "© Tveit vidaregåande skule"
  }
 }
