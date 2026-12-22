@@ -6,14 +6,16 @@ for (let i = 0; i < 8; i++) test(`timeline ${i}`, async ({ page }) => {
     const h = (id: string) => document.getElementById(id)?.getBoundingClientRect().height.toFixed(2);
     const say = (w: string) => { if (document.getElementById('legend')) log.push(`${performance.now().toFixed(1)} ${w} panel=${h('panel')} legend=${h('legend')} lift=${document.documentElement.style.getPropertyValue('--ctrl-lift')} fonts=${document.fonts.status}/${[...document.fonts].map(f => f.status[0]).join('')} early=${!!(window as any).pkEarly}`); };
     (window as any).__say = say;
-    new MutationObserver(m => { if (m.some(x => x.attributeName === 'style')) say('PLACE'); }).observe(document.documentElement, { attributes: true });
-    let last = ''; const t0 = performance.now();
+    const set = CSSStyleDeclaration.prototype.setProperty;
+    CSSStyleDeclaration.prototype.setProperty = function (k: string, ...a: any[]) { const r = (set as any).call(this, k, ...a); if (k === '--ctrl-lift' || k === '--panel-reserve') say('SET ' + k + ' ' + a[0]); return r; };
+    const N = window.ResizeObserver;
+    window.ResizeObserver = class extends N { constructor(cb: any) { super((e: any, o: any) => { say('RO> ' + e.map((x: any) => x.target.id + x.contentRect.height.toFixed(2)).join()); cb(e, o); say('RO<'); }); } } as any;
+    let last = 'x'; const t0 = performance.now();
     (function f() { const s = `${h('panel')} ${h('legend')}`; if (s !== last) { last = s; say('RAF-CHANGE'); }
       if (performance.now() - t0 < 6000) requestAnimationFrame(f); })();
     setInterval(() => { const s = `${h('panel')} ${h('legend')}`; if (s !== last) { last = s; say('TIMER-CHANGE'); } }, 5);
-    const RO = window.ResizeObserver;
     addEventListener('DOMContentLoaded', () => { say('DCL'); });
-    const p = setInterval(() => { const l = document.getElementById('legend'); if (l) { clearInterval(p); new RO(() => say('MY-RO')).observe(l); } }, 1);
+    const p = setInterval(() => { const l = document.getElementById('legend'); if (l) { clearInterval(p);  } }, 1);
     document.fonts.addEventListener('loadingdone', () => say('FONTS-DONE'));
   });
   let go = () => {}; const gate = new Promise<void>(r => { go = r; });
