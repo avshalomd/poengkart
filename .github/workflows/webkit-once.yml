@@ -1,0 +1,26 @@
+name: webkit-once
+on:
+  push:
+    branches: [claude/project-thread-rc8q7i]
+permissions:
+  contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+jobs:
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [diag, "1/4", "2/4", "3/4", "4/4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - if: matrix.run == 'diag'
+        run: npx playwright test -c playwright.diag.config.ts --trace off
+      - if: matrix.run != 'diag'
+        run: npx playwright test -c playwright.webkit.config.ts --trace off --retries 0 --reporter list --shard=${{ matrix.run }}
