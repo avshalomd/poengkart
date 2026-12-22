@@ -28,24 +28,33 @@ else if (document.body.classList.contains('side-open') && phoneSheet()) {
   if (line) line.textContent = line.dataset.here!;
 }
 
-layControls();
-if (!list && cardCrowded()) document.body.classList.add('panel-folded');
-const data = document.getElementById('still-data');
-const W = map.clientWidth, H = map.clientHeight;
-if (data && !list && W && H) {
-  const d: StillData = JSON.parse(data.textContent!);
-  const cam = fitCamera(new Box(...d.home), W, H, framePad(), 18);
-  if (cam) {
-    const s = TILE * 2 ** cam.zoom;
-    drawCoast(map.querySelector('.coast'), { getZoom: () => cam.zoom, getCenter: () => ({ lng: lngOf(cam.x), lat: latOf(cam.y) }) }, W, H);
-    if (!off && !part) map.querySelector('.pk-pane')!.innerHTML = (d.at[Math.floor(cam.zoom)] || []).map(([lng, lat, dx, look, text]) => {
-      const x = (mercX(lng) - cam.x) * s + W / 2 + dx, y = (mercY(lat) - cam.y) * s + H / 2;
-      const [cls, css] = d.looks[look];
-      return x < -40 || y < -40 || x > W + 40 || y > H + 40 ? ''
-        : `<div class="${cls}" style="${css};transform:translate(-50%,-50%) translate(${x}px,${y}px)">${text}</div>`;
-    }).join('');
-  }
+const pane = map.querySelector('.pk-pane')!;
+const still = document.getElementById('still-data');
+const d: StillData | null = still && !list ? JSON.parse(still.textContent!) : null;
+/** Lays the chrome out and frames the picture in the room it leaves. */
+function frame() {
+  document.body.classList.remove('panel-folded');
+  layControls();
+  if (!list && cardCrowded()) document.body.classList.add('panel-folded');
+  const W = map.clientWidth, H = map.clientHeight;
+  const cam = d && W && H ? fitCamera(new Box(...d.home), W, H, framePad(), 18) : null;
+  if (!d || !cam) return;
+  const s = TILE * 2 ** cam.zoom;
+  drawCoast(map.querySelector('.coast'), { getZoom: () => cam.zoom, getCenter: () => ({ lng: lngOf(cam.x), lat: latOf(cam.y) }) }, W, H);
+  if (!off && !part) pane.innerHTML = (d.at[Math.floor(cam.zoom)] || []).map(([lng, lat, dx, look, text]) => {
+    const x = (mercX(lng) - cam.x) * s + W / 2 + dx, y = (mercY(lat) - cam.y) * s + H / 2;
+    const [cls, css] = d.looks[look];
+    return x < -40 || y < -40 || x > W + 40 || y > H + 40 ? ''
+      : `<div class="${cls}" style="${css};transform:translate(-50%,-50%) translate(${x}px,${y}px)">${text}</div>`;
+  }).join('');
 }
+frame();
+// The cards were measured in the fallback font when the page's own had not
+// come yet, and it makes the legend 3–6px taller. Framed again then, unless
+// the app has taken over, so that the app finds the picture where it puts it.
+const cards = () => ['panel', 'legend'].map(id => document.getElementById(id)!.getBoundingClientRect().height).join();
+const was = cards();
+document.fonts?.ready.then(() => { if (window.pkEarly && cards() !== was) frame(); });
 
 // A press, a choice or a figure typed before the app is there is kept, and the
 // app carries it out when it takes over (boot.ts replayEarly).

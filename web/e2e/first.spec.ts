@@ -49,6 +49,23 @@ test('the page carries its first picture, and nothing in it moves as the app and
   await expect.poll(async () => same(await places(page), first)).toBe('the same');
 });
 
+test('a font that comes after the first paint leaves the picture framed for the card it made', async ({ page }) => {
+  await seen(page);
+  const font = await hold(page, /\/fonts\/.*\.woff2$/), app = await hold(page, APP);
+  // a fallback whose lines are not as tall as the page's own font, on any machine
+  await page.route('/', async r => {
+    const res = await r.fetch();
+    await r.fulfill({ response: res, body: (await res.text()).replace(/(["']?Instrument Sans["']?),/g, '$1,monospace,') });
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('.pk-pane .pk-cluster').first()).toBeVisible();
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  font(); await page.evaluate(() => document.fonts.ready);
+  const first = await places(page);
+  app(); await booted(page);
+  await expect.poll(async () => same(await places(page), first)).toBe('the same');
+});
+
 test('what is pressed before the app is there happens when it comes', async ({ page }) => {
   await seen(page);
   const app = await hold(page, APP);
