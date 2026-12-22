@@ -138,11 +138,11 @@ sport) bypass the points queue entirely.
 **Catchment.** Whether an applicant competes county-wide or within an
 intake area (*inntaksområde*) is set by each county's own admission
 regulation. Oslo and Rogaland run a county-wide points queue (Oslo:
-FOR-2025-01-29-147); Møre og Romsdal likewise. Akershus admits within three
-intake regions (FOR-2025-02-13-354, in force from 1 January 2025), Innlandet
-requires the nearest school offering the programme as the first wish
-(FOR-2024-12-17-3529 § 2-4), and Buskerud, Trøndelag and Vestland give
-residents of an intake area priority. Where catchment applies, a published
+FOR-2025-01-29-147); Møre og Romsdal and Buskerud (FOR-2025-11-27-2983 § 3)
+likewise. Akershus admits within three intake regions (FOR-2025-02-13-354,
+in force from 1 January 2025), Innlandet requires the nearest school offering
+the programme as the first wish (FOR-2024-12-17-3529 § 2-4), and Trøndelag and
+Vestland give residents of an intake area priority. Where catchment applies, a published
 threshold binds only applicants resident in the area, and the application
 says so.
 

@@ -55,7 +55,8 @@ QUEUE = re.compile(r'(\d{1,2},\d|Alle)\s*(?:\(\+ tilleggss?poeng\)\s*)?([^\d*][^
 
 META = {
     'code': '33', 'fylke': 'Buskerud', 'round': None, 'rights': 'ungdomsrett',
-    'free_choice': False, 'levels': 'Vg1',
+    'free_choice': True,           # fritt skolevalg i hele fylket (FOR-2025-11-27-2983 § 3)
+    'levels': 'Vg1',
     'round_note': 'the county does not state which intake round the figures are from',
     'source': 'https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
 }
