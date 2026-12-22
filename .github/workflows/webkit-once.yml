@@ -13,7 +13,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        ref: [claude/project-thread-18rzgu, main]
+        ref: [claude/project-thread-18rzgu]
         shard: [1, 2]
     steps:
       - uses: actions/checkout@v4

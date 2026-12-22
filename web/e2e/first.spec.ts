@@ -14,6 +14,10 @@ async function hold(page: Page, what: RegExp): Promise<() => void> {
 const seen = (page: Page) => page.addInitScript(([a, b]) => { localStorage.setItem(a, '1'); localStorage.setItem(b, '9'); }, [INTRO_SEEN, HINT_KEY]);
 const booted = (page: Page) => page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
 const engine = (page: Page) => page.waitForFunction(() => performance.getEntriesByName('pk:engine').length > 0);
+/** The fonts on their way are in. Not document.fonts.ready: Safari keeps that one
+    until the page has loaded whole, which a held script puts off. */
+const fonts = (page: Page) => page.evaluate(() =>
+  Promise.all([...document.fonts].filter(f => f.status === 'loading').map(f => f.loaded)).then(() => {}));
 /** Two layouts are the same when every figure in them is, to within half a pixel. */
 const same = (a: object, b: object) => {
   const parts = (x: object) => JSON.stringify(x).split(/(-?\d+\.\d)(?=[ "])/);
@@ -39,7 +43,7 @@ test('the page carries its first picture, and nothing in it moves as the app and
   await expect(page.locator('.pk-pane .pk-cluster').first()).toBeVisible();
   await expect(page.locator('.coast')).toBeVisible();
   await expect(page.locator('#fylke-label')).toHaveText('Fylke');
-  await page.evaluate(() => document.fonts.ready);
+  await fonts(page);
   const first = await places(page);
   expect(first.schools.length).toBeGreaterThan(3);
   app(); await booted(page);
@@ -60,7 +64,7 @@ test('a font that comes after the first paint leaves the picture framed for the 
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('.pk-pane .pk-cluster').first()).toBeVisible();
   await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-  font(); await page.evaluate(() => document.fonts.ready);
+  font(); await fonts(page);
   const first = await places(page);
   app(); await booted(page);
   await expect.poll(async () => same(await places(page), first)).toBe('the same');
@@ -130,7 +134,7 @@ test("a school's page stands still as the app takes over, and asks for its photo
   const app = await hold(page, APP);
   await page.goto('/akershus/asker', { waitUntil: 'commit' });
   await expect(page.locator('#chart-svg svg')).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  await fonts(page);
   const at = () => page.evaluate(() => ['s-hero', 's-chance', 'chart-svg', 's-list', 's-record'].map(id => {
     const r = document.getElementById(id)!.getBoundingClientRect(); return `${id} ${r.top.toFixed(0)} ${r.height.toFixed(0)}`; }));
   const img = await page.locator('#s-photo img').elementHandle();

@@ -54,7 +54,10 @@ frame();
 // the app has taken over, so that the app finds the picture where it puts it.
 const cards = () => ['panel', 'legend'].map(id => document.getElementById(id)!.getBoundingClientRect().height).join();
 const was = cards();
-document.fonts?.ready.then(() => { if (window.pkEarly && cards() !== was) frame(); });
+// (Each face's own promise: Safari keeps document.fonts.ready until the page
+// has loaded whole, and the app is there by then.)
+const coming = [...(document.fonts || [])].filter(f => f.status === 'loading').map(f => f.loaded);
+if (coming.length) Promise.all(coming).then(() => { if (window.pkEarly && cards() !== was) frame(); }, () => {});
 
 // A press, a choice or a figure typed before the app is there is kept, and the
 // app carries it out when it takes over (boot.ts replayEarly).
