@@ -264,7 +264,7 @@ Trondheim region, published through vilbli, which does state its round
 
 `vestland_<year>_1inntak.pdf` and `_3inntak.pdf` are the county's poenggrenser
 PDFs for 1. and 3. inntak
-(<https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/test-poenggrenser/>):
+(<https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/nedre_poenggrense/>):
 both rounds for every year from 2020/21 to 2026/27 except 2021/22, which has
 1. inntak only. The 2022/23 3. inntak and 2023/24 1. inntak files are no
 longer linked from the county's page but are still served from its site

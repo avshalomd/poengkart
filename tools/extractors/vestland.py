@@ -28,7 +28,7 @@ META = {
     'free_choice': False,          # inntaksområde
     'levels': 'Vg1 (+ later levels where listed)',
     'source': ('https://www.vestlandfylke.no/utdanning-og-karriere/elev/'
-               'soknad-inntak/test-poenggrenser/'),
+               'soknad-inntak/nedre_poenggrense/'),
     'also_publishes': '3. inntak (kept in values_r3)',
 }
 LEVEL_RE = re.compile(r'^Vg\s?([1-4])\b', re.I)

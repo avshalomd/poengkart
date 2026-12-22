@@ -142,7 +142,7 @@ text of the county's PDF) and the app says so beside those years;
 | Telemark | Excel extract released on request: the lowest points of the admitted for every programme, no fill state, so not comparable: outside the model, forecast from its own figures alone with the error measured on its own years | 2024–2026 | not stated |
 | [Trøndelag](https://www.vilbli.no/nb/trondelag/a/poengsum-og-karakterer-6) | PDF, per intake region; 2024 Trondheim only (image PDF, transcribed) | 2024–2026 | 2. |
 | Vestfold | Excel extract released on request: the lowest points of the admitted for every programme area, Vg1–Vg3, no fill state, so not comparable: outside the model, forecast from its own figures alone; the county asks that the figures be read as a guide only | 2024–2026 | not stated |
-| [Vestland](https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/test-poenggrenser/) | PDF | 2020–2026 | 1. and 3. |
+| [Vestland](https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/nedre_poenggrense/) | PDF | 2020–2026 | 1. and 3. |
 | ↳ Hordaland, pre-merger | PDF: press releases via the Wayback Machine (1.), the county's full table (3.); 2014–2015 from newspaper copies | 2014–2019 | 1. and 3. |
 | ↳ Sogn og Fjordane, pre-merger | PDF | 2018–2019 | 1. |
 
