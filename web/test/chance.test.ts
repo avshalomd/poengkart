@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { loadFixtures, asker } from './fixtures';
-import { predFor, chanceOf, bucketOf, schoolChance, errCdf } from '../src/chance';
+import { loadFixtures, asker, DATA } from './fixtures';
+import { stubMap } from './mapstub';
+import { openSide, renderChance } from '../src/sidebar';
+import { initHelpers } from '../src/helpers';
+import { areaRows } from '../src/listview';
+import { t } from '../src/i18n';
+import { OPEN_CHANCE, OPEN_CHANCE_LOW, openChance, wishChance, predFor, chanceOf, bucketOf, schoolChance, errCdf } from '../src/chance';
 import { S } from '../src/state';
 
 describe('chance of a place', () => {
@@ -65,5 +70,42 @@ describe('chance of a place', () => {
     expect(c!.n).toBeLessThanOrEqual(c!.total);
     expect(c!.likely + c!.possible + c!.unlikely).toBe(c!.n);
     expect(c!.best).toBeGreaterThanOrEqual(0); expect(c!.best).toBeLessThanOrEqual(1);
+  });
+
+  // Roald Amundsen (Akershus) has one forecast and one area that never had a
+  // waiting list: the dot said 8 % where one row's own words were «Ingen venteliste»
+  const amundsen = () => DATA.schools.find((s: any) => s.name === 'Roald Amundsen') as any;
+  it('an area that never had a waiting list counts in the school’s chance, at 95 %, or 90 % under a snitt of 3,5', () => {
+    loadFixtures();
+    const s = amundsen(), low = schoolChance(s, 'all', 30)!, mid = schoolChance(s, 'all', 35)!;
+    expect(low.open).toBe(1);
+    expect(low.best).toBeGreaterThanOrEqual(OPEN_CHANCE_LOW);
+    expect(low.progs.some((p: any) => !predFor(s, p) && openChance(s, p, 30) === OPEN_CHANCE_LOW)).toBe(true);
+    expect(mid.progs.some((p: any) => openChance(s, p, 35) === OPEN_CHANCE)).toBe(true);
+    expect(low.likely + low.possible + low.unlikely).toBe(low.n);
+    expect(low.year).toBe(predForYear(s));
+  });
+  const predForYear = (s: any) => s.programs.map((p: any) => predFor(s, p)).find(Boolean)!.year;
+
+  it('dot, areas list, school sheet and wish list give a never-queued area the same figure', () => {
+    loadFixtures(); initHelpers(); stubMap();
+    const s = amundsen(); S.myPoints = 30;
+    const p = schoolChance(s, 'all', 30)!.progs.find((q: any) => !predFor(s, q))!;
+    expect(wishChance(s, p)!.c).toBe(OPEN_CHANCE_LOW);
+    expect(areaRows().find(r => r.p === p)!.c).toBe(OPEN_CHANCE_LOW);
+    openSide(s); renderChance(s, 'all');
+    const chips = [...document.querySelectorAll('#s-list .ch:not(.none)')].map(c => c.textContent);
+    expect(chips).toHaveLength(schoolChance(s, 'all', 30)!.n);
+    expect(chips).toContain('90 %');
+    expect(document.getElementById('s-chance')!.textContent).toContain(t('chanceOpenN', 1, 2));
+  });
+
+  it('counts nothing where the last «Ingen venteliste» is old, or the county has no forecast', () => {
+    loadFixtures();
+    S.myPoints = 40;
+    const old = DATA.schools.find((s: any) => /Dombås/.test(s.name)) as any;
+    expect(schoolChance(old, 'all', 40)).toBeNull();
+    const s = amundsen(), p = schoolChance(s, 'all', 40)!.progs.find((q: any) => !predFor(s, q))!;
+    expect(openChance({ ...s, fylke: 'Nordland' }, p, 40)).toBeNull();
   });
 });

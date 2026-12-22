@@ -1,4 +1,4 @@
-import { bucketOf, chanceFinal, chanceMode, finalRoundBridge, predFor, renderChoices, schoolChance } from "./chance";
+import { bucketOf, chanceFinal, chanceMode, finalRoundBridge, predFor, renderChoices, schoolChance, targetYear } from "./chance";
 import { renderChartCard } from "./chart";
 import { liftMapControls, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { esc, fmt, fmtAvg, HELD_OUT, isVg1, round1, sheetLens, shownPrograms, shownSchools } from "./helpers";
@@ -403,8 +403,12 @@ export const chanceMore = inner =>
   `<summary><span class="mt">${esc(t('moreLabel'))}</span><span class="lt">${esc(t('lessLabel'))}</span></summary>${inner}</details>`;
 export function renderChance(s, lensCat) {
   const box = document.getElementById('s-chance');
-  const e = S.MODEL && S.MODEL.schools && S.MODEL.schools[`${s.fylke}|${s.name}`];
-  if (!e || !e.programs) {
+  const entry = S.MODEL && S.MODEL.schools && S.MODEL.schools[`${s.fylke}|${s.name}`];
+  // a school whose every area is without a waiting list has no entry of its
+  // own in the model, and still a chance (openChance)
+  const e: any = entry && entry.programs ? entry
+    : S.MODEL && schoolChance(s, 'all', S.myPoints ?? 0) ? { year: targetYear(s.fylke), round: s.round } : null;
+  if (!e) {
     // The map tooltip says "ingen prognose for denne skolen" for exactly this
     // case, and the branch below says it when a *category* has no forecast —
     // but hiding the box outright meant the whole-school case was the one
@@ -467,7 +471,10 @@ export function renderChance(s, lensCat) {
     // the same programme areas the head just counted (ch.progs), so the
     // note's "av n" is the head's n and the two never disagree
     let L3 = 0;
-    for (const p of ch.progs) if (bucketOf(chanceFinal(predFor(s, p), S.myPoints, p.category, fb)) === 'likely') L3++;
+    for (const p of ch.progs) {
+      const pr = predFor(s, p);      // none: an area without a waiting list, likely in every round
+      if (!pr || bucketOf(chanceFinal(pr, S.myPoints, p.category, fb)) === 'likely') L3++;
+    }
     fin = `<div>${esc(t('finalRoundNote', fb.to_round, L3, ch.n, L3 === ch.likely))}</div>`;
   } else if (s.round === '1') {
     fin = `<div>${esc(t('finalRoundUnknown'))}</div>`;
@@ -476,12 +483,13 @@ export function renderChance(s, lensCat) {
   if (!s.round) fin += `<div>${esc(t('chanceRoundUnknown'))}</div>`;
   box!.innerHTML = `<div class="h">${esc(head)}</div><div class="bar">${bar}</div>` + chanceMore(
     `<div>${esc(t('chanceCounts', ch.likely, ch.possible, ch.unlikely))}</div>` +
-    `<div>${esc(heldS ? t('chanceSubHeld', ch.year, e.round, heldS, s.fylke) : t('chanceSub', ch.year, e.round, lo, hi))}` +
+    (ch.open ? `<div>${esc(t('chanceOpenN', ch.open, ch.n))}</div>` : '') +
+    (ch.open === ch.n ? '' : `<div>${esc(heldS ? t('chanceSubHeld', ch.year, e.round, heldS, s.fylke) : t('chanceSub', ch.year, e.round, lo, hi))}` +
     (s.catchment ? ' ' + esc(t('chanceCatchment')) : '') +
     (e.held_out
       ? ' ' + esc(hb && hbYears ? t('chanceTested', s.fylke, Math.round(hb.coverage80 * 100), hbYears)
                                 : t('chanceUntested', s.fylke))
-      : cov != null ? ' ' + esc(t('chanceCal', Math.round(cov * 100))) : '') + `</div>` + fin + adj);
+      : cov != null ? ' ' + esc(t('chanceCal', Math.round(cov * 100))) : '') + `</div>` + fin) + adj);
 }
 
 // The photo's strip has reached the top of the sheet (.photo's sticky top in

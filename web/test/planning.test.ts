@@ -4,7 +4,7 @@ import { stubMap } from './mapstub';
 import { placeLabel, places, findPlaces, distKm, distOf, fmtKm, initPlaces } from '../src/places';
 import { setView, setNear, setListMode, areaRows, renderListView, initListview } from '../src/listview';
 import {
-  toggleChoice, moveChoice, choicesText, anyChanceText, openOnly, wishChance, OPEN_CHANCE,
+  toggleChoice, moveChoice, choicesText, anyChanceText, openOnly, wishChance, OPEN_CHANCE, OPEN_CHANCE_LOW,
 } from '../src/chance';
 import { initHelpers, shownPrograms, fmt } from '../src/helpers';
 import { visibleSchools } from '../src/map';
@@ -183,6 +183,9 @@ describe('planning with the wish list', () => {
       .find(({ s, p }: any) => wishChance(s, p)?.open);
     expect(hit, 'no open-only area without a forecast in the fixture').toBeTruthy();
     expect(openOnly(hit!.p)).toBe(true);
-    expect(wishChance(hit!.s, hit!.p)!.c).toBe(OPEN_CHANCE);
+    // a little lower under a karaktersnitt of 3,5, where a new queue bites first
+    expect(wishChance(hit!.s, hit!.p)!.c).toBe(OPEN_CHANCE_LOW);
+    S.myPoints = 34.9; expect(wishChance(hit!.s, hit!.p)!.c).toBe(OPEN_CHANCE_LOW);
+    S.myPoints = 35; expect(wishChance(hit!.s, hit!.p)!.c).toBe(OPEN_CHANCE);
   });
 });

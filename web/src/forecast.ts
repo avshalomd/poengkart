@@ -3,9 +3,9 @@
    picked. Nothing here touches the DOM, so the build can import it to
    prerender the programme list (templates.ts); chance.ts owns the rendering
    and re-exports these so its callers never notice the split. */
-import { guideMark, partitionPrograms, shownPrograms } from './helpers';
+import { belowFullRecord, guideMark, isRecent, partitionPrograms, shownPrograms } from './helpers';
 import { S } from './state';
-import type { Band, Program } from './types';
+import type { Band, Program, School } from './types';
 
 /* ================= chance of a place =================
    tools/model.py forecasts, per programme, for the county's next publication
@@ -70,6 +70,35 @@ export function predFor(s, p) {
   const pr = modelEntry(s, p);
   return pr && pr.h > 0 ? pr : null;
 }
+/* A programme area that has never had a waiting list («Ingen venteliste» in
+   every published year) has no poenggrense to forecast from, so the model
+   gives it none. It is still the safest wish there is: everyone who applied
+   got in. It counts as near-certain rather than as unknown, and at one figure
+   everywhere (dot, list, sheet, wish list). A queue can still form: in earlier
+   years about 96 % of these areas would have taken an average of 3,5 the next
+   year and about 91 % one of 3,0, so an average under 3,5 counts a little
+   lower. CHANCE_CAP is the most the combined line will print. */
+export const OPEN_CHANCE = 0.95;
+export const OPEN_CHANCE_LOW = 0.90;
+export const OPEN_LOW_BELOW = 35;       // poeng: a karaktersnitt of 3,5
+export const CHANCE_CAP = 0.95;
+/** The school year the model forecasts for a county, or null where it makes no
+    forecast (history_only_counties: Agder and Nordland stopped publishing). */
+export const targetYear = (fylke: string): number | null => (S.MODEL?.meta as any)?.target_year?.[fylke] ?? null;
+// A figure below 10,0 counts here as it does in the model: everyone with a
+// full grade record got in, and whoever types a karaktersnitt has one
+export function openOnly(p: Program) {
+  if (guideMark(p)) return false;      // admission there is not on points alone
+  const ys = Object.keys(p.values).sort();
+  const cells = ys.map(y => p.values[y]).filter(v => v !== 'F');
+  const open = v => v === 'open' || belowFullRecord(v);
+  return cells.length > 0 && open(cells[cells.length - 1]) && !cells.some(v => typeof v === 'number' && !belowFullRecord(v));
+}
+/** The chance at x points in an area that never had a waiting list, or null
+    where that says nothing: the row is not one, its county has no forecast, or
+    its newest «Ingen venteliste» is years old (Dombås last published in 2022). */
+export const openChance = (s: School, p: Program, x: number): number | null =>
+  targetYear(s.fylke) === null || !isRecent(p, s.fylke) || !openOnly(p) ? null : x < OPEN_LOW_BELOW ? OPEN_CHANCE_LOW : OPEN_CHANCE;
 // one school's prospects for x points over the programmes in scope
 export function schoolChance(s, cat, x) {
   // Scope is the programme areas the panel LISTS for this lens — the recency
@@ -80,13 +109,14 @@ export function schoolChance(s, cat, x) {
   const base = shownPrograms(s);
   const pp = partitionPrograms(cat === 'all' ? base : base.filter(p => p.category === cat));
   const scope = [...pp.regular, ...pp.orphans];
-  const out = { n: 0, total: scope.length, likely: 0, possible: 0, unlikely: 0, best: -1,
+  const out = { n: 0, total: scope.length, likely: 0, possible: 0, unlikely: 0, open: 0, best: -1,
                 bestProg: null as Program | null, year: null as number | null, progs: [] as Program[] };
   for (const p of scope) {
     const pr = predFor(s, p);
-    if (!pr) continue;
-    const c = chanceOf(pr, x);
-    out.n++; out[bucketOf(c)]++; out.year = pr.year; out.progs.push(p);
+    const c = pr ? chanceOf(pr, x) : openChance(s, p, x);
+    if (c === null) continue;
+    if (!pr) out.open++;
+    out.n++; out[bucketOf(c)]++; out.year = pr ? pr.year : targetYear(s.fylke); out.progs.push(p);
     if (c > out.best) { out.best = c; out.bestProg = p; }
   }
   return out.n ? out : null;
