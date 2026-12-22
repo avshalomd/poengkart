@@ -57,13 +57,13 @@ describe('places', () => {
     setNear(p);
     expect(S.listSort).toEqual({ key: 'dist', dir: 1 });
     // the printed distances, in metres, run nearest first
-    const ds = [...document.querySelectorAll('#listview td.dist')].map(e => {
+    const ds = [...document.querySelectorAll('#listview tbody td.dist')].map(e => {
       const m = e.textContent!.replace(/\s/g, ' ').match(/([\d ]+) (k?m)/)!;
       return +m[1].replace(/ /g, '') * (m[2] === 'km' ? 1000 : 1);
     });
     expect(ds.length).toBeGreaterThan(1);
     for (let i = 1; i < ds.length; i++) expect(ds[i]).toBeGreaterThanOrEqual(ds[i - 1]);
-    expect(document.querySelectorAll('#listview td.dist').length).toBe(rows().length);
+    expect(document.querySelectorAll('#listview tbody td.dist').length).toBe(rows().length);
     expect(JSON.parse(localStorage.getItem('pk-near')!).name).toBe('Oslo');
     // a reload: the list starts in its default order, the saved place puts it
     // back in distance order

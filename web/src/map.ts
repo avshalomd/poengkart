@@ -153,9 +153,34 @@ export function zoomControl(): IControl {
 // in one pane over the canvas, moved with map.project() on every `move` — as
 // Leaflet moved its SVG. Nothing here depends on the style, so a blocked tile
 // host leaves the schools drawn on a blank map.
-export type Rec = { el: HTMLElement; s: School; lngLat: [number, number]; line: string; html: string; bucket: string;
+// A record's element and its texts are made when something first asks for them:
+// at the opening view all but a handful of the 375 schools sit inside a
+// cluster, and building a dot and a tooltip for each was most of a redraw.
+export type Rec = { readonly el: HTMLElement; s: School; lngLat: [number, number]; readonly line: string; readonly html: string; bucket: string;
+  /** the element if the map has drawn it, without making one */
+  drawn: () => HTMLElement | null;
   /** pixels to the side of the coordinate, for schools that share an address (drawMarkers) */
   dx?: number };
+function lazyRec(s: School, bucket: string, build: () => HTMLElement, lineOf: () => string, htmlOf: (line: string) => string): Rec {
+  let el: HTMLElement | null = null, line: string | null = null, html: string | null = null;
+  const rec: Rec = {
+    s, bucket, lngLat: [s.lon, s.lat],
+    drawn: () => el,
+    get line() { return line ??= lineOf(); },
+    get html() { return html ??= htmlOf(rec.line); },
+    get el() {
+      if (el) return el;
+      const e = el = build();
+      e.addEventListener('mouseenter', () => showMapTip(rec));
+      e.addEventListener('mouseleave', () => { if (document.activeElement !== e) hideMapTip(e); });
+      e.addEventListener('click', () => openSide(s));
+      e.addEventListener('dblclick', ev => ev.stopPropagation());   // don't zoom the map underneath
+      byEl.set(e, rec);
+      return e;
+    },
+  };
+  return rec;
+}
 type Placed = { el: HTMLElement; lngLat: [number, number]; dx: number; dy: number };
 let pane: HTMLElement | null = null;
 let tip: HTMLElement | null = null;
@@ -495,7 +520,10 @@ export function recolourMap() {
   if (S.view === 'list' || !S.map || !pane) { drawMarkers(); return; }
   endWave();
   const before = new Map<School, { el: HTMLElement; bg: string; bc: string; bs: string; w: number }>();
-  for (const [s, r] of recs) if (r.el.isConnected) before.set(s, { el: r.el, bg: r.el.style.backgroundColor, bc: r.el.style.borderColor, bs: r.el.style.borderStyle, w: parseFloat(r.el.style.width) });
+  for (const [s, r] of recs) {
+    const el = r.drawn();
+    if (el?.isConnected) before.set(s, { el, bg: el.style.backgroundColor, bc: el.style.borderColor, bs: el.style.borderStyle, w: parseFloat(el.style.width) });
+  }
   const wasCluster = new Map<string, HTMLElement>();
   for (const el of clusterEls.values()) if (el.isConnected) wasCluster.set(el.style.transform, el);
   drawMarkers();
@@ -510,6 +538,7 @@ export function recolourMap() {
       : Math.hypot(b.left + b.width / 2 - ox, b.top + b.height / 2 - oy);
   };
   for (const [s, r] of recs) {
+    if (!r.drawn()) continue;                    // inside a cluster
     const old = before.get(s), d = onScreen(r.el);
     if (d === null || !old || (old.bg === r.el.style.backgroundColor && old.w === parseFloat(r.el.style.width) && old.bs === r.el.style.borderStyle)) continue;
     jobs.push({ el: r.el, d, old, ghost: old.bs !== r.el.style.borderStyle ? old.el : undefined });
@@ -571,18 +600,15 @@ export function drawMarkers() {
   // chance. It joins the clusters (bucket 'none'), so a cluster's count is
   // every school under it.
   for (const s of visiblePrivate()) {
-    const el = document.createElement('div');
-    el.className = 'pk-dot pk-priv';
-    el.dataset.pkBucket = 'none';
-    el.dataset.pkRadius = '7';
-    const line = privTipLine(s);
-    const html = `<div class="n">${esc(s.name)}</div><div class="v">${line}</div><div class="h">${t('privTipHint')}</div>`;
-    const rec: Rec = { el, s, lngLat: [s.lon, s.lat], line, html, bucket: 'none' };
-    el.addEventListener('mouseenter', () => showMapTip(rec));
-    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hideMapTip(el); });
-    el.addEventListener('click', () => openSide(s));
-    el.addEventListener('dblclick', ev => ev.stopPropagation());
-    recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
+    const rec = lazyRec(s, 'none', () => {
+      const el = document.createElement('div');
+      el.className = 'pk-dot pk-priv';
+      el.dataset.pkBucket = 'none';
+      el.dataset.pkRadius = '7';
+      return el;
+    }, () => privTipLine(s),
+    line => `<div class="n">${esc(s.name)}</div><div class="v">${line}</div><div class="h">${t('privTipHint')}</div>`);
+    recs.set(s, rec); drawn.push(rec);
     points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket: 'none', priv: 1 } });
   }
   for (const s of visibleSchools()) {
@@ -591,7 +617,7 @@ export function drawMarkers() {
     const v = st8.kind === 'points' ? st8.v : null;
     // with points set the dot answers "can I get in here", not "how hard is it"
     const ch = chanceMode() ? schoolChance(s, S.mapCat, S.myPoints) : null;
-    const style = chanceMode()
+    const styleOf = () => chanceMode()
       ? (ch
         ? { radius: 7 + 5 * ((ch.likely + ch.possible) / ch.n), weight: 2.5,
             color: cssVar('--dot-ring'), fillColor: bucketColor(bucketOf(ch.best)), fillOpacity: 0.96 }
@@ -613,56 +639,57 @@ export function drawMarkers() {
       ? { radius: 8, weight: 2, color: cssVar('--accent'), fillColor: cssVar('--accent'), fillOpacity: 0.35 }
       : { radius: 7.5, weight: 2, color: cssVar('--dot-ring'), fillColor: cssVar('--context'), fillOpacity: 0.9 };
     const bucket = ch ? bucketOf(ch.best) : 'none';
-    const el = document.createElement('div');
-    el.className = 'pk-dot';
-    // Leaflet's stroke straddled the radius, so a dot measured 2r + weight
-    // across on the tiles: the box is that wide, the border drawn inside it
-    el.style.width = el.style.height = (2 * style.radius + style.weight) + 'px';
-    el.style.border = `${style.weight}px ${(style as any).dashed ? 'dashed' : 'solid'} ${style.color}`;
-    el.style.background = `color-mix(in srgb, ${style.fillColor} ${Math.round(style.fillOpacity * 100)}%, transparent)`;
-    el.dataset.pkBucket = bucket;
-    el.dataset.pkRadius = String(style.radius);
-    let line;
-    if (chanceMode()) {
-      line = (S.mapCat === 'all' ? '' : `${CATS[S.mapCat][S.lang]}: `) + (ch
-        ? t('tipChance', fmtAvg(S.myPoints), ch.likely, ch.possible, ch.unlikely, ch.n, ch.year)
-          + `<br>${t('tipBest', pct(ch.best), esc(progName(ch.bestProg)))}`
-        : HELD_OUT.has(s.fylke) ? t('heldOutForecast', s.fylke) : t('tipNoForecast'));
-    } else if (S.mapCat === 'all') {
-      if (st8.kind === 'points') {
-        line = (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total)) +
-               (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '') +
-               `<br>${t('tipTop')} ${fmt(st8.top)} · ${esc(progName(st8.topProg))}`;
-      } else if (st8.kind === 'open') {
-        line = t('tipAllOpen', st8.year);
-      } else if (st8.kind === 'zero') {
-        line = `${zeroLabel(st8.zeroN, st8.openN)} (${st8.year})`;
-      } else if (st8.kind === 'stale') {
-        line = t('tipStale', st8.year);
+    const build = () => {
+      const style = styleOf(), el = document.createElement('div');
+      el.className = 'pk-dot';
+      // Leaflet's stroke straddled the radius, so a dot measured 2r + weight
+      // across on the tiles: the box is that wide, the border drawn inside it
+      el.style.width = el.style.height = (2 * style.radius + style.weight) + 'px';
+      el.style.border = `${style.weight}px ${(style as any).dashed ? 'dashed' : 'solid'} ${style.color}`;
+      el.style.background = `color-mix(in srgb, ${style.fillColor} ${Math.round(style.fillOpacity * 100)}%, transparent)`;
+      el.dataset.pkBucket = bucket;
+      el.dataset.pkRadius = String(style.radius);
+      return el;
+    };
+    const lineOf = () => {
+      let line;
+      if (chanceMode()) {
+        line = (S.mapCat === 'all' ? '' : `${CATS[S.mapCat][S.lang]}: `) + (ch
+          ? t('tipChance', fmtAvg(S.myPoints), ch.likely, ch.possible, ch.unlikely, ch.n, ch.year)
+            + `<br>${t('tipBest', pct(ch.best), esc(progName(ch.bestProg)))}`
+          : HELD_OUT.has(s.fylke) ? t('heldOutForecast', s.fylke) : t('tipNoForecast'));
+      } else if (S.mapCat === 'all') {
+        if (st8.kind === 'points') {
+          line = (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total)) +
+                 (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '') +
+                 `<br>${t('tipTop')} ${fmt(st8.top)} · ${esc(progName(st8.topProg))}`;
+        } else if (st8.kind === 'open') {
+          line = t('tipAllOpen', st8.year);
+        } else if (st8.kind === 'zero') {
+          line = `${zeroLabel(st8.zeroN, st8.openN)} (${st8.year})`;
+        } else if (st8.kind === 'stale') {
+          line = t('tipStale', st8.year);
+        } else {
+          const sy: any = yearSpan(s);
+          line = t('tipNoData', sy ? sy.split('–').pop() : S.DATA!.years[S.DATA!.years.length - 1]);
+        }
       } else {
-        const sy: any = yearSpan(s);
-        line = t('tipNoData', sy ? sy.split('–').pop() : S.DATA!.years[S.DATA!.years.length - 1]);
+        line = st8.kind === 'points'
+               ? `${CATS[S.mapCat][S.lang]}: ` + (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total))
+                 + (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '')
+             : st8.kind === 'open' ? `${CATS[S.mapCat][S.lang]}: ${t('allIn').toLowerCase()} (${st8.year})`
+             : st8.kind === 'zero' ? `${CATS[S.mapCat][S.lang]}: ${zeroLabel(st8.zeroN, st8.openN).toLowerCase()} (${st8.year})`
+             : st8.kind === 'stale' ? `${CATS[S.mapCat][S.lang]}: ` + t('tipStale', st8.year)
+             : `${CATS[S.mapCat][S.lang]}: ${lensNoFigure(s)}`;
       }
-    } else {
-      line = st8.kind === 'points'
-             ? `${CATS[S.mapCat][S.lang]}: ` + (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total))
-               + (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '')
-           : st8.kind === 'open' ? `${CATS[S.mapCat][S.lang]}: ${t('allIn').toLowerCase()} (${st8.year})`
-           : st8.kind === 'zero' ? `${CATS[S.mapCat][S.lang]}: ${zeroLabel(st8.zeroN, st8.openN).toLowerCase()} (${st8.year})`
-           : st8.kind === 'stale' ? `${CATS[S.mapCat][S.lang]}: ` + t('tipStale', st8.year)
-           : `${CATS[S.mapCat][S.lang]}: ${lensNoFigure(s)}`;
-    }
-    const html = `<div class="n">${esc(s.name)}</div><div class="v">${line}</div>` +
+      return line;
+    };
+    const rec = lazyRec(s, bucket, build, lineOf, line => `<div class="n">${esc(s.name)}</div><div class="v">${line}</div>` +
       `<div class="v">${t('tipPrograms', visibleCount(s), yearSpan(s, shownPrograms(s)))}` +
       ` · <span class="round${s.round ? '' : ' unknown'}">` +
       `${s.round ? t('roundChip', s.round) : t('roundUnknown')}</span></div>` +
-      `<div class="h">${t('tipHint')}</div>`;
-    const rec: Rec = { el, s, lngLat: [s.lon, s.lat], line, html, bucket };
-    el.addEventListener('mouseenter', () => showMapTip(rec));
-    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hideMapTip(el); });
-    el.addEventListener('click', () => openSide(s));
-    el.addEventListener('dblclick', ev => ev.stopPropagation());   // don't zoom the map underneath
-    recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
+      `<div class="h">${t('tipHint')}</div>`);
+    recs.set(s, rec); drawn.push(rec);
     points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket } });
   }
   // Private schools often share a building (three at one address in Oslo), and
@@ -690,8 +717,10 @@ export function drawMarkers() {
   // nothing a keyboard could reach. Label whatever is on screen now, and again
   // after every render.
   const labelPoints = () => {
-    for (const { el, s, line } of drawn) {
-      if (el.dataset.pkKeyed) continue;
+    for (const rec of drawn) {
+      const el = rec.drawn(), s = rec.s;
+      if (!el || el.dataset.pkKeyed) continue;    // inside a cluster: labelled when it comes out
+      const line = rec.line;
       el.dataset.pkKeyed = '1';                   // keyboard access (WCAG 2.1.1)
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');

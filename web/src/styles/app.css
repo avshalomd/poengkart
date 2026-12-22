@@ -447,6 +447,8 @@
   #listview th .ar.on { opacity: 1; }
   #listview td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
   #listview tbody tr { cursor: pointer; }
+  /* rows that only hold the columns' widths (listview.ts, sizers) */
+  #listview tr.sizer { visibility: collapse; }
   #listview .sc { font-weight: 600; }
   #listview .sc a { color: inherit; text-decoration: none; }
   #listview .sc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

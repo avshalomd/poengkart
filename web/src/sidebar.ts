@@ -6,6 +6,7 @@ import { CATS, t } from "./i18n";
 import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSettled, panSchoolInside, prefersStill,
          resizeMap } from "./map";
 import { renderList } from "./programs";
+import { listRow } from "./listview";
 import { queryParts, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
 import { privateHtml, privMetaHtml, privProgrammes } from "./private";
 import { S } from './state';
@@ -285,7 +286,7 @@ export function closeSide(fromHistory?) {
   // From the list, focus goes back to the school's own row. The county select
   // at the top of the card scrolled a list read halfway down back up to it.
   const row = S.view === 'list' && closed
-    ? [...document.querySelectorAll('#listview td.sc a')].find(a => a.getAttribute('href') === schoolUrl(closed))
+    ? listRow(closed)
     : null;
   // Otherwise the first of these on screen: with a phone's panel folded both
   // selects are hidden, and focus() on a hidden one left focus on <body>.

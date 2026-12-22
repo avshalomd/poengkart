@@ -41,7 +41,29 @@ export const BINS = [
   { max: 42, css: '--seq-550' }, { max: Infinity, css: '--seq-700' },
 ];
 export const BIN_EDGES = ['<30', '30–34', '34–38', '38–42', '42+'];
-export const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// A palette colour, as the stylesheet gives it now. Reading a computed style
+// makes the browser restyle everything changed since the last read, and a map
+// redraw reads some 600 of them between the dots it creates, so each value is
+// kept for the theme it was read under: the pinned theme, the colour-blind
+// palette and the OS preference are all the palette depends on.
+let palette = '', darkMq: MediaQueryList | null = null;
+const colours = new Map<string, string>();
+export const cssVar = (n: string): string => {
+  const d = document.documentElement;
+  darkMq ??= matchMedia('(prefers-color-scheme: dark)');
+  const now = `${d.dataset.theme}|${d.dataset.cvd}|${darkMq.matches}`;
+  if (now !== palette) { palette = now; colours.clear(); }
+  let v = colours.get(n);
+  if (v === undefined) {
+    v = getComputedStyle(d).getPropertyValue(n).trim();
+    if (v) colours.set(n, v);            // empty: the stylesheet is not in yet
+  }
+  return v;
+};
+// Names in Norwegian order. localeCompare() with a locale looks the collation
+// up again on every call; sorting the 1,900 programme rows makes 40,000.
+const collator = new Intl.Collator('no');
+export const byNorwegian = (a: string, b: string) => collator.compare(a, b);
 export const REPO = 'https://github.com/avshalomd/poengkart';
 export const REPO_LINK = `<a href="${REPO}" target="_blank" rel="noopener">GitHub ↗</a>`;
 // Binary floats make (35,7 + 36,0) / 2 come out as 35.849999999999994, and
@@ -81,8 +103,21 @@ export const zeroIsFill = (fylke: string | undefined, yr: string | null | undefi
 // Such a row keeps its figure and its place in the snitt, says so, and gets no
 // forecast or chance: grade points alone do not decide who gets in
 export const guideMark = (p): number => {
-  const ys = Object.keys(p.values).sort();
-  return (p.guide && p.guide[ys[ys.length - 1]]) || 0;
+  if (!p.guide) return 0;
+  return p.guide[lastYear(p.values)!] || 0;
+};
+// The newest year in a row's figures. Year keys are integers, and an object
+// lists those in ascending order, so the last one is the newest: no sort.
+export const lastYear = (values: Record<string, unknown>): string | undefined => {
+  let last: string | undefined;
+  for (const y in values) last = y;
+  return last;
+};
+// and the newest one any row of a scope has
+export const newestYear = (progs: Program[]): string | undefined => {
+  let n: string | undefined;
+  for (const p of progs) { const y = lastYear(p.values); if (y !== undefined && (n === undefined || y > n)) n = y; }
+  return n;
 };
 export const meanOf = vals => vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null;
 // The step between the last two points of the average line: the hero's
@@ -97,12 +132,13 @@ export const meanOf = vals => vals.length ? vals.reduce((a, b) => a + b, 0) / va
 // step and `same` says which case it is.
 export function meanStep(progs) {
   const meanAt = year => meanOf(progs.map(p => p.values[year]).filter(inMean));
-  const yrs = [...new Set(progs.flatMap(p => Object.keys(p.values)))].sort();
-  const latest = yrs[yrs.length - 1];
+  // the years the line plots, a year with no mean being a gap in it
+  const plotted = new Set<string>();
+  for (const p of progs) for (const y in p.values) if (inMean(p.values[y])) plotted.add(y);
+  const latest = newestYear(progs);
   // the previous year the line actually plots, not merely the previous year
   // the school appears in — otherwise the change is a step off the chart
-  const plotted = yrs.filter(y => meanAt(y) !== null);
-  const prev = plotted[plotted.length - 2];
+  const prev = [...plotted].sort()[plotted.size - 2];
   const mean = latest === undefined ? null : meanAt(latest);
   const meanPrev = prev === undefined ? null : meanAt(prev);
   const step = mean !== null && meanPrev !== null ? round1(mean - meanPrev) : null;
@@ -186,14 +222,21 @@ export const BUG_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 // «4 programområder · 2012–2026» over a sheet whose table begins in 2015, the
 // three earlier years being in rows that are history or Vg2 and up.
 export function yearSpan(s, progs = s.programs) {
-  const ys = [...new Set(progs.flatMap(p => Object.keys(p.values)))].sort();
-  return !ys.length ? '' : ys.length === 1 ? ys[0] : `${ys[0]}–${ys[ys.length - 1]}`;
+  const last = newestYear(progs);
+  if (last === undefined) return '';
+  let first = last;
+  for (const p of progs) for (const y in p.values) { if (y < first) first = y; break; }   // the oldest key comes first
+  return first === last ? last : `${first}–${last}`;
 }
 // The county publishes the Norwegian name; the English one comes from Udir's
 // register at build time. Falling back to the Norwegian is right for anything
 // the register has never translated.
 export const progName = p => (S.lang === 'en' && p.program_en) || p.program;
-export const isPrioOnly = p => { const vs = Object.values(p.values); return vs.length > 0 && vs.every(v => v === 'F'); };
+export const isPrioOnly = p => {
+  let any = false;
+  for (const y in p.values) { if (p.values[y] !== 'F') return false; any = true; }
+  return any;
+};
 // A source that lists a programme twice, once with figures and once as a
 // fortrinnsrett quota, should show one row. But identity here is the programme
 // AND its level: a Vg3 that only ever filled on fortrinnsrett is not a
@@ -221,13 +264,13 @@ export const visibleCount = s => visibleIn(shownPrograms(s));
 export function countyNewest(f) {
   if (!S._newestByFylke) {
     S._newestByFylke = {};
-    S.DATA!.schools.forEach(s => s.programs.forEach(p => Object.keys(p.values).forEach(y => {
-      S._newestByFylke![s.fylke] = Math.max(S._newestByFylke![s.fylke] || 0, +y);
-    })));
+    S.DATA!.schools.forEach(s => {
+      S._newestByFylke![s.fylke] = Math.max(S._newestByFylke![s.fylke] || 0, +(newestYear(s.programs) || 0));
+    });
   }
   return S._newestByFylke[f] || 0;
 }
-export const isRecent = (p, f) => Object.keys(p.values).some(y => +y >= countyNewest(f) - 1);
+export const isRecent = (p, f) => +(lastYear(p.values) || 0) >= countyNewest(f) - 1;
 /* Vg1 is the year a 10. trinn family applies for; Vg2 and up are reached from
    inside a school. Five counties publish Vg1 only, but in Innlandet, Rogaland
    and Vestland the later years outnumber it, so a dot, a List value and a
@@ -242,11 +285,22 @@ export function levelScope(progs) {
   const vg1 = progs.filter(isVg1);
   return vg1.length ? vg1 : progs;
 }
-export function shownPrograms(s) {
-  const pool = levelScope(s.programs);
-  if (S.showOld) return pool;
-  const cur = pool.filter(p => isRecent(p, s.fylke));
-  return cur.length ? cur : pool;
+// Asked for several times per school on every redraw, and it changes only with
+// the two scopes, so the last answer is kept with what it was computed from.
+type Shown = { of: Program[]; n: number; all: boolean; old: boolean; newest: unknown; progs: Program[] };
+const shownOf = new WeakMap<School, Shown>();
+export function shownPrograms(s): any[] {
+  if (!S._newestByFylke) countyNewest(s.fylke);
+  const k = shownOf.get(s);
+  if (k && k.of === s.programs && k.n === s.programs.length && k.all === S.allLevels && k.old === S.showOld
+      && k.newest === S._newestByFylke) return k.progs;
+  let progs: Program[] = levelScope(s.programs);
+  if (!S.showOld) {
+    const cur = progs.filter(p => isRecent(p, s.fylke));
+    if (cur.length) progs = cur;
+  }
+  shownOf.set(s, { of: s.programs, n: s.programs.length, all: S.allLevels, old: S.showOld, newest: S._newestByFylke, progs });
+  return progs;
 }
 // the newest year in the dataset, or the one before it: anything older is a
 // school the counties have stopped publishing
@@ -313,8 +367,7 @@ export function schoolPressure(s, cat) {
   // most stop at 2025), so judge each school on the newest year IT has
   const inLevel = levelScope(s.programs);
   const scope = cat === 'all' ? inLevel : inLevel.filter(p => p.category === cat);
-  const years = [...new Set(scope.flatMap(p => Object.keys(p.values)))].sort();
-  const yr: any = years[years.length - 1];
+  const yr: any = newestYear(scope);
   if (!yr) return { kind: 'none' };
   // A dot the colour of a 2022 figure, under a legend that says "siste år",
   // is a school that looks current and is not. Show those as no data and let
