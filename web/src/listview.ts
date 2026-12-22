@@ -1,4 +1,4 @@
-import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, OPEN_CHANCE, openOnly, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
+import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, openChance, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
 import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
 import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
@@ -150,9 +150,9 @@ export function areaRows(): AreaRow[] {
       let yr: string | null = null, lv: CellValue | null = null;
       for (let i = ys.length - 1; i >= 0; i--) if (p.values[ys[i]] !== 'F') { yr = ys[i]; lv = p.values[ys[i]]; break; }
       const pr = predFor(s, p);
-      const open = !pr && openOnly(p);
-      out.push({ s, p, si, lv, yr, m: pr ? pr.m : null, dist, open,
-                 c: chanceMode() ? (pr ? chanceOf(pr, S.myPoints) : open ? OPEN_CHANCE : null) : null });
+      const oc = pr || !chanceMode() ? null : openChance(s, p, S.myPoints!);
+      out.push({ s, p, si, lv, yr, m: pr ? pr.m : null, dist, open: oc !== null,
+                 c: chanceMode() ? (pr ? chanceOf(pr, S.myPoints) : oc) : null });
     }
   }
   return out;
