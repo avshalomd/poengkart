@@ -345,7 +345,8 @@ function replayEarly() {
     const el = document.getElementById(id) as HTMLInputElement | null;
     if (!el) continue;
     el.value = value;
-    el.dispatchEvent(new Event(type, { bubbles: true }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));          // a choice is made after it is typed
+    if (type === 'change') el.dispatchEvent(new Event('change', { bubbles: true }));
   }
   if (early.click) {
     const { el, x, y } = early.click;

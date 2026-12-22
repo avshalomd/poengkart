@@ -59,6 +59,7 @@ test('what is pressed before the app is there happens when it comes', async ({ p
   app(); await booted(page);
   await expect(page.locator('#listview')).toBeVisible();
   await expect(page.locator('#my-points')).toHaveValue(/4,5/);
+  expect(await page.evaluate(() => (window as any).S.myPoints)).toBe(45);
 });
 
 test('the map answers before the engine has come, and the engine keeps what the reader did', async ({ page }) => {

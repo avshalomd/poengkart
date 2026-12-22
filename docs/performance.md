@@ -8,7 +8,8 @@ using the app's own functions.
 
 ## The flows
 
-1. **Cold first visit** — HTML (7 KB br) → vendor scripts → app script →
+1. **Cold first visit** (as it was until 22 December 2026; see “The picture
+   first, the engine last” for today's order) — HTML (7 KB br) → vendor scripts → app script →
    `schools.json` (159 KB br) → `model.json` (35 KB br) → markers drawn, map
    usable. Tiles stream in parallel from CARTO/OSM and dominate the *visual*
    finish; everything above dominates the *usable* finish.
@@ -198,11 +199,82 @@ hash), and the bundled script grew by 262 bytes (316,478 → 316,740 bytes,
 96,004 gzip vs 95,815) — the router that adopts old `#s=`/`?s=` links at
 boot, the only client-side change stage 3 made.
 
+## The picture first, the engine last — 22 December 2026
+
+The question was what a visitor on a phone waits for. On a slow link the old
+page showed nothing of the map until MapLibre (280 KB br), `schools.json`
+(134 KB) and `model.json` had all arrived and been parsed: five seconds.
+
+**What changed**
+
+1. **The page carries its first picture.** `web/src/prestill.ts` runs the
+   app's own render functions at build time and writes the panel, the legend,
+   a coastline (`web/src/coast.json`, from `tools/make_coast.mjs`) and the
+   dots for zooms 2–6 into the HTML. `web/src/first.ts`, inlined, frames them
+   for the screen before the first paint. School pages carry their chart too.
+   All CSS the first paint needs is inline.
+2. **One small file runs the app.** `/data/core.json` (70 KB br, packed by
+   `web/src/core.ts`) holds what the map, the filters and the points field
+   need. `schools.json` and `private.json` follow after `pk:boot-done`, at low
+   priority, and are merged in place.
+3. **The map engine comes last.** `web/src/stillmap.ts` answers the same calls
+   as MapLibre (pan, pinch, wheel, zoom) over the coastline until the engine
+   has drawn, then hands over at the same centre and zoom with the same dot
+   elements. A press or a typed value before the app is ready is recorded and
+   replayed.
+4. **Redraws do only what the screen needs.** Dots are reused, and list rows
+   are written as they come near the viewport.
+
+New marks: `pk:late` (full files merged) and `pk:engine` (MapLibre in place).
+
+**How it was measured.** Production builds before and after, served locally
+over HTTP/2 with brotli and the cache headers of `vercel.json`; Chromium
+emulating a Pixel 7; median of 3 loads. "Slow" is 1.6 Mb/s, 150 ms and a CPU
+slowed 4×. Basemap tiles were blocked and WebGL ran in software, so the engine
+row is pessimistic for a real phone. **No real phone was measured**, and
+medians moved by up to about 30 % between sessions.
+
+| home page, ms | before | after | |
+|---|---|---|---|
+| slow, first visit: schools on screen | 4984 | 760 | 6.6× |
+| slow, first visit: largest paint | 5188 | 852 | 6.1× |
+| slow, first visit: app answers (`pk:boot-done`) | 4922 | 1948 | 2.5× |
+| slow, first visit: MapLibre in place | ≈ 4922 | 4936 | same |
+| slow, repeat visit: schools on screen | 2692 | 791 | 3.4× |
+| slow, repeat visit: app answers | 2632 | 1596 | 1.6× |
+| 10 Mb/s, 4× CPU, first visit: schools on screen | 2590 | 659 | 3.9× |
+| desktop, first visit: schools on screen | 606 | 154 | 3.9× |
+| layout shift (phone) | 0.077 | 0.008 | |
+| transferred, KB | 581 | 622 | 7 % more |
+
+School page (`/akershus/asker`, slow, first visit): text readable 1472 → about
+800 ms; largest paint, which is the photo, 4212 → about 2500 ms; app answers
+5636 → about 2400 ms (1883–3054 across runs); layout shift 0.253 → 0.006.
+
+| operation, 4× CPU, median ms | before | after | |
+|---|---|---|---|
+| list, open programme areas | 2067 | 156 | 13× |
+| list, re-sort programme areas | 2339 | 116 | 20× |
+| list, open schools | 494 | 192 | 2.6× |
+| list, re-sort schools | 354 | 109 | 3.2× |
+| redraw the dots | 255 | 48 | 5.3× |
+| choose a programme | 235 | 44 | 5.3× |
+| points typed in | 297 | 96 | 3.1× |
+| change language | 336 | 151 | 2.2× |
+| open a school | 149 | 136 | about the same |
+
+**What did not get 10× faster.** The first paint is now one round trip plus
+the HTML, and the app start is mostly parsing and running its own script. The
+engine still needs its 280 KB; it just no longer holds anything up.
+
 ## Standing budget
 
 - No user-facing operation above 15 ms median on a desktop-class machine.
-- `schools.json` and `model.json` must start before HTML parse ends
-  (preload present, no double-fetch).
+- `core.json` must start before HTML parse ends (preload present, no
+  double-fetch). `schools.json`, `private.json` and MapLibre must not start
+  before `pk:boot-done`.
+- The schools are in the first paint, and nothing moves when the app or the
+  engine takes over (`web/e2e/first.spec.ts`).
 - No parser-blocking script may precede first paint.
 - A regression against these numbers is a QA finding even if it still feels
   fast — budgets erode by small steps.
