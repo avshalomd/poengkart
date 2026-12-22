@@ -12,11 +12,15 @@ questions, two models, sharing a structure:
 
   level   (Tobit-style, on the cells that have a number)
           y = mu + school + category + programme|level + series + county*year
-              + round offset + noise                                  (1)
+              + pools + round offset + noise                          (1)
 
   fill    (logistic, on every cell that competed on points)
           logit P(filled) = nu + school + category + programme|level
-              + series + county*year + round-3 shift                  (2)
+              + series + county*year + pools + round-3 shift          (2)
+
+The pools (POOLS) are three interactions between the levels above: a
+programme within one county, a category within one school, and a category
+within one county from year to year.
 
 Every effect is a random effect (ridge-penalised), so a school or programme
 with one year of data borrows its level from the hundreds of similar ones
@@ -72,10 +76,12 @@ import random
 import sys
 import time
 import collections
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 import scipy.sparse as sp
 from scipy.optimize import minimize
+from scipy.sparse.linalg import splu
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from forecast_year import forecast_intake   # noqa: E402
@@ -176,6 +182,16 @@ LEVEL_GROUP_SPREAD = True                         # ...and scaled per level grou
 JUMP_POINTS = 8.0                                 # a newest step larger than this is an unusual change (the app flags it)
 JUMP_SPREAD = True                                # ...and the spread after one is scaled to its own 80% coverage
 CHANCE_GRID = [20, 25, 30, 35, 40, 45, 50, 55]   # applicant points for reliability
+# Interactions both fits share strength over, with the sd each one is held at
+# (points in the level fit, logits in the fill fit). A programme can be more
+# sought after in one county than in the country, a school can be strong in
+# one category, and a category can move in one county one year. The sds are
+# round numbers set once and not searched over: these groups are thin, and the
+# EM step of update_taus, which reads each effect's posterior variance on its
+# own, inflates a variance the data say little about. Whether the pools earn
+# their place is measured on every refit (meta.halflife_search.fill_model_experiment)
+POOLS = dict(county_prog=(1.5, 0.6), school_cat=(1.2, 0.5), county_cat_year=(0.6, 0.3))
+POOL_WALK_LEVEL = (2.0, 1.0)                      # sd of county_cat_year's own level, around which it walks
 # the app's default scope is Vg1 (roadmap, 14 Sept 2026): the backtest scores
 # Vg1 and Vg2 and up apart as well as pooled
 LEVEL_GROUPS = ['Vg1', 'Vg2+']
@@ -305,15 +321,17 @@ class Design:
         self.factors = []          # name, kind, levels(list), index per obs
         self.cols = []
 
-    def add(self, name, keys, kind, tau=1.0):
+    def add(self, name, keys, kind, tau=1.0, hold=False, level_sd=100.0):
+        """hold=True keeps tau where it is set (update_taus leaves it alone);
+        level_sd is a random walk's prior sd around zero."""
         levels = sorted(set(keys), key=lambda k: (str(type(k)), k))
         idx = {k: i for i, k in enumerate(levels)}
-        self.factors.append(dict(name=name, kind=kind, levels=levels, tau=tau,
+        self.factors.append(dict(name=name, kind=kind, levels=levels, tau=tau, hold=hold, level_sd=level_sd,
                                  ix=np.array([idx[k] for k in keys])))
 
     def add_cov(self, name, values):
         """One continuous column with a free coefficient (tiny ridge)."""
-        self.factors.append(dict(name=name, kind='fixed', levels=[0], tau=1.0,
+        self.factors.append(dict(name=name, kind='fixed', levels=[0], tau=1.0, hold=True,
                                  ix=np.zeros(self.n, dtype=int), cov=np.asarray(values, dtype=float)))
 
     def build(self):
@@ -349,7 +367,7 @@ class Design:
                     if g0 == g1:
                         rows += [r, r]; cols += [i - 1, i]; vals += [-1.0, 1.0]; r += 1
                 D = sp.csr_matrix((vals, (rows, cols)), shape=(max(r, 1), m))
-                blocks.append((D.T @ D) / f['tau'] ** 2 + sp.identity(m) * 1e-4)
+                blocks.append((D.T @ D) / f['tau'] ** 2 + sp.identity(m) / f['level_sd'] ** 2)
         return sp.block_diag(blocks).tocsr()
 
     def coef(self, b, name):
@@ -357,49 +375,60 @@ class Design:
         return dict(zip(f['levels'], b[self.slices[name]]))
 
 
+def _solve(X, h, P, rhs):
+    """b of the penalised normal equations (X'HX + P) b = rhs, solved exactly."""
+    # symmetric and positive definite, so no pivoting is needed
+    return splu((X.T @ sp.diags(h) @ X + P).tocsc(), permc_spec='MMD_AT_PLUS_A', diag_pivot_thresh=0.0,
+                options=dict(SymmetricMode=True)).solve(rhs)
+
+
 def fit_gaussian(design, y, w, offset, iters=3):
-    """Penalised least squares with estimated sigma and EM-updated taus."""
-    X, n = design.X, design.n
-    b = np.zeros(design.p); log_sig = math.log(5.0)
+    """Penalised least squares with estimated sigma and EM-updated taus.
+
+    Given sigma the effects are a sparse linear solve, and given the effects
+    sigma is the weighted residual sd; the two alternate to their joint
+    optimum. An iterative optimiser stopped at its default tolerance fixed
+    the solution only to about 0.3 % (roadmap, 8 Sept 2026)."""
+    X, target = design.X, y - offset
+    sigma = 5.0
     for it in range(iters):
         P = design.penalty()
-
-        def f(theta):
-            bb, ls = theta[:-1], theta[-1]
-            sig2 = math.exp(2 * ls)
-            r = y - (X @ bb + offset)
-            nll = 0.5 * np.sum(w * r * r) / sig2 + ls * np.sum(w) + 0.5 * bb @ (P @ bb)
-            g_b = -(X.T @ (w * r)) / sig2 + P @ bb
-            g_ls = -np.sum(w * r * r) / sig2 + np.sum(w)
-            return nll, np.append(g_b, g_ls)
-
-        with np.errstate(all='ignore'):
-            res = minimize(f, np.append(b, log_sig), jac=True, method='L-BFGS-B',
-                           bounds=[(None, None)] * design.p + [(math.log(0.5), math.log(30))],
-                           options=dict(maxiter=3000, maxfun=6000))
-        b, log_sig = res.x[:-1], res.x[-1]
-        update_taus(design, b, w / math.exp(2 * log_sig))
-    return b, math.exp(log_sig)
+        tol = 1e-7 if it == iters - 1 else 1e-3        # the last pass is the answer
+        for _ in range(50):
+            b = _solve(X, w / sigma ** 2, P, X.T @ (w * target) / sigma ** 2)
+            r = target - X @ b
+            new = min(max(math.sqrt(float(np.sum(w * r * r) / np.sum(w))), 0.5), 30.0)
+            done, sigma = abs(new - sigma) < tol * sigma, new
+            if done:
+                break
+        update_taus(design, b, w / sigma ** 2)
+    return b, sigma
 
 
 def fit_logit(design, y, w, offset, iters=3):
+    """Penalised logistic regression by Newton's method, with EM-updated taus."""
     X = design.X
     b = np.zeros(design.p)
+
+    def nll(bb, P):
+        eta = X @ bb + offset
+        return float(-np.sum(w * (y * eta - np.logaddexp(0, eta))) + 0.5 * bb @ (P @ bb))
+
     for it in range(iters):
         P = design.penalty()
-
-        def f(bb):
-            eta = X @ bb + offset
-            pi = expit(eta)
-            # numerically safe log-likelihood
-            ll = np.sum(w * (y * eta - np.logaddexp(0, eta)))
-            nll = -ll + 0.5 * bb @ (P @ bb)
-            g = -(X.T @ (w * (y - pi))) + P @ bb
-            return nll, g
-
-        with np.errstate(all='ignore'):
-            res = minimize(f, b, jac=True, method='L-BFGS-B', options=dict(maxiter=3000, maxfun=6000))
-        b = res.x
+        cur = nll(b, P)
+        tol = 1e-7 if it == iters - 1 else 1e-2
+        for _ in range(50):
+            pi = expit(X @ b + offset)
+            grad = X.T @ (w * (y - pi)) - P @ b
+            step = _solve(X, np.maximum(w * pi * (1 - pi), 1e-10), P, grad)
+            t = 1.0                     # halve a step that overshoots
+            while t > 1e-4 and nll(b + t * step, P) > cur + 1e-9:
+                t /= 2
+            b = b + t * step
+            cur = nll(b, P)
+            if float(np.max(np.abs(t * step))) < tol:
+                break
         pi = expit(X @ b + offset)
         update_taus(design, b, w * pi * (1 - pi))
     return b
@@ -408,7 +437,7 @@ def fit_logit(design, y, w, offset, iters=3):
 def update_taus(design, b, h):
     """EM-style variance components: tau^2 = mean(effect^2 + approx posterior var)."""
     for f in design.factors:
-        if f['kind'] == 'fixed':
+        if f['kind'] == 'fixed' or f['hold']:
             continue
         m = len(f['levels'])
         sl = design.slices[f['name']]
@@ -424,9 +453,16 @@ def update_taus(design, b, h):
 
 
 # ------------------------------------------------------------------ the model
+def pool_key(name, school, fylke, prog, cat):
+    """The group one cell belongs to in an interaction of POOLS (the walk's year apart)."""
+    return {'county_prog': f'{fylke}|{prog}', 'school_cat': f'{school}|{cat}',
+            'county_cat_year': f'{fylke}|{cat}|{level_group(prog)}'}[name]
+
+
 class Model:
-    def __init__(self, rows, bridge, halflife, newest, couple=False, fill_blind=None, single_w=1.0):
+    def __init__(self, rows, bridge, halflife, newest, couple=False, fill_blind=None, single_w=1.0, pools=True):
         self.rows = rows
+        self.pools = pools              # the interactions of POOLS in both fits
         self.fill_blind = FILL_BLIND if fill_blind is None else fill_blind
         self.halflife = halflife
         self.single_w = single_w        # level-fit weight of a cell one applicant set (SINGLE_WEIGHTS)
@@ -469,6 +505,13 @@ class Model:
         # (a group of its own: the walk links levels that share a group)
         d.add('cy', [(f'_partial:{r["fylke"]}', 0) if r['partial'] else (r['fylke'], r['year'])
                      for r in rows], 'rw', 1.0)
+        if self.pools:
+            for name in POOLS:
+                keys = [pool_key(name, r['school'], r['fylke'], r['prog'], r['cat']) for r in rows]
+                walk = name == 'county_cat_year'
+                d.add(name, [(k, r['year']) for k, r in zip(keys, rows)] if walk else keys,
+                      'rw' if walk else 'ridge', POOLS[name][hurdle], hold=True,
+                      level_sd=POOL_WALK_LEVEL[hurdle])
         if hurdle:
             d.add('r3', [r['r3'] for r in rows], 'fixed')
             if alpha is not None:
@@ -512,6 +555,11 @@ class Model:
              + g(el, 'series', series) + cy(el, fylke, year, pooled=True))
         eta = (g(eh, 'mu', 0) + g(eh, 'r3', 0) + g(eh, 'school', school) + g(eh, 'cat', cat)
                + g(eh, 'prog', prog) + g(eh, 'series', series) + cy(eh, fylke, year))
+        if self.pools:
+            for name in POOLS:
+                k = pool_key(name, school, fylke, prog, cat)
+                m += g(el, name, k)
+                eta += g(eh, name, k)
         if self.couple:
             eta += g(eh, 'alpha', 0) * g(el, 'school', school)
         return m, float(expit(eta))
@@ -519,6 +567,11 @@ class Model:
     def _effects_cached(self):
         if not hasattr(self, '_ec'):
             self._ec = (self._effects(self.dl, self.bl), self._effects(self.dh, self.bh))
+            # a category's walk in a county is read at its newest fitted year,
+            # which is the forecast for every year after it
+            for e in self._ec if self.pools else ():
+                walk = e['county_cat_year']
+                e['county_cat_year'] = {k: walk[(k, y)] for k, y in sorted(walk)}
         return self._ec
 
     def school_effects(self):
@@ -678,49 +731,65 @@ def error_quantiles(preds, sig):
 
 
 # -------------------------------------------------------------------- backtest
-def walk_forward(rows, bridge, halflife, newest_all, couple=False, fill_blind=None, single_w=1.0, gap=0):
+def _fold(job):
+    """One year of walk_forward: (forecasts, sigma of the fit, line to print)."""
+    T, rows, bridge, halflife, couple, fill_blind, single_w, gap, pools = job
+    train = [r for r in rows if r['year'] < T - gap]
+    # Vestland 2023 was published from 3. inntak inside a 1. inntak series;
+    # no earlier year can teach a forecast what that does to the figures,
+    # and the final fit handles it with a fixed offset. Scoring those cells
+    # would grade the model on an event it is told about, not one it missed.
+    test = [r for r in rows if r['year'] == T and not r['r3']]
+    if not test:
+        return None
+    newest = collections.defaultdict(int)
+    for r in train:
+        newest[r['fylke']] = max(newest[r['fylke']], r['year'])
+    m = Model(train, bridge, halflife, newest, couple, fill_blind, single_w, pools).fit()
+    preds = []
+    hist = collections.Counter(r['series'] for r in train if r['state'] == 'num')
+    # two series-only baselines: last year's figure, and an exponentially
+    # weighted mean of the series' own past figures (Muth, 1960) — the
+    # smoothing that persistence and the programme mean are the ends of
+    last, ew, past = {}, {}, collections.defaultdict(list)
+    last_cell = {}                             # the newest cell of any state, for recal
+    for r in sorted(train, key=lambda r: r['year']):
+        last_cell[r['series']] = (r['state'], r['v'])
+        if r['state'] == 'num':
+            last[r['series']] = r['v']
+            past[r['series']].append((r['year'], r['v']))
+            ew[r['series']] = (r['v'] if r['series'] not in ew
+                               else EWMA_ALPHA * r['v'] + (1 - EWMA_ALPHA) * ew[r['series']])
+    pmean = collections.defaultdict(list)      # programme-county mean, baseline
+    for r in train:
+        if r['state'] == 'num':
+            pmean[(r['fylke'], r['prog'])].append(r['v'])
+    pm = {k: float(np.mean(v)) for k, v in pmean.items()}
+    for r in test:
+        mm, pi = m.predict(r['school'], r['fylke'], r['prog'], r['cat'], r['series'], T)
+        preds.append(dict(T=T, series=r['series'], state=r['state'], v=r['v'], m=mm, pi=pi,
+                          hist=hist.get(r['series'], 0), last=last.get(r['series']), ew=ew.get(r['series']),
+                          pm=pm.get((r['fylke'], r['prog'])), cat=r['cat'], fylke=r['fylke'],
+                          school=r['school'], lg=level_group(r['prog']), last_cell=last_cell.get(r['series']),
+                          past=list(past[r['series']]), jump=is_jump(newest_step(past[r['series']]))))
+    return preds, m.sigma, f'  backtest {T}: train {len(train)} test {len(test)}  sigma {m.sigma:.2f}'
+
+
+def walk_forward(rows, bridge, halflife, newest_all, couple=False, fill_blind=None, single_w=1.0, gap=0, pools=True):
     """Fit on years < T - gap, predict year T, for every T in BACKTEST_YEARS:
     gap=0 is the forecast a year ahead, gap=1 two years ahead (the year
     before T is withheld, as for a county that has not published it yet)."""
+    jobs = [(T, rows, bridge, halflife, couple, fill_blind, single_w, gap, pools) for T in BACKTEST_YEARS]
     preds, fit_sigmas = [], {}
+    # the years are independent fits; the newest is the largest, so it starts first
+    with ProcessPoolExecutor() as ex:
+        done = dict(zip(BACKTEST_YEARS[::-1], ex.map(_fold, jobs[::-1])))
     for T in BACKTEST_YEARS:
-        train = [r for r in rows if r['year'] < T - gap]
-        # Vestland 2023 was published from 3. inntak inside a 1. inntak series;
-        # no earlier year can teach a forecast what that does to the figures,
-        # and the final fit handles it with a fixed offset. Scoring those cells
-        # would grade the model on an event it is told about, not one it missed.
-        test = [r for r in rows if r['year'] == T and not r['r3']]
-        if not test:
+        if done[T] is None:
             continue
-        newest = collections.defaultdict(int)
-        for r in train:
-            newest[r['fylke']] = max(newest[r['fylke']], r['year'])
-        m = Model(train, bridge, halflife, newest, couple, fill_blind, single_w).fit()
-        fit_sigmas[T] = m.sigma
-        hist = collections.Counter(r['series'] for r in train if r['state'] == 'num')
-        # two series-only baselines: last year's figure, and an exponentially
-        # weighted mean of the series' own past figures (Muth, 1960) — the
-        # smoothing that persistence and the programme mean are the ends of
-        last, ew, past = {}, {}, collections.defaultdict(list)
-        for r in sorted(train, key=lambda r: r['year']):
-            if r['state'] == 'num':
-                last[r['series']] = r['v']
-                past[r['series']].append((r['year'], r['v']))
-                ew[r['series']] = (r['v'] if r['series'] not in ew
-                                   else EWMA_ALPHA * r['v'] + (1 - EWMA_ALPHA) * ew[r['series']])
-        pmean = collections.defaultdict(list)      # programme-county mean, baseline
-        for r in train:
-            if r['state'] == 'num':
-                pmean[(r['fylke'], r['prog'])].append(r['v'])
-        pm = {k: float(np.mean(v)) for k, v in pmean.items()}
-        for r in test:
-            mm, pi = m.predict(r['school'], r['fylke'], r['prog'], r['cat'], r['series'], T)
-            preds.append(dict(T=T, series=r['series'], state=r['state'], v=r['v'], m=mm, pi=pi,
-                              hist=hist.get(r['series'], 0), last=last.get(r['series']), ew=ew.get(r['series']),
-                              pm=pm.get((r['fylke'], r['prog'])), cat=r['cat'], fylke=r['fylke'],
-                              school=r['school'], lg=level_group(r['prog']),
-                              past=list(past[r['series']]), jump=is_jump(newest_step(past[r['series']]))))
-        print(f'  backtest {T}: train {len(train)} test {len(test)}  sigma {m.sigma:.2f}')
+        fold_preds, fit_sigmas[T], line = done[T]
+        preds += fold_preds
+        print(line)
     return preds, fit_sigmas
 
 
@@ -816,6 +885,80 @@ def cluster_bootstrap(cluster_keys, stats, B=BOOT, seed=20260905):
         for k, f in stats.items():
             vals[k].append(f(w))
     return {k: [round(float(v), 4) for v in np.percentile(vals[k], [2.5, 97.5])] for k in stats}
+
+
+def chance_cells(preds, sig, zq, centre='m', fill='pi'):
+    """Each forecast's squared error of the chance, averaged over CHANCE_GRID,
+    with the forecast centred on p[centre] and p[fill] as fill probability."""
+    out = []
+    for p in preds:
+        s = spread(sig, p['hist'], p['m'], p.get('lg'), p.get('jump'))
+        out.append(np.mean([(chance(x, p[centre], s, p[fill], zq)
+                             - (1.0 if p['state'] != 'num' else float(x >= p['v']))) ** 2 for x in CHANCE_GRID]))
+    return np.array(out)
+
+
+def ewma_check(preds, sig, zq, boot=BOOT):
+    """Does the hierarchy beat the series' own smoothed history, and how sure is that?
+
+    The chance is scored with the forecast centred on the EWMA instead of on
+    the model, same spread, error quantiles and fill probability, on the cells
+    that have an EWMA. The intervals resample whole county-years: everything
+    in a county shares that year's movement, so school-years (the clusters of
+    `ci`) are not independent of one another and their intervals are narrower
+    than they should be."""
+    g = [p for p in preds if p.get('ew') is not None]
+    out = dict(clusters='county-year', n_clusters=len({(p['fylke'], p['T']) for p in g}))
+    for name, lo, hi in (('all', 1, 99), ('1', 1, 1), ('2-3', 2, 3), ('4+', 4, 99)):
+        gh = [p for p in g if lo <= p['hist'] <= hi]
+        num = [p for p in gh if p['state'] == 'num']
+        cm, ce = chance_cells(gh, sig, zq), chance_cells(gh, sig, zq, centre='ew')
+        em, ee = (np.array([p['v'] - p[k] for p in num]) for k in ('m', 'ew'))
+        key = lambda a: [(p['fylke'], p['T']) for p in a]
+        out[name] = dict(
+            n_cells=len(gh), n=len(num), chance_brier=round(float(cm.mean()), 4), chance_brier_ewma=round(float(ce.mean()), 4),
+            ci_chance=cluster_bootstrap(key(gh), {'d': lambda w: _wmean(w, cm) - _wmean(w, ce)}, boot)['d'],
+            rmse=round(float(np.sqrt(np.mean(em ** 2))), 2), rmse_ewma=round(float(np.sqrt(np.mean(ee ** 2))), 2),
+            ci_rmse=cluster_bootstrap(key(num), {'d': lambda w: _wrmse(w, em) - _wrmse(w, ee)}, boot)['d'])
+    return out
+
+
+def fill_model_experiment(with_pools, without, boot=BOOT):
+    """What the pools and the last-state terms are worth, together and apart.
+
+    `with_pools` and `without` are (raw walk-forward forecasts, floor sigma).
+    Each variant is scored as it would be deployed, with its own spread, error
+    quantiles and recalibration. In the calibration years the recalibration
+    leaves out the year it is scored on, so its extra coefficients buy nothing
+    there by themselves. Intervals are against the variant with neither, over
+    whole county-years."""
+    out, cells = {}, {}
+    for name, (preds, floor), last_state in (
+            ('neither', without, False), ('last_state', without, True),
+            ('pools', with_pools, False), ('both', with_pools, True)):
+        sig = calibrate_sigma(preds, floor)
+        zq = error_quantiles(preds, sig)
+        fcs = {T: calibrate_fill([p for p in preds if p['T'] != T], last_state=last_state)
+               for T in sorted(CALIB_YEARS)}
+        fc = calibrate_fill(preds, last_state=last_state)
+        out[name] = {}
+        for period, years in (('calibration_years', CALIB_YEARS), ('eval_years', EVAL_YEARS)):
+            g = [dict(p, pi=recal_pred(p, fcs.get(p['T'], fc))) for p in preds if p['T'] in years]
+            c = chance_cells(g, sig, zq)
+            ref = cells.setdefault(period, c)
+            e = np.array([p['v'] - p['m'] for p in g if p['state'] == 'num'])
+            y = np.array([float(p['state'] != 'open') for p in g])
+            v1 = np.array([p['lg'] == 'Vg1' for p in g])
+            row = dict(n_cells=len(g), rmse=round(float(np.sqrt(np.mean(e ** 2))), 3), chance_brier=round(float(c.mean()), 4),
+                       chance_brier_vg1=round(float(c[v1].mean()), 4),
+                       fill_brier=round(float(np.mean((y - np.array([p['pi'] for p in g])) ** 2)), 4))
+            if name != 'neither':
+                row['ci_chance'] = cluster_bootstrap([(p['fylke'], p['T']) for p in g],
+                                                     {'d': lambda w: _wmean(w, c - ref)}, boot)['d']
+            out[name][period] = row
+    out['winner'] = min(('neither', 'last_state', 'pools', 'both'),
+                        key=lambda k: out[k]['calibration_years']['chance_brier'])
+    return out
 
 
 def summarise(preds, sig, zq=None, boot=0):
@@ -1023,29 +1166,65 @@ def reliability(pred, obs):
     return rel
 
 
-def calibrate_fill(preds, fill_blind=None):
-    """Platt scaling for the fill probability: logit p' = a + b logit p.
+def _logit(p):
+    return math.log(max(p, 1e-6) / max(1 - p, 1e-6))
+
+
+def last_state_terms(m, last_cell):
+    """What the recalibration reads beside the fitted probability, for a series
+    with an earlier cell (state, points): the forecast level, whether everyone
+    was admitted the last time, and the points it ended on if not."""
+    state, v = last_cell
+    return [(m - 33) / 8, float(state == 'open'), (v - 32) / 8 if state == 'num' else 0.0]
+
+
+def calibrate_fill(preds, fill_blind=None, last_state=True):
+    """Recalibrate the fill probability on the walk-forward's calibration years.
 
     The hurdle's series effects make it sure of itself (a programme that filled
     four years running gets p = 0.97), but queues vanish more often than that —
-    in the held-out years programmes given 0.97 filled 0.82 of the time. Two
-    numbers fitted on the walk-forward forecasts for the calibration years
-    pull the extremes in; reported, and checked on the held-out years."""
+    in the held-out years programmes given 0.97 filled 0.82 of the time. Platt
+    scaling, logit p' = a + b logit p, pulls the extremes in. The hurdle also
+    only knows whether a queue formed, not how long it was: a programme that
+    ended just above 25 points is nearer to having no queue than one that ended
+    at 45. So a series with an earlier cell gets three more terms
+    (last_state_terms), under 'last'; one with none keeps a and b alone, since
+    it has no last state to read (the review of 22 Dec 2026)."""
     blind = FILL_BLIND if fill_blind is None else fill_blind
     g = [p for p in preds if p['T'] in CALIB_YEARS and p['fylke'] not in blind]
-    y = np.array([float(p['state'] != 'open') for p in g])
-    lp = np.array([math.log(max(p['pi'], 1e-6) / max(1 - p['pi'], 1e-6)) for p in g])
 
-    def nll(ab):
-        eta = ab[0] + ab[1] * lp
-        return float(np.sum(np.logaddexp(0, eta) - y * eta))
-    res = minimize(nll, np.array([0.0, 1.0]), method='Nelder-Mead')
-    return dict(a=round(float(res.x[0]), 4), b=round(float(res.x[1]), 4))
+    def fit(g, terms):
+        y = np.array([float(p['state'] != 'open') for p in g])
+        X = np.array([[1.0, _logit(p['pi'])] + terms(p) for p in g])
+
+        def nll(c):
+            eta = X @ c
+            return (float(np.sum(np.logaddexp(0, eta) - y * eta)), X.T @ (expit(eta) - y))
+        x0 = np.zeros(X.shape[1])
+        x0[1] = 1.0
+        res = minimize(nll, x0, jac=True, method='BFGS', options=dict(gtol=1e-6))
+        return [round(float(v), 4) for v in res.x]
+    a, b = fit(g, lambda p: [])
+    out = dict(a=a, b=b)
+    seen = [p for p in g if p.get('last_cell')]
+    if last_state and seen:
+        out['last'] = dict(zip(('a', 'b', 'm', 'open', 'points'),
+                               fit(seen, lambda p: last_state_terms(p['m'], p['last_cell']))))
+    return out
 
 
-def recal(pi, fc):
-    lp = math.log(max(pi, 1e-6) / max(1 - pi, 1e-6))
-    return float(expit(fc['a'] + fc['b'] * lp))
+def recal(pi, fc, m=None, last_cell=None):
+    """The deployed fill probability: `pi` recalibrated by calibrate_fill's fit."""
+    c = fc.get('last')
+    if c is None or last_cell is None:
+        return float(expit(fc['a'] + fc['b'] * _logit(pi)))
+    t = last_state_terms(m, last_cell)
+    return float(expit(c['a'] + c['b'] * _logit(pi) + c['m'] * t[0] + c['open'] * t[1] + c['points'] * t[2]))
+
+
+def recal_pred(p, fc):
+    """`recal` for one walk-forward forecast."""
+    return recal(p['pi'], fc, p['m'], p.get('last_cell'))
 
 
 def calibrate_sigma(preds, floor_sigma, level=LEVEL_SPREAD, group=LEVEL_GROUP_SPREAD, jump=JUMP_SPREAD):
@@ -1238,7 +1417,8 @@ def school_mean_decomposition(model, min_cells=5):
     level model's components, so a school's raw mean of its fitted cells is
     the sum of the components' school means, and var(raw mean) splits into
     cov(component mean, raw mean) shares: the school's own demand (alpha),
-    its programme mix (utdanningsprogram + programme-area effects), the
+    its programme mix (utdanningsprogram + programme-area effects, the
+    latter also within the county), the
     county-year level and round the county publishes, the series effects, and
     the rest (intercept, offsets, residual). Also the within-county rank
     displacement between the raw mean and alpha, the only ranking alpha
@@ -1247,8 +1427,10 @@ def school_mean_decomposition(model, min_cells=5):
     d, b = model.dl, model.bl
     part = {f['name']: b[d.slices[f['name']]][f['ix']] for f in d.factors}
     y = np.array([r['v'] for r in lv])
-    comp = dict(alpha=part['school'], mix=part['cat'] + part['prog'], county_year=part['cy'],
-                series=part['series'])
+    # the pools go with the component they refine
+    comp = dict(alpha=part['school'], mix=part['cat'] + part['prog'] + part['county_prog'],
+                county_year=part['cy'] + part['county_cat_year'],
+                series=part['series'] + part['school_cat'])
     comp['other'] = y - sum(comp.values())
     by_school = collections.defaultdict(list)
     for i, r in enumerate(lv):
@@ -1359,7 +1541,7 @@ def main():
             fc = calibrate_fill(preds)
             g = [p for p in preds if p['T'] in CALIB_YEARS and p['fylke'] not in FILL_BLIND]
             y = np.array([float(p['state'] != 'open') for p in g])
-            q = np.clip([recal(p['pi'], fc) for p in g], 1e-6, 1 - 1e-6)
+            q = np.clip([recal_pred(p, fc) for p in g], 1e-6, 1 - 1e-6)
             return g, -(y * np.log(q) + (1 - y) * np.log(1 - q))
         print('coupled hurdle:')
         preds_c, sigmas_c = walk_forward(rows, bridge, halflife, newest, couple=True, single_w=single_w)
@@ -1381,7 +1563,7 @@ def main():
             county `keep` admits; with the base-rate Brier and the count."""
             g = [p for p in preds if p['T'] in EVAL_YEARS and keep(p['fylke'])]
             y = np.array([float(p['state'] != 'open') for p in g])
-            q = np.array([recal(p['pi'], fc) for p in g])
+            q = np.array([recal_pred(p, fc) for p in g])
             return (round(float(np.mean((y - q) ** 2)), 4), len(g),
                     round(float(np.mean((y - y.mean()) ** 2)), 4))
         hl_search['coupled_fill_logloss']['heldout_brier'] = dict(
@@ -1410,6 +1592,14 @@ def main():
         print(f'  Platt slope with {fc_0["b"]:.3f}, without {fc_x["b"]:.3f}; held-out fill Brier on the '
               f'{n7} observed-label cells {b_with} with, {b_without} without; on the {n_proxy} '
               f'proxy-labelled cells {b_proxy} vs base rate {b_proxy_base}')
+        # ---- the pools and the last-state terms of the recalibration: scored
+        # with and without on every refit, on the calibration years
+        print('without the pools:')
+        preds_np, sigmas_np = walk_forward(rows, bridge, halflife, newest, couple=couple, single_w=single_w, pools=False)
+        hl_search['fill_model_experiment'] = fx = fill_model_experiment(
+            (preds_best, sigmas_best[min(EVAL_YEARS)]), (preds_np, sigmas_np[min(EVAL_YEARS)]))
+        for k, v in fx.items():
+            print(f'  {k}: {v}')
     else:
         halflife, couple, hl_search = 4.0, False, {}
         single_w, n_single = 1.0, sum(r['single'] for r in rows)
@@ -1503,7 +1693,7 @@ def main():
         # the scored fill probability is the deployed one: recalibrated, and 1
         # for a county whose source cannot say "ingen venteliste"
         for p in preds_best:
-            p['pi_raw'], p['pi'] = p['pi'], (1.0 if p['fylke'] in FILL_BLIND else recal(p['pi'], fc))
+            p['pi_raw'], p['pi'] = p['pi'], (1.0 if p['fylke'] in FILL_BLIND else recal_pred(p, fc))
     if preds_best:
         meta['backtest_calibration_years'] = summarise([p for p in preds_best if p['T'] in CALIB_YEARS], sig, zq)
         meta['backtest_eval_years'] = summarise([p for p in preds_best if p['T'] in EVAL_YEARS], sig, zq, boot=BOOT)
@@ -1561,7 +1751,7 @@ def main():
         sig_v1 = calibrate_sigma(preds_v1, sigmas_v1[min(EVAL_YEARS)])
         fc_v1 = calibrate_fill(preds_v1)
         for p in preds_v1:
-            p['pi_raw'], p['pi'] = p['pi'], (1.0 if p['fylke'] in FILL_BLIND else recal(p['pi'], fc_v1))
+            p['pi_raw'], p['pi'] = p['pi'], (1.0 if p['fylke'] in FILL_BLIND else recal_pred(p, fc_v1))
         zq_v1 = error_quantiles(preds_v1, sig_v1)
         pooled_v1 = [p for p in preds_best if p['lg'] == 'Vg1']
         def score(preds, sg, zq_, years):
@@ -1586,6 +1776,8 @@ def main():
             print(f'  {name}: pooled {vx[name]["pooled"]}\n  {"":{len(name)}}  vg1-only {vx[name]["vg1_only"]}; '
                   f'vg1-only minus pooled RMSE 95% CI {vx[name]["ci_vg1_only_minus_pooled_rmse"]}')
         print(f'  winner on the calibration years: {vx["winner"]}')
+        meta['ewma_check'] = ewma_check([p for p in preds_best if p['T'] in EVAL_YEARS], sig, zq)
+        print('against the series\' own smoothed history, held-out:', meta['ewma_check'])
         meta['halflife_search'] = hl_search
         # every walk-forward forecast, for anyone who wants to check the claims
         import csv
@@ -1615,8 +1807,9 @@ def main():
     cy = {c['fylke']: c for c in data['counties']}
     held_by_series = {r['series']: r for r in held_rows}
     # every series' published figures in year order, for its newest step
-    past = collections.defaultdict(list)
+    past, last_cell = collections.defaultdict(list), {}
     for r in sorted(rows + held_rows, key=lambda r: r['year']):
+        last_cell[r['series']] = (r['state'], r['v'])
         if r['state'] == 'num':
             past[r['series']].append((r['year'], r['v']))
     for s in data['schools']:
@@ -1661,7 +1854,7 @@ def main():
                 h = hist.get(series, 0)
                 # a county with no "ingen venteliste" state can only ever fill:
                 # its chance rests on the threshold alone
-                pi_out = 1.0 if s['fylke'] in FILL_BLIND else round(recal(pi, fc), 3)
+                pi_out = 1.0 if s['fylke'] in FILL_BLIND else round(recal(pi, fc, m, last_cell.get(series)), 3)
             # a satellite forecast carries the county's own measured error,
             # never narrower than the panel's spread for that history
             step = newest_step(past[series])

@@ -26,8 +26,8 @@ VAR = lambda s: "<var>%s</var>" % s
 
 DISPLAY = {
     '1': "<var>P</var>(place&#8201;|&#8201;<var>x</var>) = (1 &minus; <var>&pi;</var>) + <var>&pi;</var>&#8201;<var>&Phi;<sub>F</sub></var>&#8239;(" + frac("<var>x</var> &minus; <var>m</var>", "<var>s</var>") + ")",
-    '2': "<var>y<sub>it</sub></var>&#8201;|&#8201;<var>Q<sub>it</sub></var> = 1, <var>y<sub>it</sub></var> &gt; 0 &nbsp;&sim;&nbsp; \U0001d4a9(<var>&mu;</var> + <var>&alpha;<sub>sc[i]</sub></var> + <var>&beta;<sub>p[i]</sub></var> + <var>&gamma;<sub>a[i]</sub></var> + <var>u<sub>i</sub></var> + <var>w<sub>c[i],t</sub></var> + <var>&rho;<sub>r(i,t)</sub></var>,&nbsp;<var>&sigma;</var><sup>2</sup>)",
-    '3': "logit&#8201;<var>P</var>(<var>Q<sub>it</sub></var> = 1) = <var>&nu;</var> + <var>&alpha;&prime;<sub>sc[i]</sub></var> + <var>&beta;&prime;<sub>p[i]</sub></var> + <var>&gamma;&prime;<sub>a[i]</sub></var> + <var>u&prime;<sub>i</sub></var> + <var>w&prime;<sub>c[i],t</sub></var> + <var>&rho;&prime;<sub>r(i,t)</sub></var>",
+    '2': "<var>y<sub>it</sub></var>&#8201;|&#8201;<var>Q<sub>it</sub></var> = 1, <var>y<sub>it</sub></var> &gt; 0 &nbsp;&sim;&nbsp; \U0001d4a9(<var>&mu;</var> + <var>&alpha;<sub>sc[i]</sub></var> + <var>&beta;<sub>p[i]</sub></var> + <var>&gamma;<sub>a[i]</sub></var> + <var>u<sub>i</sub></var> + <var>w<sub>c[i],t</sub></var> + <var>&kappa;<sub>it</sub></var> + <var>&rho;<sub>r(i,t)</sub></var>,&nbsp;<var>&sigma;</var><sup>2</sup>)",
+    '3': "logit&#8201;<var>P</var>(<var>Q<sub>it</sub></var> = 1) = <var>&nu;</var> + <var>&alpha;&prime;<sub>sc[i]</sub></var> + <var>&beta;&prime;<sub>p[i]</sub></var> + <var>&gamma;&prime;<sub>a[i]</sub></var> + <var>u&prime;<sub>i</sub></var> + <var>w&prime;<sub>c[i],t</sub></var> + <var>&kappa;&prime;<sub>it</sub></var> + <var>&rho;&prime;<sub>r(i,t)</sub></var>",
     '4': "<var>w<sub>c,t</sub></var> = <var>w<sub>c,t&minus;1</sub></var> + <var>&eta;<sub>c,t</sub></var>, &nbsp;&nbsp; <var>&eta;<sub>c,t</sub></var> &sim; \U0001d4a9(0, <var>&tau;<sub>w</sub></var><sup>2</sup>)",
     # eq (5) quotes fitted constants, so it is typeset from the shipped model
     # rather than hand-maintained — a hardcoded copy drifted once already.
@@ -38,6 +38,11 @@ _FC = json.loads((ROOT / 'web/public/data/model.json').read_text())['meta']['fil
 _sgn = lambda v: ('&minus;' if v < 0 else '') + ('%.3f' % abs(v))
 DISPLAY['5'] = ("logit&#8201;<var>&pi;</var>&prime; = %s + %s&#8201;logit&#8201;<var>&pi;</var>"
                 % (_sgn(_FC['a']), _sgn(_FC['b'])))
+_LS = _FC['last']
+_term = lambda v: ('&minus; ' if v < 0 else '+ ') + ('%.3f' % abs(v))
+DISPLAY['5b'] = ("logit&#8201;<var>&pi;</var>&prime; = %s %s&#8201;logit&#8201;<var>&pi;</var> %s&#8201;(<var>m</var> &minus; 33)/8 "
+                 "%s&#8201;<var>o</var> %s&#8201;<var>&#8467;</var>"
+                 % (_sgn(_LS['a']), _term(_LS['b']), _term(_LS['m']), _term(_LS['open']), _term(_LS['points'])))
 
 DISPLAY.update({
     '6': "<var>P</var>(place by round 3) = (1 &minus; <var>&pi;</var>) + <var>&pi;</var>&#8201;(<var>v<sub>p</sub></var> + (1 &minus; <var>v<sub>p</sub></var>)&#8201;<var>&Phi;<sub>F</sub></var>&#8239;(" + frac("<var>x</var> &minus; <var>m</var> &minus; <var>&delta;<sub>p</sub></var>", "<var>s</var>") + "))",
@@ -52,6 +57,9 @@ INLINE = [
     (r'\alpha', '<var>&alpha;</var>'),
     (r'\beta', '<var>&beta;</var>'),
     (r'\gamma', '<var>&gamma;</var>'),
+    (r'\kappa', '<var>&kappa;</var>'),
+    (r'o = 1', '<var>o</var> = 1'),
+    (r'\ell = (y_{\text{last}} - 32)/8', '<var>&#8467;</var> = (<var>y</var><sub>last</sub> &minus; 32)/8'),
     (r'\rho', '<var>&rho;</var>'),
     (r"\pi'", '<var>&pi;</var>&prime;'),
     (r'\pi', '<var>&pi;</var>'),
@@ -144,7 +152,7 @@ while i < len(lines):
         while not block.rstrip().endswith('$$') or block.strip() == '$$' or len(block.strip()) <= 2:
             i += 1
             block += ' ' + lines[i]
-        tag = re.search(r'\\tag\{(\d+)\}', block).group(1)
+        tag = re.search(r'\\tag\{(\d+[a-z]?)\}', block).group(1)
         body.append("<div class='eq'><span class='eq-body'>%s</span><span class='eq-no'>(%s)</span></div>" % (DISPLAY[tag], tag))
     elif line.startswith('### '):
         close_list()

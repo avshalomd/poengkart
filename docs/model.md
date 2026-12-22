@@ -55,16 +55,20 @@ the other effects without setting the county's level. (Akershus 2012–2014 is
 Røyken alone, from Buskerud's table while the school was in Buskerud;
 `former_county` in `schools.json`.) *Series* is the school×programme
 interaction: a school can be strong in music and ordinary in electro.
+Three more interactions sit between these levels (`POOLS`, December 2026):
+programme×county, category×school, and category×county from year to year.
+Their spreads are fixed in the code rather than estimated, because the groups
+are thin.
 Variance components come from a few steps of the usual normal-normal EM
 approximation; observations are down-weighted with age (half-life chosen by the
-backtest — it barely mattered, 4 years won by 0.027 RMSE over no decay). A
+backtest — it barely mattered, 4 years won by 0.022 RMSE over no decay). A
 threshold that equals the admitted mean (Gjennomkar, which Møre og Romsdal
 publishes beside every figure) is one applicant's score; the backtest chose
 its level-fit weight among {1, ½, ¼, 0} and kept 1 — 65 cells cannot move
 it.
 
-Fitted variance components (points): school 3.0, programme 3.1, series 2.6,
-county×year innovations 0.9, residual 4.6. On the logit scale for fill: school
+Fitted variance components (points): school 2.9, programme 2.7, series 2.3,
+county×year innovations 0.9, residual 4.4. On the logit scale for fill: school
 1.0, programme 1.1, series 1.5
 
 **Coupling the two fits** — "in demand" as one trait read two ways, so that a
@@ -72,10 +76,10 @@ school whose thresholds are high is also one whose programmes fill — is a
 plug-in of the level model's school effect into the fill model, with the
 backtest as judge on every refit. Earlier builds rejected it (0.406 coupled
 against 0.403 independent); with the Innlandet 2020–2022 backfill the
-verdict flipped, and on the current panel it reads 0.450 coupled against
-0.451, so the shipped hurdle is coupled (`meta.coupled`). This is exactly the day the flag was kept for,
+verdict flipped, and on the current panel it reads 0.439 coupled against
+0.439, so the shipped hurdle is coupled (`meta.coupled`). This is exactly the day the flag was kept for,
 though the margin is inside its own noise: a cluster bootstrap over
-school×year puts the difference at [−0.003, +0.001], and on the held-out
+school×year puts the difference at [−0.002, +0.002], and on the held-out
 years the two variants score the same fill Brier.
 
 **What each cell means to the model.** A number of 10,0 or more is an
@@ -137,53 +141,53 @@ county has no fill state, so the chance rests on the threshold alone. The
 walk-forward never sees these cells, so the spread is measured on
 Telemark's own years instead (`satellite_backtest`): fit the panel on the
 other counties' years before T and the satellite on Telemark's, predict
-Telemark's year T. Over 110 cells in 2025–2026 that is an RMSE of 7.78
+Telemark's year T. Over 110 cells in 2025–2026 that is an RMSE of 7.84
 against 8.98 for persistence, and every Telemark forecast carries 7.8 as
-its spread — the model's own buckets, 5.0 to 6.8, covered 62% of those
+its spread — the model's own buckets, 5.0 to 6.7, covered 58% of those
 outcomes where they claimed 80%. The app quotes that measurement on every
 Telemark school. Vestfold gets a satellite fit of its own, measured the
-same way: over 498 cells in 2025–2026 an RMSE of 5.89 against 6.96 for
-persistence, and every Vestfold forecast carries 5.9 as its spread (the
-model's own buckets covered 78% there). Each county rejoins
+same way: over 498 cells in 2025–2026 an RMSE of 6.00 against 6.96 for
+persistence, and every Vestfold forecast carries 6.0 as its spread (the
+model's own buckets covered 76% there). Each county rejoins
 the model when it states, per programme and year, whether everyone was
 admitted.
 
 ## Spread, and why it is not the model's own
 
-A hierarchical fit is sure of itself. The residual sd is 4.6 points, but the
+A hierarchical fit is sure of itself. The residual sd is 4.4 points, but the
 forecast for next year also carries the uncertainty of every effect and of
 the market move, and for a series with one year of history the effects are
 mostly borrowed. So *s* is not taken from the fit at all: it is the RMSE of the
 walk-forward forecasts (below) in the calibration years, bucketed by how many
 years of history the series had when it was forecast — floored at the
-residual sd of the newest fit that saw no held-out year (4.5), so the
+residual sd of the newest fit that saw no held-out year (4.3), so the
 held-out years cannot narrow their own intervals:
 
 | history | s |
 |---|---|
-| 0 years | 6.8 |
-| 1 year | 6.0 |
+| 0 years | 6.7 |
+| 1 year | 5.9 |
 | 2–3 years | 5.6 |
 | 4+ years | 5.0 |
 
 That history component is then scaled by the band the forecast falls in — a
 queue cannot outgrow its applicants' scores, so high forecasts miss by less:
-×1.07 below 25 points, ×1.00 from 25 to 40, ×1.00 from 40 to 45, ×0.74 at 45 and above (fitted on
+×1.07 below 25 points, ×1.01 from 25 to 40, ×0.98 from 40 to 45, ×0.68 at 45 and above (fitted on
 the calibration years, constrained to fall with the level;
 `meta.sigma_level_multiplier`). On the held-out years it moved the top
-band's 80% coverage from 95.6% to 80.9% and the bottom band's from 61.9% to
-69.0%, and nothing else.
+band's 80% coverage from 91.0% to 78.2% and the bottom band's from 71.2% to
+74.6%, and nothing else.
 
 Last, a factor per level group, fitted so each group's 80% band covers 80%
-of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.892
-for Vg1 and ×1.001 for Vg2 and up. Without it the pooled spread covered
-83.4% of held-out Vg1 outcomes and 77.1% of the rest.
+of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.893
+for Vg1 and ×0.998 for Vg2 and up. Without it the pooled spread covered
+83.2% of held-out Vg1 outcomes and 77.0% of the rest.
 
 And a factor for a series whose two newest figures are more than 8 points
 apart (`meta.jump_points`), fitted the same way on the cells after such a
-step and on the rest (`meta.sigma_jump_multiplier`): ×1.225 after a jump
-and ×0.979 otherwise. Without it the spread covered 72.2% of held-out
-outcomes after a jump and 80.9% of the rest; with it, 80.3% and 80.2%. The
+step and on the rest (`meta.sigma_jump_multiplier`): ×1.213 after a jump
+and ×0.975 otherwise. Without it the spread covered 73.3% of held-out
+outcomes after a jump and 80.9% of the rest; with it, 81.4% and 79.8%. The
 app flags such a step as «Uvanlig endring» (the forecast's `j`, the step
 in points).
 
@@ -196,9 +200,9 @@ intake just held (none since 28 October 2026, `meta.forecast_ahead`: Buskerud un
 then forecast two years past its newest figure, from the same random walk,
 so the level is unchanged and only the spread grows: a walk-forward with the
 year before each test year withheld measures the factor the same way
-(`meta.sigma_ahead_multiplier`), ×1.033. Two years ahead the held-out
-RMSE is 5.92 against 5.47 a year ahead, and the band covers
-80.0% of those outcomes with the factor and 77.8% without.
+(`meta.sigma_ahead_multiplier`), ×1.040. Two years ahead the held-out
+RMSE is 5.84 against 5.43 a year ahead, and the band covers
+79.5% of those outcomes with the factor and 78.1% without.
 
 F, the error distribution, is likewise the empirical distribution of those
 standardised errors (41 quantiles in `meta.error_quantiles`) rather than a
@@ -218,9 +222,9 @@ flatter nothing and mislead the calibration.
 
 | history | n | model RMSE | "last year's figure" RMSE | programme-county mean RMSE | within ±3 |
 |---|---|---|---|---|---|
-| 0 years | 146 | 7.1 | — | 8.0 | 33% |
-| 1 year | 292 | 5.9 | 7.1 | 6.8 | 49% |
-| 2–3 years | 509 | 5.8 | 6.8 | 6.5 | 43% |
+| 0 years | 146 | 7.0 | — | 8.0 | 32% |
+| 1 year | 292 | 5.9 | 7.1 | 6.8 | 44% |
+| 2–3 years | 509 | 5.8 | 6.8 | 6.5 | 44% |
 | 4+ years | 1783 | 5.1 | 6.2 | 6.0 | 49% |
 
 Exponential smoothing of the series' own figures (α = 0.4; Muth, 1960) is a
@@ -231,27 +235,34 @@ pooling.
 
 **Steadily rising series.** Where a Vg1 series never fell over its
 newest three or four figures and the forecast sits 4 or more points below
-the last one, the backtest has been there 81 times: the published figure
-came in below the last one 82.7% of the time, the model's RMSE was
-5.88 against 7.57 for persistence and 5.66 for the EWMA, and it
-under-forecast by 1.23 points on average (95% CI [-0.04, 2.52]). So the
+the last one, the backtest has been there 72 times: the published figure
+came in below the last one 83.3% of the time, the model's RMSE was
+6.08 against 7.88 for persistence and 5.90 for the EWMA, and it
+under-forecast by 0.97 points on average (95% CI [-0.44, 2.32]). So the
 drop mostly comes, a little smaller than forecast. A trend term (the
 error regressed on the forecast's gap below the last figure, slope
-0.123 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.883 to
-4.819: not enough to add one (`meta.halflife_search.rising_series_check`).
+0.086 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.842 to
+4.805: not enough to add one (`meta.halflife_search.rising_series_check`).
 
 The 80% interval (m ± 1.2816 s) contained the published figure 80% of the time.
 
 **Fill.** The hurdle's series effects make it sure of itself: programmes it
-gave 0.96 filled 0.88 of the time in the held-out years. So π is passed
-through a two-parameter recalibration learned on the calibration years
-(logit π′ = 0.195 + 0.659 logit π). Scored on all eight counties, Møre og
-Romsdal's proxy labels included: held-out Brier 0.157 against 0.208 for the
+gave 0.97 filled 0.87 of the time in the held-out years. So π is passed
+through a recalibration learned on the calibration years: logit π′ = 0.188 +
+0.645 logit π for a series with no earlier cell. A series that has one gets
+three more terms, for the forecast level and for how the queue ended last time
+(`last_state_terms`, `meta.fill_calibration.last`): a programme that ended just
+above 25 points is nearer to having no queue than one that ended at 45, and
+the hurdle only sees that both filled. The interactions and these terms
+together took the chance's Brier score from 0.0931 to 0.0919 on the
+calibration years and from 0.0920 to 0.0900 on the held-out years
+(`meta.halflife_search.fill_model_experiment`). Scored on all eight counties, Møre og
+Romsdal's proxy labels included: held-out Brier 0.154 against 0.208 for the
 base rate. Held out of the fill fit instead, with its fill probability
 fixed at 1 as it was until 5 September 2026, the other seven counties'
-held-out Brier goes from 0.1580 to 0.1575 and the Platt slope from 0.659 to
-0.586; on the county's own 732 held-out cells the proxy-labelled hurdle
-scores 0.151 against 0.181 for its base rate
+held-out Brier goes from 0.1554 to 0.1556 and the Platt slope from 0.645 to
+0.578; on the county's own 732 held-out cells the proxy-labelled hurdle
+scores 0.148 against 0.181 for its base rate
 (`meta.halflife_search.proxy_label_experiment`).
 
 **Chance, held-out 2025–26**, for every cell and every score in
@@ -259,28 +270,31 @@ scores 0.151 against 0.181 for its base rate
 
 | predicted | observed | n |
 |---|---|---|
-| 0–10% | 6.1% | 2098 |
-| 10–20% | 16.9% | 2 455 |
-| 20–30% | 27% | 1 924 |
-| 30–40% | 38% | 1 564 |
-| 40–50% | 48% | 1 484 |
-| 50–60% | 59% | 1 471 |
-| 60–70% | 73% | 1 643 |
-| 70–80% | 82% | 1 826 |
-| 80–90% | 90% | 2 249 |
-| 90–100% | 99.0% | 14 830 |
+| 0–10% | 5.3% | 2608 |
+| 10–20% | 19.1% | 2 215 |
+| 20–30% | 28% | 1 677 |
+| 30–40% | 38% | 1 470 |
+| 40–50% | 47% | 1 351 |
+| 50–60% | 59% | 1 510 |
+| 60–70% | 72% | 1 617 |
+| 70–80% | 81% | 1 890 |
+| 80–90% | 90% | 2 214 |
+| 90–100% | 98.9% | 14 992 |
 
-Brier 0.091, against 0.156 for the rule "the last published figure is the
+Brier 0.089, against 0.156 for the rule "the last published figure is the
 cutoff", on the pairs where that rule is defined (over all pairs the model's
-Brier is 0.092). The fairer comparison centres the same spread, error
+Brier is 0.090). The fairer comparison centres the same spread, error
 distribution and fill probability on the last published figure instead of
 on the forecast: that scores 0.096, so most of the gain over the bare rule
 is the uncertainty treatment, and the model's own point forecast is worth
-the last 0.006 of it.
-Below 60% the forecast is within 3.8 points of the outcome in every bin,
-with predicted minus observed at most -0.3 points in the three lowest — a 15% chance was
-really 17% — which the app's bands absorb (both are "unlikely"); from 60%
-up it is cautious — a stated 65% came true 73% of the time, the largest gap
+the last 0.007 of it. Centred on the exponentially weighted mean
+of the series' own figures the same construction scores 0.0902 against the
+model's 0.0891 (`meta.ewma_check`): the hierarchy earns its keep on series with
+little history.
+Below 60% the forecast is within 4.4 points of the outcome in every bin; in the
+three lowest, predicted minus observed runs from -4.4 to +0.2 points — a 15% chance was
+really 19% — which the app's bands absorb (both are "unlikely"); from 60%
+up it is cautious — a stated 65% came true 72% of the time, the largest gap
 in any bin. The walk-forward forecasts themselves are in `data/model-backtest.csv`.
 
 ## The round bridge
@@ -307,11 +321,11 @@ measurement.
 The school effect α from the level fit is the school's thresholds relative to
 the same programmes elsewhere in its county, with its programme mix taken out.
 Decomposing the raw mean that the map colours by, over the 194 schools whose
-α rests on five or more fitted cells: the school's own effect explains 44%
-of the variance between schools, the programme mix 25%, the county's level
+α rests on five or more fitted cells: the school's own effect explains 41%
+of the variance between schools, the programme mix 29%, the county's level
 that year (which inntak it publishes, and its market) 12%, and the series
 interactions 10%. Ranked within their own county by α instead of by raw
-mean, schools move 3.2 places on average and at most 26 — a good part of a
+mean, schools move 3.5 places on average and at most 26 — a good part of a
 raw mean is what the school teaches and when its county publishes, not how
 hard it is to get into. The panel prints α with an approximate standard
 error; it is a measure of demand, not of quality, and the app says so.
@@ -321,7 +335,7 @@ the county level is the largest single term after the school's own.
 ## The model as a detector
 
 The 25 cells the fitted model finds least plausible are listed in
-`meta.outliers` (|z| ≥ 3: 106 of 13 049 cells, 38 of them in Vestland, the
+`meta.outliers` (|z| ≥ 3: 115 of 13 049 cells, 45 of them in Vestland, the
 county with the most cells). Five of the top twenty-five are Vestland 2022 — clustering of that kind has meant a parser
 problem before, so
 three of them, the largest included, were checked against the county's own PDF
@@ -385,17 +399,17 @@ of the choices is likely the list says so.
   truth is lower, and the backtest measures by how much
   (`meta.halflife_search.wish_list_check`: lists drawn from the walk-forward's
   Vg1 forecasts, one county and intake, the same points for every wish). In
-  the calibration years three wishes in one county were stated at 80.6% and
-  came true 77.6% of the time, five wishes at 85.8% against 82.1%, and three
-  wishes at one school at 77.0% against 71.4%. Lists stated under 50% came
-  true far less often: 33.1% against 20.3%, 35.3% against 13.2% and 33.5%
-  against 19.2%. A copula correction closed the gap in those years and scored
+  the calibration years three wishes in one county were stated at 80.5% and
+  came true 78.3% of the time, five wishes at 85.1% against 82.1%, and three
+  wishes at one school at 76.6% against 72.0%. Lists stated under 50% came
+  true far less often: 34.1% against 23.1%, 34.0% against 14.4% and 33.8%
+  against 23.9%. A copula correction closed the gap in those years and scored
   worse on the held-out ones, so the figure is left as it is and printed as
   an upper bound.
 - Published chances could move where people apply, which moves the cutoffs.
   Small at this scale, real in principle.
-- The raw percentage is within two points of the outcome below 30% and up
-  to five points cautious in the 70–80% bin; the bands absorb both.
+- The percentage is up to four points cautious below 30% and up to seven points
+  cautious in the 60–70% bin; the bands absorb most of it.
 
 ## Files
 
