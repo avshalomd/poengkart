@@ -46,8 +46,10 @@ jobs:
       - run: npx playwright install --with-deps webkit
       - run: npm run e2e:webkit -- --shard=${{ matrix.shard }}/3
         env: { CI: 1 }
+      # a green run too: a test that needed its second try has the trace of its
+      # first one in here, and WebKit's rare ones do not come back when asked
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: ${{ !cancelled() }}
         with: { name: "playwright-report-webkit-${{ matrix.shard }}", path: playwright-report, retention-days: 7 }
   pipeline:
     runs-on: ubuntu-latest
