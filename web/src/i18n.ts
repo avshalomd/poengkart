@@ -100,6 +100,7 @@ export const T = {
       ['Programområde', 'Det du søker på innenfor et utdanningsprogram, for eksempel Musikk eller Dans. Hvert programområde har sin egen poenggrense.'],
       ['SK 3 år', 'Et yrkesfaglig løp som gir studiekompetanse etter tre år. Det har sin egen poenggrense.'],
       ['Ingen venteliste og Fullt', 'Ingen venteliste: alle kvalifiserte søkere fikk plass. Fullt, siste inntatte uten poeng: plassene ble fylt, men den siste som fikk plass, hadde ingen registrerte poeng.'],
+      ['Dokumentasjon', 'Inntaket bygger på dokumentasjon, for eksempel ved IB og toppidrett, og ikke på karakterer alene. Da finnes det ingen poenggrense og ingen sjanse. Skolen eller fylket sier hva du må sende inn.'],
       ['Inntaksområde', 'Noen fylker deler inn i inntaksområder, og søkere som bor i skolens område, går foran. Fylkets inntaksregler sier hvilket område du hører til.'],
     ],
     en: [
@@ -108,13 +109,14 @@ export const T = {
       ['Programme area', 'What you apply for within an education programme, such as Music or Dance. Each programme area has its own threshold.'],
       ['SK 3 år', 'A vocational track that leads to general university admission in three years. It has its own threshold.'],
       ['No waiting list and Filled', 'No waiting list: every qualified applicant got a place. Filled, last admitted without points: the places filled, but the last applicant admitted had no registered points.'],
+      ['Documentation', 'Admission rests on documents, for example for IB and elite sport, and not on grades alone. So there is no threshold and no chance. The school or the county says what you must send in.'],
       ['Inntaksområde (catchment)', 'Some counties divide into catchment areas, and applicants living in the school’s area go first. The county’s admission rules say which area you belong to.'],
     ],
   },
   introApplyH: { no: 'Slik søker du', en: 'How to apply' },
   introApply: {
     no: 'Du søker på vigo.no innen 1. mars det året du går på 10. trinn, med ønskene i den rekkefølgen du helst vil ha dem. Rådgiveren på skolen din hjelper deg. Vilbli.no har reglene for fylket ditt.',
-    en: 'You apply at vigo.no by 1 March of the year you are in 10. trinn, with your wishes in the order you prefer them. The rådgiver (counsellor) at your school will help. Vilbli.no has the rules for your county.',
+    en: 'You apply at vigo.no by 1 March of the year you are in 10. trinn (the last year of lower secondary school), with your wishes in the order you prefer them. The rådgiver (counsellor) at your school will help. Vilbli.no has the rules for your county.',
   },
   introCta: { no: 'Vis kartet', en: 'Show the map' },
   helpLabel: { no: 'Slik leser du kartet', en: 'How to read this map' },
@@ -195,7 +197,7 @@ export const T = {
   calcOpen:  { no: 'Regn ut snittet fra karakterene dine', en: 'Work out the average from your grades' },
   calcTitle: { no: 'Fra karakterer til snitt', en: 'From grades to an average' },
   calcLede:  { no: 'Karakterpoengene er gjennomsnittet av alle tallkarakterene på vitnemålet ganget med 10. Standpunkt og eksamen teller likt; fag uten karakter regnes ikke med. Går du på 10. trinn og har ikke standpunkt ennå, bruk karakterene fra siste halvår. Trykk på karakterene dine:',
-               en: 'Your grade points (karakterpoeng) are the average of every numeric grade on your vitnemål (leaving certificate), times ten. The subjects below are named as they are printed on it. Standpunkt (teacher-assessed) and eksamen (exam) grades count equally; subjects without a grade are left out. In 10. trinn without final grades yet, use your latest term grades. Tap your grades:' },
+               en: 'Your grade points (karakterpoeng) are the average of every numeric grade on your vitnemål (leaving certificate), times ten. The subjects below are named as they are printed on it. Standpunkt (teacher-assessed) and eksamen (exam) grades count equally; subjects without a grade are left out. In 10. trinn (the last year of lower secondary school) without final grades yet, use your latest term grades. Tap your grades:' },
   calcExamHead: { no: 'Eksamen – hopp over hvis du ikke har hatt den ennå', en: 'Exams – skip these if you have not had them yet' },
   calcSnitt: { no: 'snitt', en: 'average' },
   calcPoeng: { no: 'karakterpoeng', en: 'grade points' },
@@ -228,6 +230,7 @@ export const T = {
     })[k] || "Allow location for this website in your browser's settings, then reload this page.",
   },
   locFail:   { no: 'Fant ikke posisjonen din.', en: 'Could not find your location.' },
+  locFar:    { no: 'Ingen av skolene på kartet ligger i nærheten av deg.', en: 'None of the schools on the map are near you.' },
   close:     { no: 'Lukk', en: 'Close' },
   levels: {
     no: {
@@ -332,6 +335,8 @@ export const T = {
   heroTypical:{ no: 'Poenggrense', en: 'Threshold' },
   heroMeanOf: { no: (lo, hi) => `Snitt av grensene ${lo}–${hi}`, en: (lo, hi) => `Average of thresholds ${lo}–${hi}` },
   heroTypicalAll: { no: 'alle programområder', en: 'all programme areas' },
+  // the figure covers some of the areas only: the others had no poenggrense
+  heroTypicalSome: { no: (k, n) => `${k} av ${n} programområder`, en: (k, n) => `${k} of ${n} programme areas` },
   legendCat:  { no: c => `${CATS[c].no} · siste år`, en: c => `${CATS[c].en} · latest year` },
   // a held-out county publishes no fill state, so its dots cannot carry the
   // share the size legend describes: they take a dashed ring and this line
@@ -699,10 +704,12 @@ export const T = {
                  en: (x, L, n, m, tot) => `Estimated chance with an average of ${x}: a place is likely at ${L} of ${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
   chanceHeadR: { no: (x, R, n, m, tot) => `Estimert sjanse med ${x} i snitt: mulig plass på ${R} av ${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
                  en: (x, R, n, m, tot) => `Estimated chance with an average of ${x}: a place is possible at ${R} of ${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
-  // "alle 1 programområdene" keeps its digit on purpose: figure-invariants I10
-  // reads ch.n out of this string, and "det ene programområdet" would leave the
-  // count nowhere in the head for it (and for a reader) to check.
-  chanceHeadU: { no: (x, n, m, tot) => `Estimert sjanse med ${x} i snitt: lite sannsynlig plass på alle ${n} programområdene${T.chanceScope.no(m, tot)}`,
+  // One area keeps its digit on purpose: figure-invariants I10 reads ch.n out of
+  // this string, and "det ene programområdet" would leave the count nowhere in
+  // the head for it (and for a reader) to check. «alle 1 programområdene» was
+  // read as a fault by three of eight testers (22 Dec 2026); «1 av 1» is the
+  // form the two heads above use.
+  chanceHeadU: { no: (x, n, m, tot) => `Estimert sjanse med ${x} i snitt: lite sannsynlig plass på ${n === 1 ? '1 av 1 programområde' : `alle ${n} programområdene`}${T.chanceScope.no(m, tot)}`,
                  en: (x, n, m, tot) => `Estimated chance with an average of ${x}: a place is unlikely at ${n === 1 ? 'the 1 programme area' : `all ${n} programme areas`}${T.chanceScope.en(m, tot)}` },
   chanceCounts: { no: (L, R, U) => `${L} sannsynlig (≥ 70 %) · ${R} mulig (35–70 %) · ${U} lite sannsynlig (< 35 %)`,
                   en: (L, R, U) => `${L} likely (≥ 70%) · ${R} possible (35–70%) · ${U} unlikely (< 35%)` },
@@ -745,6 +752,9 @@ export const T = {
   choicesFoldLabel: { no: open => open ? 'Skjul ønskene' : 'Vis ønskene', en: open => open ? 'Hide the wishes' : 'Show the wishes' },
   choicesClear: { no: 'Tøm', en: 'Clear' },
   choicesClearSure: { no: 'Sikker?', en: 'Sure?' },
+  // said to a screen reader when a wish is added or taken out (tips.ts say)
+  choicesAdded: { no: (what, n) => `Lagt til: ${what}. Du har ${n} ${n === 1 ? 'ønske' : 'ønsker'}.`, en: (what, n) => `Added: ${what}. You have ${n} ${n === 1 ? 'wish' : 'wishes'}.` },
+  choicesTaken: { no: (what, n) => `Fjernet: ${what}. Du har ${n} ${n === 1 ? 'ønske' : 'ønsker'}.`, en: (what, n) => `Removed: ${what}. You have ${n} ${n === 1 ? 'wish' : 'wishes'}.` },
   choicesCleared: { no: 'Ønskene er tømt', en: 'Your wishes are cleared' },
   choicesOpen: { no: 'Åpne skolen', en: 'Open the school' },
   choicesOpenOne: { no: (sch, what) => `Åpne ${sch} – ${what}`, en: (sch, what) => `Open ${sch} – ${what}` },
@@ -850,7 +860,13 @@ export const T = {
   listCutInline: { no: (v, y) => `grense ${v} i ${y}`, en: (v, y) => `threshold ${v} in ${y}` },
   listColCutTip: { no: 'Poenggrensen siste publiserte år', en: 'The threshold in the latest published year' },
   listColFc:    { no: 'Forventet', en: 'Expected' },
-  listColFcTip: { no: ys => `Forventet poenggrense i skoleåret ${ys}`, en: ys => `Expected threshold in the ${ys} school year` },
+  listColFcTip: { no: ys => `Forventet poenggrense i skoleåret ${ys}, hvis det blir venteliste. Sjansen tar også med muligheten for at det ikke blir venteliste.`,
+                  en: ys => `Expected threshold in the ${ys} school year, if there is a waiting list. The chance also allows for there being none.` },
+  // Buskerud's guide rows carry an asterisk in the list, as in the county's table
+  listGuide:    { no: '* Poenggrensen er kun veiledende: Elevene tas inn på intervju eller ferdighet i tillegg til karakterer. Derfor vises ingen sjanse.',
+                  en: '* The threshold is only a guide: pupils are admitted on interview or skill as well as grades. So no chance is shown.' },
+  listVg1Only:  { no: fs => `Bare Vg1 er publisert i ${fs}. Skolene der kan ha Vg2 og Vg3 som ikke vises her.`,
+                  en: fs => `Only Vg1 is published in ${fs}. Schools there may offer Vg2 and Vg3 that are not shown here.` },
   listColPick:  { no: 'Ønske', en: 'Wish' },
   openNearTitle: { no: 'Programområdet har aldri hatt venteliste: alle som søkte, har fått plass. Regnet som nesten sikkert.',
                    en: 'This programme area has never had a waiting list: everyone who applied got a place. Counted as near-certain.' },

@@ -231,7 +231,7 @@ export function countyView(c: County, data: Dataset): CountyView {
 
 export function countyHead(v: CountyView): HeadProps {
   const { county: c, year, first } = v;
-  const n = v.schools.length;
+  const n = v.schools.filter(s => s.rows.length).length;   // the ones the page has figures for
   const title = `Poenggrenser ${c.fylke} ${year} – videregående skoler | Poengkart`;
   const description = `Poenggrensene for ${n} videregående skoler i ${c.fylke}: hva som krevdes for å komme inn på hvert programområde i ${year} og ${v.prev}, med tall tilbake til ${first}.`;
   return {

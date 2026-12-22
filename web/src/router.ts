@@ -120,5 +120,16 @@ export function adoptLegacyUrl(): string {
 // The 404 page keeps the address it was asked for; the toast names it in words.
 export function unresolvedFromPath(): string {
   const seg = pathSegments();
-  return seg ? seg[1].replace(/-+/g, ' ') : location.pathname;
+  return seg ? safe(seg[1]).replace(/-+/g, ' ') : safe(location.pathname).replace(/^\/|\/$/g, '');
+}
+// An address that differs from a real page only in its spelling: /Akershus/Asker,
+// /trøndelag, a capital from a phone's keyboard. Returns that page, or ''.
+export function respelledPath(): string {
+  const seg = pathSegments();
+  if (seg) {
+    const s = schoolBySlug(slug(safe(seg[0])), slug(safe(seg[1])));
+    return s ? schoolPath(s) : '';
+  }
+  const f = slug(safe(location.pathname));
+  return (S.DATA?.counties || []).some(c => slug(c.fylke) === f) ? '/' + f : '';
 }

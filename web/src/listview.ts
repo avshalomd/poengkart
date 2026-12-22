@@ -1,7 +1,7 @@
 import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, OPEN_CHANCE, openOnly, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
 import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
-import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, HELD_OUT, meanStep, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
+import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
 import { drawMarkers, fitVisible, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
@@ -90,7 +90,11 @@ export function sortList(key) {
    the reader's own position. The list gains a distance column and sorts by it;
    the map flies there. Kept in this browser (places.ts saveNear), never sent. */
 export function setNear(p: Place | null) {
-  if (p && p.kind === 'me') {
+  // «Der jeg er nå» arrives with no name and no position, and asks for one. The answer
+  // is of the same kind, so it must not be asked again: that never set the
+  // place, and put a new location request in the queue for as long as the page
+  // was open.
+  if (p && p.kind === 'me' && !p.name) {
     if (!('geolocation' in navigator)) return;
     navigator.geolocation.getCurrentPosition(pos => {
       setNear({ name: t('nearMeName'), kind: 'me', lat: pos.coords.latitude, lon: pos.coords.longitude });
@@ -125,6 +129,11 @@ export function setListMode(m) {
 // open to 33 points near Voss, on one screen. The areas are the ones the
 // school's own sheet lists under the lens, less fortrinnsrett-only rows and
 // discontinued ones, which no application can name.
+const docOnly = (s: School): boolean => {
+  const scope = levelScope(s.programs).filter(p => S.mapCat === 'all' || p.category === S.mapCat);
+  const y = newestYear(scope), cells = scope.map(p => p.values[y as string]).filter(v => v !== undefined);
+  return cells.includes('D') && cells.every(v => v === 'D' || v === 'F' || v === 'U');
+};
 type AreaRow = { s: School; p: Program; si: number; lv: CellValue | null; yr: string | null;
                  m: number | null; c: number | null; open: boolean; dist: number | null };
 export function areaRows(): AreaRow[] {
@@ -233,13 +242,16 @@ export function renderListView() {
     `${tip ? `<span id="thd-${k}" hidden>${esc(tip)}</span>` : ''}</th>`;
   const catLabel = S.mapCat === 'all' ? t('allCats') : (CATS[S.mapCat] || {})[S.lang] || S.mapCat;
   const fyLabel = allF ? t('allFylker') : S.mapFylke;
+  // admission by documentation is a published fact, not a hole in the data
+  const docCell = `<span class="none-v" title="${esc(t('docAdm'))} – ${esc(t('docTitle'))}">${esc(t('docAdmShort'))}</span>`;
   const chip = r => {
     if (r.pr.kind === 'open') return `<span class="chip open" title="${esc(t('listOpenTitle'))}">${esc(t('listOpen'))}</span>`;
     if (r.pr.kind === 'zero') return `<span class="chip zero" title="${esc(r.pr.openN ? zeroLabel(r.pr.zeroN, r.pr.openN) : `${t('noPoints')} – ${t('noPointsTitle')}`)}">${esc(t('noPointsShort'))}</span>`;
     // a school whose figures stop years back says when, in the cell: a bare
     // «Ingen data» beside a sheet full of 2013–2021 figures reads as wrong,
     // and a phone never shows a title
-    if (r.v === null) return `<span class="none-v">${esc(r.pr.kind === 'stale' ? t('tipStale', r.pr.year) : t('listNoData'))}</span>`;
+    if (r.v === null) return r.pr.kind !== 'stale' && docOnly(r.s) ? docCell
+      : `<span class="none-v">${esc(r.pr.kind === 'stale' ? t('tipStale', r.pr.year) : t('listNoData'))}</span>`;
     const band = BINS.findIndex(b => r.v < b.max);
     return `<span class="chip b${band}" style="background:${colorFor(r.v)}"` +
       ` title="${esc(r.pr.year)}">${esc(fmt(r.v))}</span>`;
@@ -248,14 +260,15 @@ export function renderListView() {
   const areaChip = r => {
     if (r.lv === 'open') return `<span class="chip open">${esc(t('listOpen'))}</span>`;
     if (r.lv === 0 && zeroIsFill(r.s.fylke, r.yr)) return `<span class="chip zero" title="${esc(t('noPoints'))} – ${esc(t('noPointsTitle'))}">${esc(t('noPointsShort'))}</span>`;
-    if (typeof r.lv !== 'number') return `<span class="none-v">${esc(r.lv === 'D' ? t('docAdmShort') : t('listNoData'))}</span>`;
+    if (r.lv === 'D') return docCell;
+    if (typeof r.lv !== 'number') return `<span class="none-v">${esc(t('listNoData'))}</span>`;
     const band = BINS.findIndex(b => r.lv < b.max);
-    return `<span class="chip b${band}" style="background:${colorFor(r.lv)}" title="${esc(r.yr)}">${esc(fmt(r.lv))}</span>`;
+    return `<span class="chip b${band}" style="background:${colorFor(r.lv)}" title="${esc(r.yr)}">${esc(fmt(r.lv))}${guideMark(r.p) ? '*' : ''}</span>`;
   };
   // the same figure in words, under the name where a phone has no room for its column
   const cutInline = r => r.lv === 'open' ? t('listOpen').toLowerCase()
     : r.lv === 0 && zeroIsFill(r.s.fylke, r.yr) ? t('noPointsShort')
-    : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv), r.yr) : t('listNoData').toLowerCase();
+    : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv) + (guideMark(r.p) ? '*' : ''), r.yr) : t(r.lv === 'D' ? 'docAdmShort' : 'listNoData').toLowerCase();
   const deltaCell = r => {
     if (r.delta === null) return `<span class="none-v"${r.mixed ? ` title="${esc(t('deltaMixedTip', ...r.mixed))}"` : ''}>—</span>`;
     const d = round1(r.delta);           // sign, colour and text agree
@@ -338,6 +351,12 @@ export function renderListView() {
     `<table aria-labelledby="list-title" aria-rowcount="${rows.length + 1}" class="${chance ? 'has-chance' : ''}${S.listSort.key === 'delta' ? ' by-delta' : ''}${areas ? ' areas' : ''}${S.near ? ' has-near' : ''}"><thead>` +
     head + `</thead><tbody>${rows.slice(0, FIRST_ROWS).map(rowHtml).join('')}</tbody>${sizers && `<tfoot aria-hidden="true">${sizers}</tfoot>`}</table></div><div class="rows-rest"></div>` +
     (allF && rows.length ? `<div class="foot">${esc(t('listRounds'))}</div>` : '') +
+    (areas && rows.some(r => guideMark(r.p) && typeof r.lv === 'number') ? `<div class="foot">${esc(t('listGuide'))}</div>` : '') +
+    // Vg2 and Vg3 are asked for, and a county that publishes neither would read
+    // as one whose schools do not offer them
+    (S.allLevels && rows.length ? (fs => fs.length ? `<div class="foot">${esc(t('listVg1Only', fs.join(', ')))}</div>` : '')(
+      [...new Set<string>(rows.map(r => r.s.fylke))].filter(f => !S.DATA!.schools.some(s => s.fylke === f && s.programs.some(p => !isVg1(p))))
+        .sort(byNorwegian)) : '') +
     (S.near && rows.length ? `<div class="foot">${esc(t('nearFoot'))}</div>` : '') +
     // the rows of a held-out county sort against the rest here, and its note
     // lives on the school sheet: say it where the comparison happens

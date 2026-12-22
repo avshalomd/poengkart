@@ -43,7 +43,12 @@ export function layControls() {
   // bottom margin never counted the legend's own bottom offset, so the credit
   // links ended 4–9px under the legend on a phone.
   const lr = document.getElementById('legend')?.getBoundingClientRect();
-  const lift = innerWidth <= 560 && h ? innerHeight - lr!.top + 8 : 0;
+  const ctrls = document.querySelector('.maplibregl-ctrl-bottom-right');
+  // A phone, or a map as narrow as one: an iPad held upright with a school open
+  // leaves the map 350px, and the locate and zoom buttons stood under the legend
+  const mapRight = document.getElementById('map')?.getBoundingClientRect().right || innerWidth;
+  const tight = innerWidth <= 560 || (h > 0 && mapRight > lr!.left && mapRight - lr!.right < 64);
+  const lift = tight && h ? innerHeight - lr!.top + 8 : 0;
   document.documentElement.style.setProperty('--ctrl-lift', lift + 'px');
   // The panel's height cap used to reserve a flat 150px for the legend, but the
   // legend is 200px tall in the default national view — it carries the
@@ -63,8 +68,7 @@ export function layControls() {
   // Reserve that strip as well: with the ten wishes vigo allows, the choices
   // list grew the panel down over the locate and zoom buttons and they stopped
   // taking taps. The panel scrolls inside itself, so nothing is lost by it.
-  const ctrls = document.querySelector('.maplibregl-ctrl-bottom-right');
-  if (innerWidth <= 560 && ctrls) {
+  if (tight && ctrls) {
     const cr = ctrls.getBoundingClientRect();
     // From the lift set above, not from the column's top: the margin that lifts
     // it is transitioned, so its rect still stood at the foot of the screen when

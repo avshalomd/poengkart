@@ -14,7 +14,7 @@ import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
 import { closeSearchOv, openSearchOv, pickOv, renderOvList, searchMode } from "./searchov";
-import { adoptLegacyUrl, pathSegments, schoolFromUrl, syncUrl, unresolvedFromPath } from "./router";
+import { adoptLegacyUrl, pathSegments, schoolFromUrl, syncUrl, respelledPath, unresolvedFromPath } from "./router";
 import { applyUrlFilters, closeSide, completeSide, openSide, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
 import { hideTip } from "./tips";
@@ -33,16 +33,26 @@ export function updateMapLabels() {
 // no coordinates did exactly that, in silence.
 export function bootFailed(subKey) {
   try { window.va && window.va('event', { name: 'boot-failed', data: { msg: String(subKey).slice(0, 120) } }); } catch (_) {}
-  // #panel lives inside #app now — the innerHTML below removes it, so nothing
-  // here may assume it exists afterwards
-  // #side is inside #app too: a school page that fails to boot loses the sheet
-  // it was prerendered with, so the tab may not keep claiming that school
-  document.title = t('pageTitle');
+  // first.ts holds every press for an app that is not coming now: «Prøv igjen»
+  // was held with the rest, and did nothing
+  window.pkEarly?.off();
+  // #panel is inside #app and goes with it: nothing here may assume it exists
+  // afterwards
   document.getElementById('legend')?.setAttribute('hidden', '');
-  document.getElementById('app')!.innerHTML =
-    `<div class="boot-fail"><p class="big">${esc(t('bootFail'))}</p>
+  // A school's page came with its figures in it, and they are as true without
+  // the map: keep the sheet, as a page with no script shows it.
+  const own = document.getElementById('own-school') && document.querySelector('#side.open');
+  if (own) {
+    document.documentElement.removeAttribute('data-js');
+    for (const id of ['panel', 'map', 'listview']) document.getElementById(id)?.remove();
+  } else {
+    document.title = t('pageTitle');
+    document.getElementById('app')!.innerHTML = '';
+  }
+  document.getElementById('app')!.insertAdjacentHTML('afterbegin',
+    `<div class="boot-fail${own ? ' beside' : ''}"><p class="big">${esc(t('bootFail'))}</p>
      <p>${esc(t(subKey))}</p>
-     <button class="cta" onclick="location.reload()">${esc(t('bootRetry'))}</button></div>`;
+     <button class="cta" onclick="location.reload()">${esc(t('bootRetry'))}</button></div>`);
 }
 
 export { framePad } from './layout';
@@ -132,7 +142,9 @@ export async function main() {
     if (S.view === 'list') { S.refitPending = true; return true; }   // reframed on the way back
     if (!S.map.getContainer().clientWidth) return false;             // still nothing to frame
     resizeMap();
-    fitHome(false);
+    // the filters' own frame: a page reloaded in the list came back to the map
+    // with «Oslo» in the select and the whole country in view
+    if ((S.mapFylke === 'all' && S.mapCat === 'all') || !fitVisible(false)) fitHome(false);
     framed = true;
     return true;
   }
@@ -189,11 +201,15 @@ export async function main() {
     if (el && el !== panelEl && panelEl!.contains(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   panelEl!.addEventListener('focusin', () => requestAnimationFrame(keepPanelFocusInView));
-  let reframe;
+  let reframe, wide = innerWidth;
   addEventListener('resize', () => {
     clearTimeout(reframe);
     reframe = setTimeout(() => {
       resizeMap(); liftMapControls(); keepPanelFocusInView();
+      // turned on its side, a phone's card has to fit again as it did at boot; a
+      // keyboard changes the height alone, and a reader in a field keeps the card
+      if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) foldIfCrowded();
+      wide = innerWidth;
       sideTrap(document.body.classList.contains('side-open'));   // a rotation crosses the breakpoint
     }, 200);
   });
@@ -264,10 +280,20 @@ export async function main() {
   // A link from before stage 3 carries the school in the fragment (#s=) or, in
   // the mailed county links, in the query (?s=). Both become the path form
   // here, in place, so the filters and the school are read from one shape.
+  if (document.body.dataset.notfound) {
+    const to = respelledPath();
+    if (to && to !== location.pathname) { location.replace(to + location.search); return; }
+  }
   const unresolved = adoptLegacyUrl();
   const framedByUrl = applyUrlFilters(true);
   let storedView = 'map';
   try { if (localStorage.getItem('pk-view') === 'list') storedView = 'list'; } catch (e) {}
+  // a county page's «Se skolene i … på kartet» means the map, whatever view the
+  // reader left the app in
+  if (location.hash === '#kart') {
+    storedView = 'map';
+    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
+  }
   if (!S.map) {
     storedView = 'list';
     noMap();

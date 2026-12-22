@@ -174,6 +174,9 @@
   .stillmap .maplibregl-canvas { inset: 0; outline-offset: -2px; }
   .coast { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: var(--sea); }
   .coast path { fill: var(--land); }
+  /* what only the script can do: on a page without it these were dead buttons,
+     and «skriv inn karaktersnittet ditt i feltet» pointed at a field not there */
+  html:not([data-js]) :is(#s-photo .bar, .chart-head, #s-pts, #s-list .pick, #s-chance, #src-note .lnk) { display: none; }
   html:not([data-js]) .stillmap, html:not([data-js]) .maplibregl-control-container { visibility: hidden; }
   /* what the page carries is written for a reader with nothing saved, in
      Norwegian. For another reader the parts that are not true are held back
@@ -542,6 +545,9 @@
        the name: the chance is what the row is for */
     #listview table.areas.has-chance :is(.col-fc, td.fc, .col-value, td.cut) { display: none; }
     #listview table.areas.has-chance .sc .gr { display: inline; }
+    /* with no average entered the forecast stays, but on a small phone it pushed
+       the row's + out of the table, behind a swipe nothing asked for */
+    @media (max-width: 400px) { #listview table.areas:not(.has-chance) :is(.col-fc, td.fc) { display: none; } }
     /* every millimetre bought back here is one the reader does not have to drag */
     #listview td, #listview th button { padding-left: 6px; padding-right: 6px; }
     #listview .chip { min-width: 38px; padding: 2px 6px; }
@@ -1145,6 +1151,14 @@
     position: absolute; inset: 0; display: flex; flex-direction: column;
     align-items: center; justify-content: center; gap: 10px; padding: 24px;
     text-align: center; color: var(--ink-2); font-size: 13.5px;
+  }
+  /* a school's page keeps its figures: the notice stands in for the map beside
+     them, and above them where the sheet covers it */
+  .boot-fail.beside { position: relative; inset: auto; flex: 1; min-width: 0; }
+  @media (max-width: 760px) {
+    #app:has(.boot-fail.beside) { flex-direction: column; overflow-y: auto; }
+    .boot-fail.beside { flex: none; }
+    .boot-fail.beside ~ #side.open { position: static; flex: none; height: auto; }
   }
   .boot-fail .big { font-size: 17px; font-weight: 650; color: var(--ink); }
   .boot-fail .cta {
@@ -2067,11 +2081,38 @@
      theirs or the map is coloured and its key is blank */
   @media (forced-colors: active) {
     #panel select, .chart-head select, #contact select { appearance: auto; -webkit-appearance: auto; }
-    #legend .sw, #legend svg, #legend .dot, .pk-cluster, .pk-cluster-was { forced-color-adjust: none; }
+    #legend .sw, #legend svg, #legend .dot, .pk-dot, .pk-dot::before, .pk-cluster, .pk-cluster-was { forced-color-adjust: none; }
     /* the pressed option was a fill, which forced colours strip: Kart/Liste,
        the chart tabs, Settings and the grades all looked unpressed */
     .seg button.on, #calc .grades button.on, .tabs button.on, #view-toggle button.on {
       forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
     #view-toggle .over { display: none; }       /* its fill is stripped; the buttons say it */
+  }
+  /* A phone screen at 400 % zoom, or half of one under its keyboard: the card
+     and the legend cannot both stand there, and the legend lay over the field
+     being typed in. */
+  @media (max-width: 560px) and (max-height: 330px) { #legend { display: none; } }
+  /* ---------- print ---------- */
+  /* A rådgiver prints a list or a school for a pupil. The page is one screen of
+     inner scrollers, so all that came out was the first screen, controls and
+     all. The open school prints alone, or else the whole list (drawAllRows). */
+  @media print {
+    :root:root:root { --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75; --page: #fff;
+      --surface: #fff; --surface-solid: #fff; --line: rgba(15,23,32,.16); color-scheme: light; }
+    body.view-list, body.side-open { height: auto; overflow: visible; background: #fff; }
+    html:has(body.view-list), html:has(body.side-open) { height: auto; }
+    :is(body.view-list, body.side-open) :is(#app, #listview, #listview .card, #listview .tblwrap, #side, #side > .scroll) {
+      display: block; position: static; height: auto; max-height: none; width: auto; min-width: 0; max-width: none; margin: 0;
+      overflow: visible; transform: none; border: 0; box-shadow: none; }
+    body.view-list #listview, body.view-list #listview .card { padding: 0; }
+    :is(body.view-list, body.side-open) :is(#panel, #map, #legend, #toast, #tip, #pick-note, .lctl, .rows-rest, .col-pick, td.pk,
+      #s-photo .bar, #s-pts, .chart-head, .pick, .scope-all, .lvnote, .oldnote, #src-note .lnk),
+    body.side-open #listview, body:not(.side-open) #side { display: none !important; }
+    #listview table { width: 100%; }
+    #listview tfoot { display: none; }
+    #listview thead th { position: static; }
+    #listview tr, #s-list .prow, .chart-card { break-inside: avoid; }
+    #listview .chip, #listview .k, .ch, #s-chance .bar span, #s-photo { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    #s-photo { position: relative; top: 0; }
   }
   [hidden] { display: none !important; }
