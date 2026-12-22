@@ -63,11 +63,10 @@
   "akershus": {
    "seen": {
     "https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/poenggrenser.222835.aspx": {
-     "captured": "2026-12-17",
      "file": "akershus/akershus-2026-2027-rev4.html",
      "label": "Poenggrenser [2026]",
      "name": "akershus-2026-2027.html",
-     "sha256": "a16298253571b8c95be9b562c7e2e88ac91664a82df6eab3e889acef9a319e67"
+     "sha256": "98c7f9a7ceaa3bf04320508fe6e6b1d2b952e092115502ace727665cf9256f39"
     }
    }
   },
@@ -89,7 +88,7 @@
      "file": "buskerud/buskerud-2026-2027-rev2.html",
      "label": "Her finner du nedre poenggrense for inntak i Buskerud 2026-2027",
      "name": "buskerud-2026-2027.html",
-     "sha256": "710369e8024563027c8850a69984ae0bed5f698be574c1cf133a75d6b4521f57"
+     "sha256": "087303c6a99999806b75eea0ac7133cf1643c6327b3ac71527721ab11ffee34f"
     }
    }
   },
@@ -109,7 +108,7 @@
      "file": "mro/mro-powerbi-2026-2027.json",
      "label": "Karakterer",
      "name": "mro-powerbi-2026-2027.json",
-     "sha256": "ee548fc78871012f1af456a5063b776d52054cfe52c3506e7e1a09f784e78917"
+     "sha256": "267a32884341bb99ddad871e8ae7331eca207c8c88f08c4b30f9981c30bff217"
     }
    }
   },
@@ -119,7 +118,7 @@
      "file": "oslo/oslo-2026.html",
      "label": "inntaksrunde i 2026",
      "name": "oslo-2026.html",
-     "sha256": "bc50d1972898a90a486d30149e808cd18a58c6dfd81fb8cae593068fd9850737"
+     "sha256": "31ff644296171874ef5e62c3793d53ff3901da6c50dd38e5ebac78b611893eb9"
     }
    }
   },
