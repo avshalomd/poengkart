@@ -1,0 +1,35 @@
+name: webkit-once
+on:
+  push:
+    branches: [claude/project-thread-18rzgu]
+permissions:
+  contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+jobs:
+  webkit:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        ref: [claude/project-thread-18rzgu, main]
+        shard: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ matrix.ref }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install webkit
+      - run: |
+          cat > playwright.webkit.config.ts <<'X'
+          import base from './playwright.config';
+          import { devices } from '@playwright/test';
+          export default { ...base, retries: 1, workers: 3, reporter: [['line']],
+            projects: [
+              { name: 'iphone', use: { ...devices['iPhone 14'] }, testMatch: /(mobile|boot|first|school|points|listview|wishes|routes|filters)[^/]*\.spec\.ts$/ },
+              { name: 'safari', use: { ...devices['Desktop Safari'], viewport: { width: 1400, height: 900 } }, testMatch: /(boot|first|school|listview|filters|settings)[^/]*\.spec\.ts$/ },
+            ] };
+          X
+          npx playwright test -c playwright.webkit.config.ts --trace off --shard=${{ matrix.shard }}/2
