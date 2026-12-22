@@ -63,10 +63,10 @@
   "akershus": {
    "seen": {
     "https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/poenggrenser.222835.aspx": {
+     "captured": "2026-12-17",
      "file": "akershus/akershus-2026-2027-rev4.html",
      "label": "Poenggrenser [2026]",
      "name": "akershus-2026-2027.html",
-     "review": "refs/live-review/87",
      "sha256": "a16298253571b8c95be9b562c7e2e88ac91664a82df6eab3e889acef9a319e67"
     }
    }

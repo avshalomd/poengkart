@@ -75,7 +75,7 @@ against 0.403 independent); with the Innlandet 2020–2022 backfill the
 verdict flipped, and on the current panel it reads 0.450 coupled against
 0.451, so the shipped hurdle is coupled (`meta.coupled`). This is exactly the day the flag was kept for,
 though the margin is inside its own noise: a cluster bootstrap over
-school×year puts the difference at [−0.003, −0.000], and on the held-out
+school×year puts the difference at [−0.003, +0.001], and on the held-out
 years the two variants score the same fill Brier.
 
 **What each cell means to the model.** A number of 10,0 or more is an
@@ -168,7 +168,7 @@ held-out years cannot narrow their own intervals:
 
 That history component is then scaled by the band the forecast falls in — a
 queue cannot outgrow its applicants' scores, so high forecasts miss by less:
-×1.06 below 25 points, ×1.00 from 25 to 40, ×1.00 from 40 to 45, ×0.74 at 45 and above (fitted on
+×1.07 below 25 points, ×1.00 from 25 to 40, ×1.00 from 40 to 45, ×0.74 at 45 and above (fitted on
 the calibration years, constrained to fall with the level;
 `meta.sigma_level_multiplier`). On the held-out years it moved the top
 band's 80% coverage from 95.6% to 80.9% and the bottom band's from 61.9% to
@@ -177,12 +177,12 @@ band's 80% coverage from 95.6% to 80.9% and the bottom band's from 61.9% to
 Last, a factor per level group, fitted so each group's 80% band covers 80%
 of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.892
 for Vg1 and ×1.001 for Vg2 and up. Without it the pooled spread covered
-83.4% of held-out Vg1 outcomes and 77.2% of the rest.
+83.4% of held-out Vg1 outcomes and 77.1% of the rest.
 
 And a factor for a series whose two newest figures are more than 8 points
 apart (`meta.jump_points`), fitted the same way on the cells after such a
-step and on the rest (`meta.sigma_jump_multiplier`): ×1.226 after a jump
-and ×0.978 otherwise. Without it the spread covered 72.2% of held-out
+step and on the rest (`meta.sigma_jump_multiplier`): ×1.225 after a jump
+and ×0.979 otherwise. Without it the spread covered 72.2% of held-out
 outcomes after a jump and 80.9% of the rest; with it, 80.3% and 80.2%. The
 app flags such a step as «Uvanlig endring» (the forecast's `j`, the step
 in points).
@@ -198,7 +198,7 @@ so the level is unchanged and only the spread grows: a walk-forward with the
 year before each test year withheld measures the factor the same way
 (`meta.sigma_ahead_multiplier`), ×1.033. Two years ahead the held-out
 RMSE is 5.92 against 5.47 a year ahead, and the band covers
-79.9% of those outcomes with the factor and 77.8% without.
+80.0% of those outcomes with the factor and 77.8% without.
 
 F, the error distribution, is likewise the empirical distribution of those
 standardised errors (41 quantiles in `meta.error_quantiles`) rather than a
@@ -245,11 +245,11 @@ The 80% interval (m ± 1.2816 s) contained the published figure 80% of the time.
 **Fill.** The hurdle's series effects make it sure of itself: programmes it
 gave 0.96 filled 0.88 of the time in the held-out years. So π is passed
 through a two-parameter recalibration learned on the calibration years
-(logit π′ = 0.193 + 0.660 logit π). Scored on all eight counties, Møre og
+(logit π′ = 0.195 + 0.659 logit π). Scored on all eight counties, Møre og
 Romsdal's proxy labels included: held-out Brier 0.157 against 0.208 for the
 base rate. Held out of the fill fit instead, with its fill probability
 fixed at 1 as it was until 5 September 2026, the other seven counties'
-held-out Brier goes from 0.1580 to 0.1575 and the Platt slope from 0.660 to
+held-out Brier goes from 0.1580 to 0.1575 and the Platt slope from 0.659 to
 0.586; on the county's own 732 held-out cells the proxy-labelled hurdle
 scores 0.151 against 0.181 for its base rate
 (`meta.halflife_search.proxy_label_experiment`).
@@ -259,14 +259,14 @@ scores 0.151 against 0.181 for its base rate
 
 | predicted | observed | n |
 |---|---|---|
-| 0–10% | 6.1% | 2097 |
-| 10–20% | 16.9% | 2 456 |
-| 20–30% | 27% | 1 923 |
-| 30–40% | 38% | 1 562 |
-| 40–50% | 48% | 1 485 |
+| 0–10% | 6.1% | 2098 |
+| 10–20% | 16.9% | 2 455 |
+| 20–30% | 27% | 1 924 |
+| 30–40% | 38% | 1 564 |
+| 40–50% | 48% | 1 484 |
 | 50–60% | 59% | 1 471 |
-| 60–70% | 73% | 1 644 |
-| 70–80% | 82% | 1 827 |
+| 60–70% | 73% | 1 643 |
+| 70–80% | 82% | 1 826 |
 | 80–90% | 90% | 2 249 |
 | 90–100% | 99.0% | 14 830 |
 
@@ -386,10 +386,10 @@ of the choices is likely the list says so.
   (`meta.halflife_search.wish_list_check`: lists drawn from the walk-forward's
   Vg1 forecasts, one county and intake, the same points for every wish). In
   the calibration years three wishes in one county were stated at 80.6% and
-  came true 77.6% of the time, five wishes at 85.8% against 82.0%, and three
+  came true 77.6% of the time, five wishes at 85.8% against 82.1%, and three
   wishes at one school at 77.0% against 71.4%. Lists stated under 50% came
-  true far less often: 33.1% against 20.0%, 35.3% against 13.2% and 33.3%
-  against 19.1%. A copula correction closed the gap in those years and scored
+  true far less often: 33.1% against 20.3%, 35.3% against 13.2% and 33.5%
+  against 19.2%. A copula correction closed the gap in those years and scored
   worse on the held-out ones, so the figure is left as it is and printed as
   an upper bound.
 - Published chances could move where people apply, which moves the cutoffs.
