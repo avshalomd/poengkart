@@ -1,0 +1,14 @@
+---
+// One utdanningsprogram in one county, in English (layouts/Program.astro).
+import Program from '../../../layouts/Program.astro';
+import { loadDataset } from '../../../data';
+import { programPages } from '../../../prerender';
+
+export function getStaticPaths() {
+  return programPages(loadDataset()).map(({ county, cat, path }) => {
+    const [, fylke, program] = path.split('/');
+    return { params: { fylke, program }, props: { county, cat } };
+  });
+}
+---
+<Program county={Astro.props.county} cat={Astro.props.cat} lang="en" />
