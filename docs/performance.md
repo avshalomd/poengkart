@@ -223,7 +223,10 @@ page showed nothing of the map until MapLibre (280 KB br), `schools.json`
    elements. A press or a typed value before the app is ready is recorded and
    replayed.
 4. **Redraws do only what the screen needs.** Dots are reused, and list rows
-   are written as they come near the viewport.
+   are written as they come near the viewport, then the rest in idle time, so
+   that a phone's “Find on page” finds every row. No idle step was a long task
+   at 4× CPU. Sorting a list that is fully drawn costs a little more than the
+   table below says (145–266 ms for programme areas).
 
 New marks: `pk:late` (full files merged) and `pk:engine` (MapLibre in place).
 

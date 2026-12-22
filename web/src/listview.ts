@@ -366,6 +366,7 @@ export function renderListView() {
   for (const tr of tbody()!.children) bindRow(tr);
   reserve();
   coverRows();
+  drawRest();
   // a title reaches a pointer only; the keyboard gets the same help on focus
   host!.querySelectorAll('th button[aria-describedby]').forEach(b => {
     const d = document.getElementById(b.getAttribute('aria-describedby')!);
@@ -374,8 +375,8 @@ export function renderListView() {
   });
 }
 
-/* The list draws the rows near the screen and adds the rest as the reader
-   scrolls towards them. «Programområder» for the whole country is 1,200 rows,
+/* The list draws the rows near the screen first, and the rest as the reader
+   scrolls towards them or pauses. «Programområder» for the whole country is 1,200 rows,
    and on a phone the browser spent over two seconds laying them out each time
    a column was sorted. Below the drawn rows a spacer keeps the height the rest
    will take, so the scrollbar tells the list's true length. */
@@ -408,7 +409,26 @@ function coverRows(ahead = 400) {
   const tb = tbody(), h = tb && drawn && drawn.n ? tb.offsetHeight / drawn.n : 0;
   if (h && Math.abs(h - rowH) > .5) { rowH = h; reserve(); }
 }
-/** Every row at once: for the browser's own find and for printing. */
+/* The rest comes a few rows at a time once the reader has stopped, until every
+   row is there: a phone's «Find on page» opens from the browser's own menu,
+   which no key or event tells the page about, and it finds only what is drawn.
+   A sort, a filter or a scroll puts it off again. */
+const REST_AFTER = 700, REST_ROWS = 80;
+let restTimer = 0;
+const idle: (go: () => void) => void = typeof requestIdleCallback === 'function'
+  ? go => requestIdleCallback(go, { timeout: 1000 }) : go => setTimeout(go, 30);     // Safari has no idle callback
+function drawRest() {
+  clearTimeout(restTimer);
+  const mine = drawn;
+  if (!mine || mine.n >= mine.rows.length) return;
+  const step = (timer: number) => idle(() => {
+    if (timer !== restTimer || drawn !== mine || S.view !== 'list') return;
+    growRows(REST_ROWS);
+    if (mine.n < mine.rows.length) step(timer);
+  });
+  restTimer = window.setTimeout(() => step(restTimer), REST_AFTER);
+}
+/** Every row at once: for the browser's own find by key and for printing. */
 export function drawAllRows() { if (S.view === 'list') growRows(Infinity); }
 /** The list's row for a school, drawing down to it if it is not there yet. */
 export function listRow(s: School): HTMLElement | null {
@@ -419,7 +439,7 @@ export function listRow(s: School): HTMLElement | null {
 }
 
 export function initListview() {
-  addEventListener('scroll', () => { if (S.view === 'list') coverRows(1200); }, { capture: true, passive: true });
+  addEventListener('scroll', () => { if (S.view === 'list') { coverRows(1200); drawRest(); } }, { capture: true, passive: true });
   addEventListener('resize', () => { if (S.view === 'list') coverRows(); });
   addEventListener('beforeprint', drawAllRows);
   addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'f') drawAllRows(); });
