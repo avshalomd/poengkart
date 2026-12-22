@@ -1,0 +1,23 @@
+name: webkit-once
+on:
+  push:
+    branches: [claude/project-thread-rc8q7i]
+permissions:
+  contents: read
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+jobs:
+  stall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run build
+      - run: |
+          (npm run preview -- --ignore-lock > /dev/null 2>&1 &)
+          for i in $(seq 30); do curl -sf localhost:4173 > /dev/null && break; sleep 1; done
+          node web/e2e-diag/stall.mjs
