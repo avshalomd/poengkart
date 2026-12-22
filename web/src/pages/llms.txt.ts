@@ -22,6 +22,7 @@ export const GET: APIRoute = () => {
 
 - [Map and list of every school](${SITE}/)
 - County: ${counties.map(c => `[${c.fylke}](${SITE}${countyPath(c.fylke)})`).join(', ')}
+- County, in English: ${counties.map(c => `[${c.fylke}](${SITE}/en${countyPath(c.fylke)})`).join(', ')}
 - School: ${SITE}/<county>/<school>, for example [Asker videregående skole](${SITE}/akershus/asker) (every programme with its threshold by year)
 - [Technical report: the dataset and the forecast model](${SITE}/report)
 - [The dataset as JSON](${SITE}/data/schools.json)

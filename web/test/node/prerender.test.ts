@@ -94,4 +94,17 @@ describe('what a crawler that runs no script reads', () => {
       expect(h.canonical).toBe(SITE + v.path);
     }
   });
+  it("a county's English page has the same schools and figures, and names its Norwegian twin", () => {
+    const data = loadDataset();
+    for (const c of countiesByName(data)) {
+      const no = countyView(c, data), en = countyView(c, data, 'en'), h = countyHead(en);
+      expect(en.path).toBe('/en' + no.path);
+      expect(en.schools.map(x => x.path).sort()).toEqual(no.schools.map(x => x.path).sort());
+      expect(en.schools.flatMap(x => x.rows).length).toBe(no.schools.flatMap(x => x.rows).length);
+      expect(h.canonical).toBe(SITE + '/en' + no.path);
+      expect(h.alternates).toEqual({ en: SITE + en.path, no: SITE + no.path });
+      expect(countyHead(no).alternates).toEqual(h.alternates);
+      expect(JSON.stringify(en.schools.flatMap(x => x.rows))).not.toMatch(/Ingen venteliste|\d,\d/);
+    }
+  });
 });

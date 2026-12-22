@@ -15,7 +15,7 @@ import type { StillData } from './prestill';
 const html = document.documentElement, map = document.getElementById('map')!;
 const store = (k: string) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
-const off = store('pk-lang') === 'en' || /[?&#][fcls]=/.test(location.search + location.hash);
+const off = store('pk-lang') === 'en' || /^#(kart-)?en$/.test(location.hash) || /[?&#][fcls]=/.test(location.search + location.hash);
 const list = store('pk-view') === 'list';
 const part = store('pk-points') || store('pk-alllevels') === '1' || store('pk-showstale') === '1'
   || store('pk-showold') === '1' || store('pk-private') === '0';

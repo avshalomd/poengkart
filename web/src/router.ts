@@ -126,10 +126,10 @@ export function unresolvedFromPath(): string {
 // /trøndelag, a capital from a phone's keyboard. Returns that page, or ''.
 export function respelledPath(): string {
   const seg = pathSegments();
-  if (seg) {
-    const s = schoolBySlug(slug(safe(seg[0])), slug(safe(seg[1])));
-    return s ? schoolPath(s) : '';
-  }
-  const f = slug(safe(location.pathname));
-  return (S.DATA?.counties || []).some(c => slug(c.fylke) === f) ? '/' + f : '';
+  const county = (v: string) => { const f = slug(safe(v)); return (S.DATA?.counties || []).some(c => slug(c.fylke) === f) ? '/' + f : ''; };
+  if (!seg) return county(location.pathname);
+  const s = schoolBySlug(slug(safe(seg[0])), slug(safe(seg[1])));
+  if (s) return schoolPath(s);
+  const f = seg[0].toLowerCase() === 'en' ? county(seg[1]) : '';   // a county's English page
+  return f && '/en' + f;
 }

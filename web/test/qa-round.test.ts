@@ -69,6 +69,8 @@ describe('an address that is only spelled differently', () => {
   it('finds the county page', () => {
     expect(at('/Rogaland')).toBe('/rogaland');
     expect(at('/tr%C3%B8ndelag')).toBe('/trondelag');
+    expect(at('/en/Rogaland')).toBe('/en/rogaland');
+    expect(at('/en/finnes-ikke')).toBe('');
   });
   it('is empty for one that does not exist, or that cannot be decoded', () => {
     expect(at('/akershus/finnes-ikke')).toBe('');

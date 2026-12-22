@@ -1,0 +1,12 @@
+---
+// A county's page in English (layouts/County.astro).
+import County from '../../layouts/County.astro';
+import { loadDataset } from '../../data';
+import { countyPath } from '../../helpers';
+import { countiesByName } from '../../prerender';
+
+export function getStaticPaths() {
+  return countiesByName(loadDataset()).map(c => ({ params: { fylke: countyPath(c.fylke).slice(1) }, props: { county: c } }));
+}
+---
+<County county={Astro.props.county} lang="en" />

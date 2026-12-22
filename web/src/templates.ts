@@ -52,7 +52,7 @@ export function metaHtml(s: School): string {
   if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
   // the county's own page lists every school in it: a link a crawler can follow
   // out of the sheet, and a reader can too
-  if (s.fylke) meta.push(`<a href="${countyPath(s.fylke)}">${esc(s.fylke)}</a>`);
+  if (s.fylke) meta.push(`<a href="${S.lang === 'en' ? '/en' : ''}${countyPath(s.fylke)}">${esc(s.fylke)}</a>`);
   meta.push(s.round
     ? `<span class="round" title="${esc(t('roundTitle'))}">${t('roundChip', s.round)}</span>`
     : `<span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>`);

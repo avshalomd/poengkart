@@ -22,6 +22,9 @@ export interface HeadProps {
   ogImageAlt: string;
   /** schema.org JSON-LD, already serialised by jsonLd() */
   jsonLd?: string;
+  /** a county's page comes in two languages; every other page is Norwegian */
+  lang?: Lang;
+  alternates?: Record<string, string>;
 }
 
 // JSON-LD goes into a <script> element: a «</script>» in a name would end it
@@ -77,8 +80,8 @@ export function homeHead(data: Dataset): HeadProps {
 // fresh load: Norwegian, no lens, Vg1 scope, no history, no reader. Both
 // entries below set it, because [skole].astro evaluates schoolHead() and
 // fillShell() in one expression and neither may depend on the other's order.
-function prepareState(data: Dataset) {
-  S.DATA = data; S.lang = 'no';
+function prepareState(data: Dataset, lang: Lang = 'no') {
+  S.DATA = data; S.lang = lang;
   S.mapCat = 'all'; S.mapFylke = 'all'; S.allLevels = false; S.showOld = false; S.showStale = false;
   // no reader yet: no chips, no picks, no selected row. S.chart is the whole
   // object because initHelpers() — the client's only writer of it — never runs
@@ -208,10 +211,11 @@ export function fillShell(shell: string, school: School, data: Dataset): string 
    figures of the county's two newest years, and a link to each school ---- */
 export interface CountyRow { prog: string; level: string; cur: string; prev: string }
 export interface CountySchool { school: School; path: string; rows: CountyRow[]; newest: string }
-export interface CountyView { county: County; path: string; year: string; prev: string; first: string; schools: CountySchool[] }
+export type Lang = 'no' | 'en';
+export interface CountyView { county: County; lang: Lang; path: string; other: string; year: string; prev: string; first: string; schools: CountySchool[] }
 
-export function countyView(c: County, data: Dataset): CountyView {
-  prepareState(data);        // cellText's numbers follow the language
+export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyView {
+  prepareState(data, lang);  // the programme names and cellText follow the language
   const inCounty = data.schools.filter(s => s.fylke === c.fylke)
     .sort((a, b) => a.name.localeCompare(b.name, 'nb'));
   const years = inCounty.flatMap(s => s.programs.flatMap(p => Object.keys(p.values))).sort();
@@ -226,24 +230,30 @@ export function countyView(c: County, data: Dataset): CountyView {
     return { school: s, path: schoolPath(s), newest,
              rows: progs.map(p => ({ prog: progName(p), level: p.level, cur: cell(p, year), prev: cell(p, prev) })) };
   });
-  return { county: c, path: countyPath(c.fylke), year, prev, first, schools };
+  const at = (l: Lang) => (l === 'en' ? '/en' : '') + countyPath(c.fylke);
+  return { county: c, lang, path: at(lang), other: at(lang === 'en' ? 'no' : 'en'), year, prev, first, schools };
 }
 
 export function countyHead(v: CountyView): HeadProps {
   const { county: c, year, first } = v;
   const n = v.schools.filter(s => s.rows.length).length;   // the ones the page has figures for
-  const title = `Poenggrenser ${c.fylke} ${year} – videregående skoler | Poengkart`;
-  const description = `Poenggrensene for ${n} videregående skoler i ${c.fylke}: hva som krevdes for å komme inn på hvert programområde i ${year} og ${v.prev}, med tall tilbake til ${first}.`;
+  const en = v.lang === 'en';
+  const ogTitle = en ? `Admission thresholds in ${c.fylke} ${year}` : `Poenggrenser ${c.fylke} ${year}`;
+  const title = en ? `${ogTitle} – upper secondary schools (videregående) | Poengkart` : `${ogTitle} – videregående skoler | Poengkart`;
+  const description = en
+    ? `The admission thresholds (poenggrenser) for ${n} upper secondary schools in ${c.fylke}, Norway: what it took to get into each programme area in ${year} and ${v.prev}.`
+    : `Poenggrensene for ${n} videregående skoler i ${c.fylke}: hva som krevdes for å komme inn på hvert programområde i ${year} og ${v.prev}, med tall tilbake til ${first}.`;
   return {
-    title, description, canonical: SITE + v.path,
-    ogTitle: `Poenggrenser ${c.fylke} ${year}`, ogDescription: description, twitterDescription: description,
+    title, description, canonical: SITE + v.path, lang: v.lang,
+    alternates: { [v.lang]: SITE + v.path, [en ? 'no' : 'en']: SITE + v.other },
+    ogTitle, ogDescription: description, twitterDescription: description,
     ogImage: SITE + '/og.png',
-    ogImageAlt: HOME_HEAD.ogImageAlt,
+    ogImageAlt: en ? 'Map of Norway with the upper secondary schools as dots, coloured by admission threshold.' : HOME_HEAD.ogImageAlt,
     jsonLd: jsonLd({
       '@context': 'https://schema.org',
       '@graph': [
         crumbs([['Poengkart', SITE + '/'], [c.fylke, SITE + v.path]]),
-        { '@type': 'ItemList', name: `Videregående skoler i ${c.fylke}`,
+        { '@type': 'ItemList', name: en ? `Upper secondary schools in ${c.fylke}` : `Videregående skoler i ${c.fylke}`, inLanguage: en ? 'en' : 'nb',
           itemListElement: v.schools.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.school.name, url: SITE + s.path })) },
       ],
     }),
