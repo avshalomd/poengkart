@@ -294,6 +294,21 @@ newspaper copies of the county's lists: `hordaland-2014-reprint-bt.transcribed.c
 (Bergens Tidende 08.07.2014) and `hordaland-2015-reprint-ba.transcribed.csv`
 (Bergensavisen 07.07.2015), Vg1 studiespesialisering, 1. inntak.
 
+## sokertall
+
+First-choice applicants by school and programme after the 1 March deadline,
+one file per county and year (`<county>-<year>`), read by
+`tools/applicants.py`. Saved 22 December 2026 as served, because the counties
+overwrite these pages each spring.
+
+- `oslo-2026.html`: oslo.kommune.no, «Søkertall videregående skole», with
+  places. The page carries no date; it is read as the 2026 intake.
+- `rogaland-2025.html`, `rogaland-2026.html`: news pages on rogfk.no of 6 March
+  2025 and 4 March 2026, with places, for the oversubscribed programmes the
+  county chose to list.
+- `innlandet-2026.pdf`: innlandetfylke.no, «Detaljert oversikt fra hver skole og
+  programområde 2026» (created 9 March 2026), every programme, without places.
+
 ## Live captures
 
 Since 28 September 2026 the live source watch (`tools/live/`, run daily, and hourly on

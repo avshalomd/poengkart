@@ -332,6 +332,26 @@
    "sha256": "f17e6403e1562edff7f77cedda227a87dc318ab58d57ab80d0172f402f8a5b65",
    "provenance": "Rogaland fylkeskommune's news article «Musikk, dans og drama krever toppkarakterer» (rogfk.no/Aktuelt, published 06.07.2017, updated 12.07.2017), the HTTP body of Common Crawl's capture of 20.07.2017 (CC-MAIN-2017-30, WARC CC-MAIN-20170720121902-20170720141902-00464.warc.gz, offset 536035933, length 8327), byte for byte. Table «Programområder med lange ventelister»: examples, not the whole county, lowest points admitted after 1. fellesinntak 2017/2018, Vg1-Vg3."
   },
+  "sokertall/innlandet-2026.pdf": {
+   "size": 392905,
+   "sha256": "37b60bf98a5bd48ce0a914aca2fb36bc35f80924a6b26c786a74baeb09d138e4",
+   "provenance": "Innlandet fylkeskommune: https://innlandetfylke.no/_f/p1/id9c73994-c868-4bc2-9c7b-09752abb4e35/detaljert-oversikt-fra-hver-skole-og-programomrade-2026.pdf ; first-choice applicants by school and programme, March 2026; saved as served 22.12.2026."
+  },
+  "sokertall/oslo-2026.html": {
+   "size": 53177,
+   "sha256": "879d665ac4ca491d1dc50a3befe151a7ba7a240e2babf9d630b8c867e86b467e",
+   "provenance": "Oslo kommune, Utdanningsetaten: «Søkertall videregående skole», https://www.oslo.kommune.no/skole-og-utdanning/videregaende-skole/soke-videregaende-skole/sokertall-videregaende-skole/ ; first-choice applicants and places by school; page undated, read as 2026; saved as served 22.12.2026."
+  },
+  "sokertall/rogaland-2025.html": {
+   "size": 105565,
+   "sha256": "bd334d434e2ddbd1fb13641b3e604562672d1b4a5f1f233ab453ed0ab955a75c",
+   "provenance": "Rogaland fylkeskommune, news page of 06.03.2025: https://www.rogfk.no/aktuelt/rekordhoye-sokertall-til-yrkesfag.148458.aspx ; places and first-choice applicants, selected programmes; saved as served 22.12.2026."
+  },
+  "sokertall/rogaland-2026.html": {
+   "size": 104880,
+   "sha256": "28dfc4979b1f2f5310d63ed919a995c711d89500c92a9d81afb0c5d729c33f8d",
+   "provenance": "Rogaland fylkeskommune, news page of 04.03.2026: https://www.rogfk.no/aktuelt/fortsatt-okning-for-yrkesfag.157744.aspx ; places and first-choice applicants, selected programmes; saved as served 22.12.2026."
+  },
   "telemark/laveste-inntakspoeng-vg1-2024-2026.xlsx": {
    "size": 22947,
    "sha256": "37a7c7380f857c136fcbdaa91a89ef2909cc325095e694e51ff6983a45df4250",
