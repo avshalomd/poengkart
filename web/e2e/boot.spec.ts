@@ -45,8 +45,8 @@ test('the report page renders', async ({ page }) => {
   await expect(page.locator('h1').first()).toBeVisible();
 });
 
-test('the failure screen names the data when schools.json is unreachable', async ({ page }) => {
-  await page.route('**/data/schools.json', r => r.fulfill({ status: 500, body: '' }));
+test('the failure screen names the data when the first data file is unreachable', async ({ page }) => {
+  await page.route('**/data/core.json', r => r.fulfill({ status: 500, body: '' }));
   await page.goto('/');
   // bootFailed() replaces the whole of #app, so the notice is not inside #map
   await expect(page.locator('#app .boot-fail')).toBeVisible();

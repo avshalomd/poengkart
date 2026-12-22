@@ -1,6 +1,7 @@
 import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, OPEN_CHANCE, openOnly, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
+import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
-import { BINS, colorFor, esc, fmt, fmtAvg, HELD_OUT, meanStep, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
+import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, HELD_OUT, meanStep, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
 import { drawMarkers, fitVisible, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
@@ -45,6 +46,7 @@ export function setView(v) {
     resizeMap();
     liftMapControls();
     if (S.refitPending) { S.refitPending = false; fitVisible(false); }
+    if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
   if (moved) pushView(v);
 }
@@ -64,14 +66,12 @@ const stepFor = (s, cat) => {
   const base = shownPrograms(s);
   return meanStep(cat === 'all' ? base : base.filter(p => p.category === cat));
 };
-export function deltaFor(s, cat, yr) {
-  const st = stepFor(s, cat);
+export function deltaFor(s, cat, yr, st = stepFor(s, cat)) {
   return st.latest === yr ? st.d : null;
 }
 // the years the change is withheld for, because their means are not over the
 // same programme areas; null when a change is shown or there is no step at all
-export function deltaMixed(s, cat, yr) {
-  const st = stepFor(s, cat);
+export function deltaMixed(s, cat, yr, st = stepFor(s, cat)) {
   return st.latest === yr && st.step !== null && !st.same ? [st.prev, st.latest] : null;
 }
 const BAND_RANK = { likely: 2, possible: 1, unlikely: 0 };
@@ -129,10 +129,11 @@ type AreaRow = { s: School; p: Program; si: number; lv: CellValue | null; yr: st
                  m: number | null; c: number | null; open: boolean; dist: number | null };
 export function areaRows(): AreaRow[] {
   const out: AreaRow[] = [];
+  const at = new Map(S.DATA!.schools.map((s, i) => [s, i]));
   for (const s of visibleSchools()) {
     const base = shownPrograms(s);
     const { regular } = partitionPrograms(S.mapCat === 'all' ? base : base.filter(p => p.category === S.mapCat));
-    const si = S.DATA!.schools.indexOf(s), dist = distOf(s);
+    const si = at.get(s)!, dist = distOf(s);
     for (const p of regular) {
       const ys = Object.keys(p.values).sort();
       const newest = p.values[ys[ys.length - 1]];
@@ -160,20 +161,21 @@ export function renderListView() {
     S.listSort = { key: 'value', dir: -1 };
   }
   const nil = x => x === null || x === undefined;
-  const byName = (a, b) => a.s.name.localeCompare(b.s.name, 'no');
-  const byPlace = (a, b) => (a.s.kommune || '').localeCompare(b.s.kommune || '', 'no') || (a.s.sted || '').localeCompare(b.s.sted || '', 'no');
+  const byName = (a, b) => byNorwegian(a.s.name, b.s.name);
+  const byPlace = (a, b) => byNorwegian(a.s.kommune || '', b.s.kommune || '') || byNorwegian(a.s.sted || '', b.s.sted || '');
   const k = S.listSort.key, dir = S.listSort.dir;
-  const cmpNum = (va, vb, tie) => nil(va) && nil(vb) ? tie : nil(va) ? 1 : nil(vb) ? -1 : (va - vb) * dir || tie;
+  // `tie` is a function: most pairs differ in the figure and never need it
+  const cmpNum = (va, vb, tie: () => number) => nil(va) && nil(vb) ? tie() : nil(va) ? 1 : nil(vb) ? -1 : (va - vb) * dir || tie();
   let rows: any[];
   if (areas) {
     rows = areaRows();
-    const pname = (a, b) => progName(a.p).localeCompare(progName(b.p), 'no') || a.p.level.localeCompare(b.p.level);
+    const pname = (a, b) => byNorwegian(progName(a.p), progName(b.p)) || byNorwegian(a.p.level, b.p.level);
     const num = r => typeof r.lv === 'number' ? r.lv : null;
     rows.sort((a, b) => {
-      const tie = byName(a, b) || pname(a, b);
-      if (k === 'name') return tie * dir;
-      if (k === 'fylke') return (a.s.fylke.localeCompare(b.s.fylke, 'no') || tie) * dir;
-      if (k === 'place') return (byPlace(a, b) || tie) * dir;
+      const tie = () => (a.s === b.s ? 0 : byName(a, b)) || pname(a, b);
+      if (k === 'name') return tie() * dir;
+      if (k === 'fylke') return (byNorwegian(a.s.fylke, b.s.fylke) || tie()) * dir;
+      if (k === 'place') return (byPlace(a, b) || tie()) * dir;
       if (k === 'dist') return cmpNum(a.dist, b.dist, tie);
       if (k === 'fc') return cmpNum(a.m, b.m, tie);
       if (k === 'chance') return cmpNum(a.c, b.c, tie);
@@ -184,15 +186,16 @@ export function renderListView() {
       const pr = schoolPressure(s, S.mapCat);
       const v = pr.kind === 'points' ? pr.v : null;
       const sc = chance ? schoolChance(s, S.mapCat, S.myPoints) : null;
-      return { s, pr, v, delta: pr.kind === 'points' ? deltaFor(s, S.mapCat, pr.year) : null,
-               mixed: pr.kind === 'points' ? deltaMixed(s, S.mapCat, pr.year) : null,
+      const st = pr.kind === 'points' ? stepFor(s, S.mapCat) : undefined;
+      return { s, pr, v, delta: st ? deltaFor(s, S.mapCat, pr.year, st) : null,
+               mixed: st ? deltaMixed(s, S.mapCat, pr.year, st) : null,
                sc, best: sc ? sc.best : null, dist: distOf(s) };
     });
     rows.sort((a, b) => {
       if (k === 'name') return byName(a, b) * dir;
-      if (k === 'fylke') return (a.s.fylke.localeCompare(b.s.fylke, 'no') || byName(a, b)) * dir;
+      if (k === 'fylke') return (byNorwegian(a.s.fylke, b.s.fylke) || byName(a, b)) * dir;
       if (k === 'place') return (byPlace(a, b) || byName(a, b)) * dir;
-      if (k === 'dist') return cmpNum(a.dist, b.dist, byName(a, b));
+      if (k === 'dist') return cmpNum(a.dist, b.dist, () => byName(a, b));
       const va = k === 'value' ? a.v : k === 'delta' ? a.delta : a.best;
       const vb = k === 'value' ? b.v : k === 'delta' ? b.delta : b.best;
       if (nil(va) && nil(vb)) return byName(a, b);
@@ -306,7 +309,7 @@ export function renderListView() {
         th('delta', t('listColDelta'), true, t('listColDeltaTip')) +
         (chance ? th('chance', t('listColChance'), false, t('listColChanceTip', fmtAvg(S.myPoints), yrs)) : '')) +
     `</tr>`;
-  const body = rows.map((r, i) => `<tr data-i="${i}">` + nameCell(r) + placeCells(r) +
+  const rowHtml = (r, i) => `<tr data-i="${i}" aria-rowindex="${i + 2}">` + nameCell(r) + placeCells(r) +
     (areas
       ? `<td class="num cut">${areaChip(r)}</td>` +
         `<td class="num fc">${r.m === null ? `<span class="none-v">—</span>` : esc(fmt(r.m))}</td>` +
@@ -315,7 +318,15 @@ export function renderListView() {
       : `<td class="num">${chip(r)}</td>` +
         `<td class="num dl">${deltaCell(r)}</td>` +
         (chance ? `<td class="ch-cell">${chanceCell(r)}</td>` : '')) +
-    `</tr>`).join('');
+    `</tr>`;
+  // The columns are as wide as their widest cells, which may be in rows not
+  // drawn yet: those rows stand in a collapsed footer, so that no column moves
+  // as the reader scrolls. Longest by letters is widest by pixels, near enough.
+  const longest = (of: (r) => string) => rows.reduce((b, r, i) => of(r).length > of(rows[b]).length ? i : b, 0);
+  const sizers = rows.length <= FIRST_ROWS ? '' : [...new Set([
+    longest(r => r.s.name), longest(r => placeLabel(r.s)), longest(r => r.s.fylke), longest(distTxt),
+    ...(areas ? [longest(r => progName(r.p))] : [longest(r => chip(r).replace(/<[^>]*>/g, '')), longest(r => chance ? chanceCell(r) : '')]),
+  ])].map(i => rowHtml(rows[i], i).replace('<tr ', '<tr class="sizer" ')).join('');
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
     `<span class="t" id="list-title">${esc(catLabel)} · ${esc(fyLabel)}</span>` +
@@ -324,8 +335,8 @@ export function renderListView() {
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +
     (rows.length === 0 ? `<div class="foot">${esc(t('listEmpty'))}</div>` : '') +
     `<div class="tblwrap"${rows.length ? '' : ' hidden'}>` +
-    `<table aria-labelledby="list-title" class="${chance ? 'has-chance' : ''}${S.listSort.key === 'delta' ? ' by-delta' : ''}${areas ? ' areas' : ''}${S.near ? ' has-near' : ''}"><thead>` +
-    head + `</thead><tbody>` + body + `</tbody></table></div>` +
+    `<table aria-labelledby="list-title" aria-rowcount="${rows.length + 1}" class="${chance ? 'has-chance' : ''}${S.listSort.key === 'delta' ? ' by-delta' : ''}${areas ? ' areas' : ''}${S.near ? ' has-near' : ''}"><thead>` +
+    head + `</thead><tbody>${rows.slice(0, FIRST_ROWS).map(rowHtml).join('')}</tbody>${sizers && `<tfoot aria-hidden="true">${sizers}</tfoot>`}</table></div><div class="rows-rest"></div>` +
     (allF && rows.length ? `<div class="foot">${esc(t('listRounds'))}</div>` : '') +
     (S.near && rows.length ? `<div class="foot">${esc(t('nearFoot'))}</div>` : '') +
     // the rows of a held-out county sort against the rest here, and its note
@@ -334,7 +345,7 @@ export function renderListView() {
       ? `<div class="foot">${esc(t('listHeldOut', heldShown.join(', ')))}</div>` : '')(
         [...new Set(rows.filter(r => HELD_OUT.has(r.s.fylke)).map(r => r.s.fylke))])) +
     `</div>`;
-  host!.querySelectorAll('tbody tr').forEach((tr: any) => {
+  const bindRow = (tr: any) => {
     tr.onclick = ev => {
       if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button === 1) return;  // new tab stays a new tab
       if (ev.target.closest('.pick')) return;
@@ -344,12 +355,18 @@ export function renderListView() {
       // an area row opens its school on that area's own line
       if (r.p) { S.chart.prog = r.p; renderSide(); }
     };
-  });
-  host!.querySelectorAll('.pick').forEach((b: any) => b.onclick = ev => {
-    ev.stopPropagation();
-    toggleChoice(S.DATA!.schools[+b.dataset.si], S.DATA!.schools[+b.dataset.si].programs[+b.dataset.idx]);
-  });
-  bindTitleTips(host);
+    tr.querySelectorAll('.pick').forEach((b: any) => b.onclick = ev => {
+      ev.stopPropagation();
+      toggleChoice(S.DATA!.schools[+b.dataset.si], S.DATA!.schools[+b.dataset.si].programs[+b.dataset.idx]);
+    });
+    bindTitleTips(tr);
+  };
+  bindTitleTips(host!.querySelector('thead'));
+  drawn = { rows, html: rowHtml, bind: bindRow, n: Math.min(rows.length, FIRST_ROWS) };
+  for (const tr of tbody()!.children) bindRow(tr);
+  reserve();
+  coverRows();
+  drawRest();
   // a title reaches a pointer only; the keyboard gets the same help on focus
   host!.querySelectorAll('th button[aria-describedby]').forEach(b => {
     const d = document.getElementById(b.getAttribute('aria-describedby')!);
@@ -358,7 +375,74 @@ export function renderListView() {
   });
 }
 
+/* The list draws the rows near the screen first, and the rest as the reader
+   scrolls towards them or pauses. «Programområder» for the whole country is 1,200 rows,
+   and on a phone the browser spent over two seconds laying them out each time
+   a column was sorted. Below the drawn rows a spacer keeps the height the rest
+   will take, so the scrollbar tells the list's true length. */
+const FIRST_ROWS = 40;
+let drawn: { rows: any[]; html: (r: any, i: number) => string; bind: (tr: Element) => void; n: number } | null = null;
+let rowH = 0;                              // a row's measured height, kept across redraws
+const tbody = () => document.querySelector('#listview tbody') as HTMLElement | null;
+function growRows(by: number) {
+  const tb = tbody();
+  if (!drawn || !tb || drawn.n >= drawn.rows.length) return;
+  const from = drawn.n, to = Math.min(drawn.rows.length, from + by);
+  const more = document.createElement('template');
+  more.innerHTML = drawn.rows.slice(from, to).map((r, i) => drawn!.html(r, from + i)).join('');
+  for (const tr of more.content.children) drawn.bind(tr);
+  tb.append(more.content);
+  drawn.n = to;
+  reserve();
+}
+function reserve() {
+  const rest = document.querySelector('#listview .rows-rest') as HTMLElement | null;
+  if (rest && drawn) rest.style.height = (drawn.rows.length - drawn.n) * rowH + 'px';
+}
+// Draw until the rows reach `ahead` pixels below the screen.
+function coverRows(ahead = 400) {
+  for (let by = FIRST_ROWS; drawn && drawn.n < drawn.rows.length; by *= 2) {
+    const tb = tbody();
+    if (!tb || tb.getBoundingClientRect().bottom > innerHeight + ahead) break;
+    growRows(by);
+  }
+  const tb = tbody(), h = tb && drawn && drawn.n ? tb.offsetHeight / drawn.n : 0;
+  if (h && Math.abs(h - rowH) > .5) { rowH = h; reserve(); }
+}
+/* The rest comes a few rows at a time once the reader has stopped, until every
+   row is there: a phone's «Find on page» opens from the browser's own menu,
+   which no key or event tells the page about, and it finds only what is drawn.
+   A sort, a filter or a scroll puts it off again. */
+const REST_AFTER = 700, REST_ROWS = 80;
+let restTimer = 0;
+const idle: (go: () => void) => void = typeof requestIdleCallback === 'function'
+  ? go => requestIdleCallback(go, { timeout: 1000 }) : go => setTimeout(go, 30);     // Safari has no idle callback
+function drawRest() {
+  clearTimeout(restTimer);
+  const mine = drawn;
+  if (!mine || mine.n >= mine.rows.length) return;
+  const step = (timer: number) => idle(() => {
+    if (timer !== restTimer || drawn !== mine || S.view !== 'list') return;
+    growRows(REST_ROWS);
+    if (mine.n < mine.rows.length) step(timer);
+  });
+  restTimer = window.setTimeout(() => step(restTimer), REST_AFTER);
+}
+/** Every row at once: for the browser's own find by key and for printing. */
+export function drawAllRows() { if (S.view === 'list') growRows(Infinity); }
+/** The list's row for a school, drawing down to it if it is not there yet. */
+export function listRow(s: School): HTMLElement | null {
+  const i = drawn ? drawn.rows.findIndex(r => r.s === s) : -1;
+  if (i < 0) return null;
+  if (i >= drawn!.n) growRows(i + 1 - drawn!.n);
+  return tbody()?.children[i]?.querySelector('td.sc a') as HTMLElement | null;
+}
+
 export function initListview() {
+  addEventListener('scroll', () => { if (S.view === 'list') { coverRows(1200); drawRest(); } }, { capture: true, passive: true });
+  addEventListener('resize', () => { if (S.view === 'list') coverRows(); });
+  addEventListener('beforeprint', drawAllRows);
+  addEventListener('keydown', ev => { if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'f') drawAllRows(); });
   S.listSort = { key: 'value', dir: -1 };
   try { if (localStorage.getItem('pk-listmode') === 'areas') S.listMode = 'areas'; } catch (e) {}
 }

@@ -6,8 +6,10 @@ import { CATS, t } from "./i18n";
 import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSettled, panSchoolInside, prefersStill,
          resizeMap } from "./map";
 import { renderList } from "./programs";
+import { listRow } from "./listview";
 import { queryParts, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
 import { privateHtml, privMetaHtml, privProgrammes } from "./private";
+import { phoneSheet } from './layout';
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
@@ -59,16 +61,6 @@ export function applyUrlFilters(boot?) {
 // focusable too. So Tab and a VoiceOver swipe walked straight through the sheet
 // into a hundred invisible markers underneath. The four modal sheets already
 // avoid this via setModalTrap(); the most-used surface in the app did not.
-// where #side is the full-width sheet: phones, and iPad widths at Stor/Ekstra
-// stor text (the CSS rule of the same shape lives beside the 760px block)
-export const phoneSheet = () => {
-  const f = document.documentElement.dataset.font;
-  // a phone held sideways too: wider than 760px, but the 480px sheet stood over
-  // the right third of its landscape card (the CSS query is the same)
-  return matchMedia('(max-width: 760px), (max-width: 1023px) and (max-height: 480px)').matches
-    || (f === 'lg' && matchMedia('(max-width: 1024px)').matches)
-    || (f === 'xl' && matchMedia('(max-width: 1080px)').matches);
-};
 // The List view's three layouts; the CSS beside «the List view's three layouts»
 // explains the numbers: [two columns from, three columns from] per text size.
 // [split, wide] per text size: the CSS's 668px column (×1.15, ×1.3) plus the
@@ -100,6 +92,7 @@ export function listLayout() {
   if (anchor) document.getElementById(now === 'wide' ? 'listview' : 'app')!.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
   return lv;
 }
+export { phoneSheet };
 export const sheetFull = () => phoneSheet() || (S.view === 'list' && listLayout() === 'thin');
 export function sideTrap(on) {
   const m = document.getElementById('map');
@@ -285,7 +278,7 @@ export function closeSide(fromHistory?) {
   // From the list, focus goes back to the school's own row. The county select
   // at the top of the card scrolled a list read halfway down back up to it.
   const row = S.view === 'list' && closed
-    ? [...document.querySelectorAll('#listview td.sc a')].find(a => a.getAttribute('href') === schoolUrl(closed))
+    ? listRow(closed)
     : null;
   // Otherwise the first of these on screen: with a phone's panel folded both
   // selects are hidden, and focus() on a hidden one left focus on <body>.
@@ -303,6 +296,15 @@ export function closeSide(fromHistory?) {
   if (opener && !opener.matches(':focus-visible')) hideMapTip(opener);
 }
 
+/** The open sheet again, now that the rest of its school has arrived: the photo,
+    the address, the notes. The reader's focus and place stay where they were. */
+export function completeSide() {
+  const at = document.activeElement?.closest?.('#s-photo') ? '#s-photo .close:not(.bug)' : null;
+  const sc = document.querySelector('#side > .scroll'), top = sc?.scrollTop || 0;
+  renderSide();
+  if (sc) sc.scrollTop = top;
+  if (at) document.querySelector<HTMLElement>(at)?.focus({ preventScroll: true });
+}
 export function renderSide() {
   // current outlives closeSide, so a language or theme change would otherwise
   // rebuild the whole panel — minimap included — inside a zero-width box
@@ -310,7 +312,12 @@ export function renderSide() {
   const s = S.current;
   // photo header
   const ph = document.getElementById('s-photo');
+  // the photo already on screen stays on screen: the page may have carried it
+  // (prerender.ts), and a new <img> would ask for it and paint it again
+  const shown = ph!.querySelector<HTMLImageElement>('img[data-full]');
   ph!.innerHTML = photoHtml(s);
+  const img = ph!.querySelector<HTMLImageElement>('img[data-full]');
+  if (shown && img && shown.dataset.full === img.dataset.full) img.replaceWith(shown);
   // an optimiser that is not there, or a county URL that has expired since the
   // last build, should not leave a broken image in the header
   const pimg = ph!.querySelector('img');
@@ -326,7 +333,8 @@ export function renderSide() {
   }
   // no freely licensed photo exists for this school: show where it actually is
   dropMiniMap();
-  if (!s.photo && s.lat) buildMiniMap(s);
+  // (asked only once the photos are known: the first data file has none)
+  if (!s.photo && s.lat && (S.full || s._full)) buildMiniMap(s);
   // a private school's sheet is an info page: none of the blocks below, which
   // all read thresholds, are drawn for it (#side.priv hides them)
   const pv = document.getElementById('s-priv')!;
@@ -334,7 +342,7 @@ export function renderSide() {
   pv.hidden = !s.priv;
   if (s.priv) {
     document.getElementById('s-meta')!.innerHTML = privMetaHtml(s);
-    pv.innerHTML = privateHtml(s);
+    pv.innerHTML = S.full || s._full ? privateHtml(s) : '';
     stickHead();
     return;
   }

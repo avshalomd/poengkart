@@ -5,6 +5,7 @@
     --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --page: #f4f6f9;
+    --land: #fbf8f3; --sea: #b0d0d6;   /* Voyager's own, for the coastline shown before its tiles */
     --surface: rgba(255,255,255,.72);
     --surface-solid: #ffffff;
     /* --ink-3 carries every smallest string in the app — 9px legend labels,
@@ -62,6 +63,7 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --page: #0e1116;
+      --land: #0e0e0e; --sea: #2c353c;
       --surface: rgba(23,27,33,.72);
       --surface-solid: #171b21;
       --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
@@ -88,6 +90,7 @@
   :root[data-theme="dark"] {
       color-scheme: dark;
       --page: #0e1116;
+      --land: #0e0e0e; --sea: #2c353c;
       --surface: rgba(23,27,33,.72);
       --surface-solid: #171b21;
       --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
@@ -164,7 +167,18 @@
   /* isolate: the panel now comes before the map in the document (Tab order),
      and the map's controls share its z-index, so without their own stacking
      context they would paint over the panel instead of under it */
-  #map { flex: 1; min-width: 0; background: var(--page); isolation: isolate; }
+  #map { flex: 1; min-width: 0; position: relative; overflow: hidden; background: var(--page); isolation: isolate; }
+  /* the map before the map engine (stillmap.ts): a coastline in the tiles' own
+     two colours, under the same dots and buttons */
+  .stillmap { position: absolute; inset: 0; background: var(--land); }
+  .stillmap .maplibregl-canvas { inset: 0; outline-offset: -2px; }
+  .coast { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; background: var(--sea); }
+  .coast path { fill: var(--land); }
+  html:not([data-js]) .stillmap, html:not([data-js]) .maplibregl-control-container { visibility: hidden; }
+  /* what the page carries is written for a reader with nothing saved, in
+     Norwegian. For another reader the parts that are not true are held back
+     until the app has written its own (first.ts, boot.ts) */
+  html[data-still] #legend > *, html[data-still="off"] #panel > :not(.brand) { visibility: hidden; }
   .maplibregl-map { font: inherit; }
 
   /* Glass is for the chrome floating over the map (panel, legend, map buttons,
@@ -447,6 +461,8 @@
   #listview th .ar.on { opacity: 1; }
   #listview td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
   #listview tbody tr { cursor: pointer; }
+  /* rows that only hold the columns' widths (listview.ts, sizers) */
+  #listview tr.sizer { visibility: collapse; }
   #listview .sc { font-weight: 600; }
   #listview .sc a { color: inherit; text-decoration: none; }
   #listview .sc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

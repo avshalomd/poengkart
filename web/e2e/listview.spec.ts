@@ -7,7 +7,17 @@ test('Kart ⇄ Liste shows a sortable table of the visible schools and remembers
   await expect(page.locator('#listview')).toBeVisible();
   await expect(page.locator('#view-list')).toHaveAttribute('aria-pressed', 'true');
   const rows = page.locator('#listview tbody tr');
-  expect(await rows.count()).toBeGreaterThan(100);
+  // the table is drawn a screen at a time (listview.ts) and says how long it is …
+  const all = Number(await page.locator('#listview table').getAttribute('aria-rowcount')) - 1;
+  expect(all).toBeGreaterThan(100);
+  const now = () => page.evaluate(() => { (window as any).renderListView(); return document.querySelectorAll('#listview tbody tr').length; });
+  expect(await now()).toBeLessThan(100);
+  // … and is whole soon after, untouched: a phone's «Find on page» finds only what is drawn
+  await expect(rows).toHaveCount(all);
+  // or at once, for a reader who scrolls down before that
+  await now();
+  await page.locator('#listview .rows-rest').scrollIntoViewIfNeeded();
+  await expect.poll(async () => rows.count()).toBeGreaterThan(60);
   const firstBefore = await rows.first().textContent();
   // the header's own <button> does the sorting; the <th> around it takes no click
   await page.locator('#listview th').nth(1).locator('button').click();

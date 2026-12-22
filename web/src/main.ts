@@ -1,10 +1,5 @@
-// MapLibre's worker is served from our origin next to the module it imports
-// (tools/vendor-maplibre.mjs); the version is the one the build vendored.
-// The engine's stylesheet, and the app's own, are imported by
-// layouts/Base.astro so the page ships them in the <head> rather than waiting
-// for this script.
-import { setWorkerUrl } from 'maplibre-gl';
-setWorkerUrl(`/maplibre/${__MAPLIBRE_VER__}/maplibre-gl-worker.mjs`);
+// The stylesheets are in the page itself (layouts/Base.astro), and the map
+// engine is asked for once the first frame stands (map.ts loadEngine).
 import { initI18n } from './i18n'; import { initHelpers } from './helpers'; import { initChance } from './chance';
 import { initMap } from './map'; import { initChrome } from './chrome'; import { initSidebar } from './sidebar';
 import { initChart } from './chart'; import { initPrograms } from './programs'; import { initFeedback } from './feedback';

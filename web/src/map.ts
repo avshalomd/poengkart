@@ -1,12 +1,14 @@
-import { LngLatBounds, Map as GLMap } from 'maplibre-gl';
-import type { IControl } from 'maplibre-gl';
+import type { Map as GLMap } from 'maplibre-gl';
 import Supercluster from 'supercluster';
-import { framePad } from "./boot";
 import { bucketColor, bucketOf, chanceMode, pct, renderChoices, schoolChance } from "./chance";
 import { legendZoomHint, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { colorFor, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, progName, schoolPressure, shownPrograms, shownSchools, visibleCount, yearSpan, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
-import { EASE, play } from "./motion";
+import { drawCoast } from "./coast";
+import { Box } from "./geo";
+import { cardCrowded, framePad, phoneCard } from "./layout";
+import { EASE, play, quiet } from "./motion";
+import { type AppMap, type MapButton, StillMap } from "./stillmap";
 import { say } from "./tips";
 import { privProgrammes, privTipLine } from "./private";
 import { renderListView } from "./listview";
@@ -52,59 +54,122 @@ const CLUSTER_MAX_ZOOM = 9;   // clusters up to here; from zoom 10 every school 
 const MAX_ZOOM = 18;
 const MIN_ZOOM = -1;          // Leaflet's 0
 
-// [lat, lon] pairs, as the data gives them
-export function boundsOf(pts: [number, number][]) {
-  const b = new LngLatBounds([pts[0][1], pts[0][0]], [pts[0][1], pts[0][0]]);
-  for (const [lat, lon] of pts) b.extend([lon, lat]);
-  return b;
-}
-export function padBounds(b: LngLatBounds, f: number) {
-  const dx = (b.getEast() - b.getWest()) * f, dy = (b.getNorth() - b.getSouth()) * f;
-  return new LngLatBounds([b.getWest() - dx, b.getSouth() - dy], [b.getEast() + dx, b.getNorth() + dy]);
-}
 const visiblePts = () => visibleSchools().filter(s => s.lat).map(s => [s.lat, s.lon] as [number, number]);
 
+/* ---------- the two maps ---------- */
+// The app opens on the still map (stillmap.ts), which needs no download, and
+// the engine takes its place when it has come. Everything else in the app
+// talks to S.map and cannot tell which of them it is.
 export function createMap() {
-  const container = document.getElementById('map')!;
-  S.map = new GLMap({
+  const m = new StillMap(document.getElementById('map')!, {
     // minZoom −1 is Leaflet's 0: MapLibre's own default is −2, a whole zoom
     // further out than the app ever showed (the world twice over on one screen)
-    container, style: styleUrl(), maxZoom: MAX_ZOOM, minZoom: MIN_ZOOM,
-    attributionControl: { compact: false },
-    bounds: S.HOME!, fitBoundsOptions: { padding: framePad() },
-    // the canvas is a region a screen reader lands in: name it in the app's
-    // language from the first paint, not from updateMapLabels a tick later
-    locale: { 'Map.Title': t('viewMap') },
-    // MapLibre itself turns every flight into a jump under reduced motion
-    // (respectPrefersReducedMotion); the tile fade is the one thing it keeps
-    fadeDuration: prefersStill() ? 0 : 300,
-    // …and the fling after a drag is the other: the inertia handler is not a
-    // flight, so the preference never reaches it. maxSpeed 0 clamps the drag
-    // velocity to nothing, so the map stops where the finger does — Leaflet's
-    // `inertia: false`. The other inertia options keep their defaults.
-    dragPan: prefersStill() ? { maxSpeed: 0 } : true,
+    maxZoom: MAX_ZOOM, minZoom: MIN_ZOOM, bounds: S.HOME!, padding: framePad(), label: t('viewMap'),
   });
-  S.map.addControl(zoomControl(), 'bottom-right');
-  S.map.on('move', positionPane);
-  S.map.on('movestart', () => { unspider(); endWave(); });
-  S.map.on('moveend', () => { renderClusters(); });
-  S.map.on('zoom', () => { if (S.loc) sizeLocRing(); });
-  // a blocked tile host is a blank map with the dots still on it, as before;
+  S.map = m;
+  m.addControl(zoomControl());
+  followMap(m);
+}
+function followMap(m: AppMap) {
+  m.on('move', positionPane);
+  m.on('movestart', () => { unspider(); endWave(); });
+  m.on('moveend', () => { renderClusters(); });
+  m.on('zoom', () => { if (S.loc) sizeLocRing(); });
+}
+
+let engine: Promise<typeof import('maplibre-gl')> | null = null;
+/** MapLibre itself, asked for once; a failed request may be tried again. */
+export function loadEngine() {
+  return engine ??= import('maplibre-gl').then(gl => {
+    // the worker is served from our origin next to the module it imports
+    // (tools/vendor-maplibre.mjs); the version is the one the build vendored
+    gl.setWorkerUrl(`/maplibre/${__MAPLIBRE_VER__}/maplibre-gl-worker.mjs`);
+    return gl;
+  }).catch(e => { engine = null; throw e; });
+}
+/** Put the engine where the still map stands: same centre, same zoom, the very
+    same dots and buttons, so all a reader sees is the towns and roads arriving.
+    False when this browser could not build it (the caller falls to the list);
+    an engine that could not be downloaded leaves the still map working. */
+export async function mountEngine(): Promise<boolean> {
+  const still = S.map;
+  if (!(still instanceof StillMap)) return true;
+  let gl: typeof import('maplibre-gl');
+  try { gl = await loadEngine(); } catch (e) { console.error('map:', e); return true; }
+  await quiet();
+  await still.atRest();
+  if (S.map !== still) return true;                // mounted, or gone, while this waited
+  const container = still.getContainer(), at = still.getCenter();
+  let m: GLMap;
+  try {
+    m = new gl.Map({
+      container, style: styleUrl(), maxZoom: MAX_ZOOM, minZoom: MIN_ZOOM,
+      attributionControl: { compact: false },
+      center: [at.lng, at.lat], zoom: still.getZoom(),
+      // the canvas is a region a screen reader lands in: name it in the app's
+      // language from the first paint, not from updateMapLabels a tick later
+      locale: { 'Map.Title': t('viewMap') },
+      // MapLibre itself turns every flight into a jump under reduced motion
+      // (respectPrefersReducedMotion); the tile fade is the one thing it keeps
+      fadeDuration: prefersStill() ? 0 : 300,
+      // …and the fling after a drag is the other: the inertia handler is not a
+      // flight, so the preference never reaches it. maxSpeed 0 clamps the drag
+      // velocity to nothing, so the map stops where the finger does — Leaflet's
+      // `inertia: false`. The other inertia options keep their defaults.
+      dragPan: prefersStill() ? { maxSpeed: 0 } : true,
+    });
+  } catch (e) {
+    console.error('map:', e);
+    still.remove();
+    return false;
+  }
+  const map = m as unknown as AppMap;
+  // moving an element drops the focus it holds: note who had it
+  const held = document.activeElement as HTMLElement | null, onCanvas = held === still.getCanvas();
+  const inMap = !!held && container.contains(held);
+  S.map = map;
+  // the coastline lies over the canvas until the tiles are on it, so the
+  // country is never swapped for a blank sheet or for half of one
+  const coast = still.root.querySelector('.coast'), box = map.getCanvasContainer();
+  if (coast) box.appendChild(coast);
+  if (pane) box.appendChild(pane);
+  for (const b of still.controls) map.addControl({ onAdd: () => b, onRemove: () => b.remove() }, 'bottom-right');
+  still.remove();
+  followMap(map);
+  if (coast) keepCoast(m, coast);
+  if (inMap) (onCanvas ? map.getCanvas() : held!).focus({ preventScroll: true });
+  positionPane();
+  // a blocked tile host is a map of the coastline with the dots still on it;
   // say so once in the console rather than once per tile
   const seen = new Set<string>();
-  S.map.on('error', e => {
+  m.on('error', e => {
     const msg = String((e as any)?.error?.message || e);
     if (!seen.has(msg)) { seen.add(msg); console.error('map:', msg); }
   });
+  return true;
+}
+function keepCoast(m: GLMap, coast: Element) {
+  const c = m.getContainer(), draw = () => drawCoast(coast, m, c.clientWidth, c.clientHeight);
+  draw();
+  let tiles = false;
+  m.on('sourcedata', e => { if ((e as any).tile) tiles = true; });
+  m.on('move', draw);
+  m.on('resize', draw);
+  m.on('idle', function done() {
+    if (!tiles) return;                            // nothing has come: the coast is the map
+    m.off('move', draw); m.off('resize', draw); m.off('idle', done);
+    const a = prefersStill() ? null : play(coast, [{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease' });
+    if (a) a.finished.then(() => coast.remove(), () => coast.remove()); else coast.remove();
+  });
 }
 export function fitHome(animate: boolean) {
-  S.map!.fitBounds(S.HOME!, { padding: framePad(), animate });
+  S.map!.fitBounds(S.HOME!.toArray(), { padding: framePad(), animate });
 }
 // the schools the filters leave, framed; false when there is nothing to frame
 export function fitVisible(animate: boolean) {
   const pts = visiblePts();
   if (!pts.length) return false;
-  S.map!.fitBounds(padBounds(boundsOf(pts), 0.08), { padding: framePad(), animate, duration: 600 });
+  S.map!.fitBounds(Box.of(pts).pad(0.08).toArray(), { padding: framePad(), animate, duration: 600 });
   return true;
 }
 export function viewSchool(s: School, zoom: number, animate = true) {
@@ -130,13 +195,13 @@ export function onceSettled(fn: () => void) {
 /* ---------- controls ---------- */
 // The app's own zoom buttons: MapLibre's are fixed-colour SVG backgrounds
 // that cannot take the glass chrome's ink colour. Labelled by updateZoomAria.
-export function zoomControl(): IControl {
+export function zoomControl(): MapButton {
   let div: HTMLElement;
   return {
-    onAdd(map) {
+    onAdd() {
       div = document.createElement('div');
       div.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-      for (const [cls, glyph, fn] of [['pk-zoom-in', '+', () => map.zoomIn()], ['pk-zoom-out', '−', () => map.zoomOut()]] as const) {
+      for (const [cls, glyph, fn] of [['pk-zoom-in', '+', () => S.map!.zoomIn()], ['pk-zoom-out', '−', () => S.map!.zoomOut()]] as const) {
         const b = document.createElement('button');
         b.type = 'button'; b.className = `pk-zoom ${cls}`; b.textContent = glyph;
         b.addEventListener('click', fn);
@@ -153,9 +218,36 @@ export function zoomControl(): IControl {
 // in one pane over the canvas, moved with map.project() on every `move` — as
 // Leaflet moved its SVG. Nothing here depends on the style, so a blocked tile
 // host leaves the schools drawn on a blank map.
-export type Rec = { el: HTMLElement; s: School; lngLat: [number, number]; line: string; html: string; bucket: string;
+// A record's element and its texts are made when something first asks for them:
+// at the opening view all but a handful of the 375 schools sit inside a
+// cluster, and building a dot and a tooltip for each was most of a redraw.
+export type Rec = { readonly el: HTMLElement; s: School; lngLat: [number, number]; readonly line: string; readonly html: string; bucket: string;
+  /** what the dot looks like, as its style attribute; '' for a private school's (the stylesheet's own) */
+  css: () => string;
+  /** the element if the map has drawn it, without making one */
+  drawn: () => HTMLElement | null;
   /** pixels to the side of the coordinate, for schools that share an address (drawMarkers) */
   dx?: number };
+function lazyRec(s: School, bucket: string, css: () => string, build: () => HTMLElement, lineOf: () => string, htmlOf: (line: string) => string): Rec {
+  let el: HTMLElement | null = null, line: string | null = null, html: string | null = null;
+  const rec: Rec = {
+    s, bucket, css, lngLat: [s.lon, s.lat],
+    drawn: () => el,
+    get line() { return line ??= lineOf(); },
+    get html() { return html ??= htmlOf(rec.line); },
+    get el() {
+      if (el) return el;
+      const e = el = build();
+      e.addEventListener('mouseenter', () => showMapTip(rec));
+      e.addEventListener('mouseleave', () => { if (document.activeElement !== e) hideMapTip(e); });
+      e.addEventListener('click', () => openSide(s));
+      e.addEventListener('dblclick', ev => ev.stopPropagation());   // don't zoom the map underneath
+      byEl.set(e, rec);
+      return e;
+    },
+  };
+  return rec;
+}
 type Placed = { el: HTMLElement; lngLat: [number, number]; dx: number; dy: number };
 let pane: HTMLElement | null = null;
 let tip: HTMLElement | null = null;
@@ -187,9 +279,12 @@ function getPane() {
   pane.addEventListener('keydown', ev => {
     if (['+', '-', '=', '_'].includes(ev.key)) ev.stopPropagation();
   });
-  S.map!.getCanvasContainer().appendChild(pane);
+  const box = S.map!.getCanvasContainer();
+  box.querySelector(':scope > .pk-pane')?.remove();        // the picture the page carried
+  box.appendChild(pane);
   return pane;
 }
+export const placedNow = (): readonly Placed[] => placed;
 function setPos(el: HTMLElement, lngLat: [number, number], dx = 0, dy = 0) {
   const p = S.map!.project(lngLat);
   el.style.transform = `translate(-50%,-50%) translate(${p.x + dx}px,${p.y + dy}px)`;
@@ -437,12 +532,15 @@ export function dropMiniMap() {
   if (S.miniMapRO) { S.miniMapRO.disconnect(); S.miniMapRO = null; }
   if (S.miniMap) { S.miniMap.remove(); S.miniMap = null; }
 }
-export function buildMiniMap(s: School) {
+export async function buildMiniMap(s: School) {
   dropMiniMap();
   const c = document.getElementById('s-minimap');
   if (!c) return;
   if (!hasWebGL()) { c.classList.add('off'); return; }
-  S.miniMap = new GLMap({
+  let gl: typeof import('maplibre-gl');
+  try { gl = await loadEngine(); } catch (e) { c.classList.add('off'); return; }
+  if (!c.isConnected || S.miniMap) return;         // the sheet moved on while the engine came
+  S.miniMap = new gl.Map({
     container: c, style: styleUrl(), center: [s.lon, s.lat], zoom: 15,
     interactive: false, attributionControl: false, fadeDuration: 0,
     // its canvas is named too, or the sheet's location map answered a screen
@@ -495,7 +593,10 @@ export function recolourMap() {
   if (S.view === 'list' || !S.map || !pane) { drawMarkers(); return; }
   endWave();
   const before = new Map<School, { el: HTMLElement; bg: string; bc: string; bs: string; w: number }>();
-  for (const [s, r] of recs) if (r.el.isConnected) before.set(s, { el: r.el, bg: r.el.style.backgroundColor, bc: r.el.style.borderColor, bs: r.el.style.borderStyle, w: parseFloat(r.el.style.width) });
+  for (const [s, r] of recs) {
+    const el = r.drawn();
+    if (el?.isConnected) before.set(s, { el, bg: el.style.backgroundColor, bc: el.style.borderColor, bs: el.style.borderStyle, w: parseFloat(el.style.width) });
+  }
   const wasCluster = new Map<string, HTMLElement>();
   for (const el of clusterEls.values()) if (el.isConnected) wasCluster.set(el.style.transform, el);
   drawMarkers();
@@ -510,6 +611,7 @@ export function recolourMap() {
       : Math.hypot(b.left + b.width / 2 - ox, b.top + b.height / 2 - oy);
   };
   for (const [s, r] of recs) {
+    if (!r.drawn()) continue;                    // inside a cluster
     const old = before.get(s), d = onScreen(r.el);
     if (d === null || !old || (old.bg === r.el.style.backgroundColor && old.w === parseFloat(r.el.style.width) && old.bs === r.el.style.borderStyle)) continue;
     jobs.push({ el: r.el, d, old, ghost: old.bs !== r.el.style.borderStyle ? old.el : undefined });
@@ -571,18 +673,15 @@ export function drawMarkers() {
   // chance. It joins the clusters (bucket 'none'), so a cluster's count is
   // every school under it.
   for (const s of visiblePrivate()) {
-    const el = document.createElement('div');
-    el.className = 'pk-dot pk-priv';
-    el.dataset.pkBucket = 'none';
-    el.dataset.pkRadius = '7';
-    const line = privTipLine(s);
-    const html = `<div class="n">${esc(s.name)}</div><div class="v">${line}</div><div class="h">${t('privTipHint')}</div>`;
-    const rec: Rec = { el, s, lngLat: [s.lon, s.lat], line, html, bucket: 'none' };
-    el.addEventListener('mouseenter', () => showMapTip(rec));
-    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hideMapTip(el); });
-    el.addEventListener('click', () => openSide(s));
-    el.addEventListener('dblclick', ev => ev.stopPropagation());
-    recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
+    const rec = lazyRec(s, 'none', () => '', () => {
+      const el = document.createElement('div');
+      el.className = 'pk-dot pk-priv';
+      el.dataset.pkBucket = 'none';
+      el.dataset.pkRadius = '7';
+      return el;
+    }, () => privTipLine(s),
+    line => `<div class="n">${esc(s.name)}</div><div class="v">${line}</div><div class="h">${t('privTipHint')}</div>`);
+    recs.set(s, rec); drawn.push(rec);
     points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket: 'none', priv: 1 } });
   }
   for (const s of visibleSchools()) {
@@ -591,7 +690,7 @@ export function drawMarkers() {
     const v = st8.kind === 'points' ? st8.v : null;
     // with points set the dot answers "can I get in here", not "how hard is it"
     const ch = chanceMode() ? schoolChance(s, S.mapCat, S.myPoints) : null;
-    const style = chanceMode()
+    const styleOf = () => chanceMode()
       ? (ch
         ? { radius: 7 + 5 * ((ch.likely + ch.possible) / ch.n), weight: 2.5,
             color: cssVar('--dot-ring'), fillColor: bucketColor(bucketOf(ch.best)), fillOpacity: 0.96 }
@@ -613,56 +712,61 @@ export function drawMarkers() {
       ? { radius: 8, weight: 2, color: cssVar('--accent'), fillColor: cssVar('--accent'), fillOpacity: 0.35 }
       : { radius: 7.5, weight: 2, color: cssVar('--dot-ring'), fillColor: cssVar('--context'), fillOpacity: 0.9 };
     const bucket = ch ? bucketOf(ch.best) : 'none';
-    const el = document.createElement('div');
-    el.className = 'pk-dot';
-    // Leaflet's stroke straddled the radius, so a dot measured 2r + weight
-    // across on the tiles: the box is that wide, the border drawn inside it
-    el.style.width = el.style.height = (2 * style.radius + style.weight) + 'px';
-    el.style.border = `${style.weight}px ${(style as any).dashed ? 'dashed' : 'solid'} ${style.color}`;
-    el.style.background = `color-mix(in srgb, ${style.fillColor} ${Math.round(style.fillOpacity * 100)}%, transparent)`;
-    el.dataset.pkBucket = bucket;
-    el.dataset.pkRadius = String(style.radius);
-    let line;
-    if (chanceMode()) {
-      line = (S.mapCat === 'all' ? '' : `${CATS[S.mapCat][S.lang]}: `) + (ch
-        ? t('tipChance', fmtAvg(S.myPoints), ch.likely, ch.possible, ch.unlikely, ch.n, ch.year)
-          + `<br>${t('tipBest', pct(ch.best), esc(progName(ch.bestProg)))}`
-        : HELD_OUT.has(s.fylke) ? t('heldOutForecast', s.fylke) : t('tipNoForecast'));
-    } else if (S.mapCat === 'all') {
-      if (st8.kind === 'points') {
-        line = (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total)) +
-               (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '') +
-               `<br>${t('tipTop')} ${fmt(st8.top)} · ${esc(progName(st8.topProg))}`;
-      } else if (st8.kind === 'open') {
-        line = t('tipAllOpen', st8.year);
-      } else if (st8.kind === 'zero') {
-        line = `${zeroLabel(st8.zeroN, st8.openN)} (${st8.year})`;
-      } else if (st8.kind === 'stale') {
-        line = t('tipStale', st8.year);
+    const css = () => {
+      const { radius, weight, dashed, color, fillColor, fillOpacity } = styleOf() as any;
+      // Leaflet's stroke straddled the radius, so a dot measured 2r + weight
+      // across on the tiles: the box is that wide, the border drawn inside it
+      const d = +(2 * radius + weight).toFixed(2);
+      return `width:${d}px;height:${d}px;border:${weight}px ${dashed ? 'dashed' : 'solid'} ${color};`
+        + `background-color:color-mix(in srgb, ${fillColor} ${Math.round(fillOpacity * 100)}%, transparent)`;
+    };
+    const build = () => {
+      const el = document.createElement('div');
+      el.className = 'pk-dot';
+      el.style.cssText = css();
+      el.dataset.pkBucket = bucket;
+      el.dataset.pkRadius = String(styleOf().radius);
+      return el;
+    };
+    const lineOf = () => {
+      let line;
+      if (chanceMode()) {
+        line = (S.mapCat === 'all' ? '' : `${CATS[S.mapCat][S.lang]}: `) + (ch
+          ? t('tipChance', fmtAvg(S.myPoints), ch.likely, ch.possible, ch.unlikely, ch.n, ch.year)
+            + `<br>${t('tipBest', pct(ch.best), esc(progName(ch.bestProg)))}`
+          : HELD_OUT.has(s.fylke) ? t('heldOutForecast', s.fylke) : t('tipNoForecast'));
+      } else if (S.mapCat === 'all') {
+        if (st8.kind === 'points') {
+          line = (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total)) +
+                 (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '') +
+                 `<br>${t('tipTop')} ${fmt(st8.top)} · ${esc(progName(st8.topProg))}`;
+        } else if (st8.kind === 'open') {
+          line = t('tipAllOpen', st8.year);
+        } else if (st8.kind === 'zero') {
+          line = `${zeroLabel(st8.zeroN, st8.openN)} (${st8.year})`;
+        } else if (st8.kind === 'stale') {
+          line = t('tipStale', st8.year);
+        } else {
+          const sy: any = yearSpan(s);
+          line = t('tipNoData', sy ? sy.split('–').pop() : S.DATA!.years[S.DATA!.years.length - 1]);
+        }
       } else {
-        const sy: any = yearSpan(s);
-        line = t('tipNoData', sy ? sy.split('–').pop() : S.DATA!.years[S.DATA!.years.length - 1]);
+        line = st8.kind === 'points'
+               ? `${CATS[S.mapCat][S.lang]}: ` + (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total))
+                 + (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '')
+             : st8.kind === 'open' ? `${CATS[S.mapCat][S.lang]}: ${t('allIn').toLowerCase()} (${st8.year})`
+             : st8.kind === 'zero' ? `${CATS[S.mapCat][S.lang]}: ${zeroLabel(st8.zeroN, st8.openN).toLowerCase()} (${st8.year})`
+             : st8.kind === 'stale' ? `${CATS[S.mapCat][S.lang]}: ` + t('tipStale', st8.year)
+             : `${CATS[S.mapCat][S.lang]}: ${lensNoFigure(s)}`;
       }
-    } else {
-      line = st8.kind === 'points'
-             ? `${CATS[S.mapCat][S.lang]}: ` + (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total))
-               + (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '')
-           : st8.kind === 'open' ? `${CATS[S.mapCat][S.lang]}: ${t('allIn').toLowerCase()} (${st8.year})`
-           : st8.kind === 'zero' ? `${CATS[S.mapCat][S.lang]}: ${zeroLabel(st8.zeroN, st8.openN).toLowerCase()} (${st8.year})`
-           : st8.kind === 'stale' ? `${CATS[S.mapCat][S.lang]}: ` + t('tipStale', st8.year)
-           : `${CATS[S.mapCat][S.lang]}: ${lensNoFigure(s)}`;
-    }
-    const html = `<div class="n">${esc(s.name)}</div><div class="v">${line}</div>` +
+      return line;
+    };
+    const rec = lazyRec(s, bucket, css, build, lineOf, line => `<div class="n">${esc(s.name)}</div><div class="v">${line}</div>` +
       `<div class="v">${t('tipPrograms', visibleCount(s), yearSpan(s, shownPrograms(s)))}` +
       ` · <span class="round${s.round ? '' : ' unknown'}">` +
       `${s.round ? t('roundChip', s.round) : t('roundUnknown')}</span></div>` +
-      `<div class="h">${t('tipHint')}</div>`;
-    const rec: Rec = { el, s, lngLat: [s.lon, s.lat], line, html, bucket };
-    el.addEventListener('mouseenter', () => showMapTip(rec));
-    el.addEventListener('mouseleave', () => { if (document.activeElement !== el) hideMapTip(el); });
-    el.addEventListener('click', () => openSide(s));
-    el.addEventListener('dblclick', ev => ev.stopPropagation());   // don't zoom the map underneath
-    recs.set(s, rec); byEl.set(el, rec); drawn.push(rec);
+      `<div class="h">${t('tipHint')}</div>`);
+    recs.set(s, rec); drawn.push(rec);
     points.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] }, properties: { school: s, bucket } });
   }
   // Private schools often share a building (three at one address in Oslo), and
@@ -690,8 +794,10 @@ export function drawMarkers() {
   // nothing a keyboard could reach. Label whatever is on screen now, and again
   // after every render.
   const labelPoints = () => {
-    for (const { el, s, line } of drawn) {
-      if (el.dataset.pkKeyed) continue;
+    for (const rec of drawn) {
+      const el = rec.drawn(), s = rec.s;
+      if (!el || el.dataset.pkKeyed) continue;    // inside a cluster: labelled when it comes out
+      const line = rec.line;
       el.dataset.pkKeyed = '1';                   // keyboard access (WCAG 2.1.1)
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');
@@ -849,7 +955,7 @@ export function setStale(v) {
 // the whole of what is shown, padded: the map's first view and its home button
 export function homeBounds() {
   const pts = shownSchools().filter(s => s.lat).map(s => [s.lat, s.lon] as [number, number]);
-  return padBounds(boundsOf(pts), 0.06);
+  return Box.of(pts).pad(0.06);
 }
 // the scope has nothing to say where the county publishes Vg1 only
 export const laterPublished = () => shownSchools().some(s => (S.mapFylke === 'all' || s.fylke === S.mapFylke)
@@ -870,7 +976,7 @@ export function renderPanelSum() {
   document.getElementById('panel-sum-t')!.innerHTML = parts.map(([l, v], i) =>
     `<span class="ln"><span class="vh">${i ? ', ' : ''}${esc(l)}: </span>${esc(v)}</span>`).join('');
 }
-export const panelFolds = () => S.view === 'map' && matchMedia('(max-width: 560px), (max-height: 480px)').matches;
+export const panelFolds = () => S.view === 'map' && phoneCard();
 export function foldPanel(fold) {
   if (fold && !panelFolds()) return;
   if (fold === document.body.classList.contains('panel-folded')) return;
@@ -879,15 +985,9 @@ export function foldPanel(fold) {
   if (fold && S.choicesOpen) { S.choicesOpen = false; renderChoices(); }
   document.body.classList.toggle('panel-folded', fold);
 }
-// A phone whose browser leaves the page under ~620px of height (Samsung
-// Internet's bottom toolbar on a 360×800 screen, Android's text zoom) caps the
-// unfolded card above its last row, and the wish list sat scrolled out of it
-// with nothing to say it was there. Such a card starts folded: the fold that
-// the first touch on the map would make anyway. Boot only: a card the reader
-// unfolds, or one shrunk by the keyboard, scrolls as it did.
+// a phone's card that does not fit starts folded (layout.ts cardCrowded)
 export function foldIfCrowded() {
-  const p = document.getElementById('panel');
-  if (p && panelFolds() && p.scrollHeight > p.clientHeight + 1) foldPanel(true);
+  if (S.view === 'map' && cardCrowded()) foldPanel(true);
 }
 export function unfoldPanel(ev) {
   foldPanel(false);

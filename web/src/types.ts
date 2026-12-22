@@ -150,6 +150,8 @@ export interface School {
   /** Not in the JSON: progKeyMap() caches each programme's wish key on the
       school object it built it from (chance.ts). */
   _pk?: Map<Program, string>;
+  /** Not in the JSON: the full record has been added (core.ts mergeSchool) */
+  _full?: boolean;
 }
 
 export interface County {
@@ -311,6 +313,8 @@ declare global {
     /* `va` is Vercel Analytics: the page loads it from /_vercel/insights, so it
        may or may not be there, and the two call sites already guard on that. */
     va?: (...a: any[]) => void;
+    /** what was pressed and typed before the app had loaded (first.ts) */
+    pkEarly?: { fields: Record<string, { type: string; value: string }>; click: { el: Element; x: number; y: number } | null; off(): void };
   }
   /* the maplibre-gl version the build vendored under /maplibre/<v>/ (astro.config.mjs `define`) */
   const __MAPLIBRE_VER__: string;

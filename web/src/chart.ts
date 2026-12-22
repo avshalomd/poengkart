@@ -99,7 +99,7 @@ export function drawChart() {
 
   // the y-domain follows the data: a fixed 10-50 window flattened every school
   // whose thresholds run above 50 (Sauda ambulansefag sits at 51-54)
-  const nums = series.flatMap(p => Object.values(p.values).filter(isPoints));
+  const nums: number[] = series.flatMap(p => (Object.values(p.values) as any[]).filter(isPoints));
   let LO = 10, HI = 50;
   if (nums.length) {
     LO = Math.max(0, Math.floor((Math.min(...nums) - 3) / 5) * 5);

@@ -2,18 +2,20 @@ import { closeCalc, loadCalc } from "./calc";
 import { renderChoices, renderPointsField, storedPoints } from "./chance";
 import { liftMapControls, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { closeContact } from "./feedback";
+import { mergeLate, unpackCore } from "./core";
 import { esc } from "./helpers";
 import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
 import { setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
 import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, hasWebGL, homeBounds,
-         resizeMap, setMapStyle, viewSchool } from "./map";
+         mountEngine, resizeMap, setMapStyle, viewSchool } from "./map";
+import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
 import { closeSearchOv, openSearchOv, pickOv, renderOvList, searchMode } from "./searchov";
 import { adoptLegacyUrl, pathSegments, schoolFromUrl, syncUrl, unresolvedFromPath } from "./router";
-import { applyUrlFilters, closeSide, openSide, renderSide, sideTrap } from "./sidebar";
+import { applyUrlFilters, closeSide, completeSide, openSide, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
 import { hideTip } from "./tips";
 
@@ -25,31 +27,6 @@ export function updateMapLabels() {
   if (!S.map) return;
   S.map.getCanvas().setAttribute('aria-label', t('viewMap'));
 }
-export function framePad(): { top: number; left: number; bottom: number; right: number } {
-  // The panel and legend float over the map, so fit the country into what is
-  // actually visible. Each pad is capped: on a phone held sideways the panel
-  // is over half the width, and paying that in full squeezed Norway into the
-  // right-hand third and dropped the zoom a whole step.
-  const box = id => document.getElementById(id)!.getBoundingClientRect();
-  const p = box('panel'), l = box('legend');
-  const cap = (v, max) => Math.max(12, Math.min(Math.round(v), Math.round(max)));
-  // On a short screen every pixel of height counts, and the legend sits
-  // bottom-left while the country sits centre-right — let the map run under it
-  // rather than shrink the whole of Norway to avoid a corner.
-  // The private schools' key is one more row on the legend. Beside a map wider
-  // than a phone the left pad already clears the legend's column, so the frame
-  // is not shrunk for that row: on a 900px-high screen its 21px took the
-  // opening view from zoom 5.02 to 4.98 and a whole level of clusters with it
-  // (28 became 13).
-  const key = document.querySelector<HTMLElement>('#legend .key-priv');
-  const keyRow = innerWidth > 560 && key && !key.hidden
-    ? key.offsetHeight + (parseFloat(getComputedStyle(key).marginTop) || 0) : 0;
-  const bottom = innerHeight <= 480 ? 12
-    : cap(innerHeight - l.top - keyRow + 12, innerHeight * 0.3);
-  if (innerWidth <= 560) return { left: 12, top: cap(p.height + 22, innerHeight * 0.34), right: 12, bottom };
-  return { left: cap(p.right + 12, innerWidth * 0.32), top: 12, right: 12, bottom };
-}
-
 // Without the dataset — or with one the map cannot be built from — every
 // render is a no-op and the page settles into empty chrome over a grey
 // rectangle with nothing to explain it. A build that shipped 195 schools and
@@ -67,6 +44,8 @@ export function bootFailed(subKey) {
      <p>${esc(t(subKey))}</p>
      <button class="cta" onclick="location.reload()">${esc(t('bootRetry'))}</button></div>`;
 }
+
+export { framePad } from './layout';
 
 export async function main() {
   loadPrefs();
@@ -90,38 +69,28 @@ export async function main() {
   // address names no school; a school path is titled by openSide below, and a
   // path no school answers to falls back after the data has been read.
   if (!pathSegments()) document.title = t('pageTitle');
-  // both requests leave together (and were already preloaded from <head>);
-  // the forecast is optional: without it the points field stays hidden and
-  // the app is exactly what it was
-  // a megabyte of data on a slow link is a blank card for many seconds:
-  // say so, in the failure screen's own place
-  document.getElementById('map')!.insertAdjacentHTML('beforeend',
-    `<div class="boot-fail boot-pending" aria-live="polite"><p class="big">${esc(t('bootLoading'))}</p></div>`);
-  // A connection that opens and then says nothing never rejects, and «Laster
-  // kartet …» stood for as long as the tab did: no Retry for the dataset, and
-  // a stalled forecast held up a map that needs none. Each request gets a
-  // clock that covers the body as well; 110 kB takes 18 s on a 2G link.
-  const timed = <T>(url: string, ms: number, read: (r: Response) => Promise<T>) => {
-    const c = new AbortController(), timer = setTimeout(() => c.abort(), ms);
-    return fetch(url, { signal: c.signal }).then(read).finally(() => clearTimeout(timer));
-  };
-  const modelReq = timed('/data/model.json', 20000, async r => r.ok ? await r.json() : null).catch(() => null);
-  // the private schools' info cards are optional too: without the file the map is the public schools alone
-  const privReq = timed('/data/private.json', 20000, async r => r.ok ? await r.json() : null).catch(() => null);
+  // One small file holds what the first frame, the filters, the list, the
+  // search and the chances read (core.ts); <head> has already asked for it.
+  // Where it takes long, say so: until then the page stands on the picture it
+  // carried, and what is pressed there is kept for replayEarly below.
+  const slow = setTimeout(() => toast(t('bootLoading'), 6000), 4000);
   try {
-    await timed('/data/schools.json', 45000, async r => {
+    await timed('/data/core.json', 45000, async r => {
       if (!r.ok) throw new Error(String(r.status));
-      S.DATA = await r.json();
+      const core = unpackCore(await r.json());
+      S.DATA = core.data;
+      if (core.model) S.MODEL = core.model;
+      S.PRIV = core.priv;
+      S.full = false;
       try { S.DATA_STAMP = r.headers.get('last-modified') || ''; } catch (e) {}
     });
+    // a school's page carries its own school whole: its sheet is drawn once
+    const own = document.getElementById('own-school');
+    if (own) mergeLate(S.DATA!.schools, [JSON.parse(own.textContent!)]);
     performance.mark('pk:data');
   } catch (e) {
     return bootFailed('bootFailSub');
-  }
-  const model = await modelReq;
-  if (model) S.MODEL = model;
-  const priv = await privReq;
-  if (priv && Array.isArray(priv.schools)) S.PRIV = priv.schools;
+  } finally { clearTimeout(slow); }
   performance.mark('pk:model');
   try {
     const sp = storedPoints(localStorage.getItem('pk-points'));
@@ -136,24 +105,10 @@ export async function main() {
   // showing one county. Fit first, synchronously, and treat the deferred pass
   // purely as a correction for a pane that was still laying out.
   S.HOME = homeBounds();
-  document.querySelector('#map .boot-pending')?.remove();
   if (hasWebGL()) {
-    // The probe says the browser can make a WebGL2 context; the map asks for
-    // one of its own, and MapLibre throws (GPUInitializationError) from the
-    // constructor when that one fails — a driver blocklist, a lost context, a
-    // machine already at its handful of live contexts. Unguarded that rejected
-    // main() and the reader got the boot-failure screen instead of the list the
-    // spec gives a browser with no map (decision 1). The `!S.map` branch below
-    // does the rest: list view, a disabled toggle and the notice.
-    try {
-      createMap();
-      updateMapLabels();
-      addLocateControl();
-      updateZoomAria();
-    } catch (e) {
-      console.error('map:', e);
-      S.map = null;
-    }
+    createMap();
+    addLocateControl();
+    updateZoomAria();
   }
   let touched = false;
   if (S.map) {
@@ -302,7 +257,8 @@ export async function main() {
     if (!document.getElementById('searchov')!.hidden) { closeSearchOv(); return; }
     if (document.getElementById('side')!.classList.contains('open')) closeSide();
   });
-  renderPanel(); renderLegend(); renderCatNote(); drawMarkers(); renderChoices();
+  // the dots are drawn by setView below, once the address has had its say
+  renderPanel(); renderLegend(); renderCatNote(); renderChoices();
   // a shared link carries the selection it was taken under, so read the filters
   // before the first frame rather than snapping the reader back to Hele landet
   // A link from before stage 3 carries the school in the fragment (#s=) or, in
@@ -313,12 +269,8 @@ export async function main() {
   let storedView = 'map';
   try { if (localStorage.getItem('pk-view') === 'list') storedView = 'list'; } catch (e) {}
   if (!S.map) {
-    // no WebGL2: the list is the only view; say so once and keep the toggle honest
     storedView = 'list';
-    document.body.classList.add('no-map');
-    const b = document.getElementById('view-map') as HTMLButtonElement;
-    b.disabled = true; b.title = t('noMapWebGL'); b.setAttribute('aria-description', t('noMapWebGL'));
-    toast(t('noMapWebGL'), 8000);
+    noMap();
   }
   setView(storedView);
   if (framedByUrl && S.view === 'map' && S.map && fitVisible(false)) touched = true;
@@ -336,7 +288,9 @@ export async function main() {
   // which is the home one — but in Norwegian, whatever the reader chose
   if (!S.current) document.title = t('pageTitle');
   if (S.view === 'map') { liftMapControls(); foldIfCrowded(); }
+  document.documentElement.removeAttribute('data-still');
   performance.mark('pk:boot-done');
+  replayEarly();
   let seen = true;
   try { seen = !!localStorage.getItem(INTRO_SEEN); } catch (e) {}
   // Not a modal on arrival. A reader who lands on a map they have not looked at
@@ -344,6 +298,67 @@ export async function main() {
   // is exactly what the first person to try this did. Mark the door instead and
   // let them reach it when the map has raised a question worth answering.
   if (!seen) hintHelp();
+  await Promise.all([startEngine(), loadLate()]);
+}
+
+// no WebGL2: the list is the only view; say so once and keep the toggle honest
+function noMap() {
+  S.map = null;
+  document.body.classList.add('no-map');
+  const b = document.getElementById('view-map') as HTMLButtonElement;
+  b.disabled = true; b.title = t('noMapWebGL'); b.setAttribute('aria-description', t('noMapWebGL'));
+  toast(t('noMapWebGL'), 8000);
+}
+/** Bring the map engine in behind the first frame — or, for a reader in the
+    list, when they first turn to the map (setView). The WebGL2 probe says the
+    browser can make a context; the engine asks for one of its own and throws
+    (GPUInitializationError) when that one fails — a driver blocklist, a lost
+    context, a machine already at its handful of live ones. That reader gets
+    the list, as a browser with no WebGL2 does (decision 1). */
+export async function startEngine() {
+  if (!S.map || S.view === 'list') return;
+  if (await mountEngine()) updateMapLabels();
+  else { noMap(); setView('list'); }
+  performance.mark('pk:engine');
+}
+/** What only an open sheet shows — photos, addresses, notes, the intake rounds'
+    other figures — comes after the first frame and is added in place. Without
+    it the sheets are shorter and everything else is as it was. */
+async function loadLate() {
+  const own = S.current?._full ? S.current : null;      // drawn whole already
+  const get = (url: string) => timed(url, 60000, async r => r.ok ? await r.json() : null, 'low').catch(() => null);
+  const [full, priv] = await Promise.all([get('/data/schools.json'), get('/data/private.json')]);
+  await quiet();
+  if (full?.schools) mergeLate(S.DATA!.schools, full.schools);
+  if (priv?.schools) mergeLate(S.PRIV, priv.schools);
+  S.full = true;
+  if (S.current && S.current !== own) completeSide();
+  performance.mark('pk:late');
+}
+/** What the reader pressed, chose or typed before the app was there to answer:
+    first.ts kept it, and it happens now. */
+function replayEarly() {
+  const early = window.pkEarly;
+  if (!early) return;
+  early.off();
+  for (const [id, { type, value }] of Object.entries(early.fields)) {
+    const el = document.getElementById(id) as HTMLInputElement | null;
+    if (!el) continue;
+    el.value = value;
+    el.dispatchEvent(new Event('input', { bubbles: true }));          // a choice is made after it is typed
+    if (type === 'change') el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  if (early.click) {
+    const { el, x, y } = early.click;
+    ((el.isConnected ? el : document.elementFromPoint(x, y)) as HTMLElement | null)?.click();
+  }
+}
+// A connection that opens and then says nothing never rejects, and «Laster
+// kartet …» stood for as long as the tab did, with no Retry. Each request gets
+// a clock that covers the body as well; 110 kB takes 18 s on a 2G link.
+function timed<T>(url: string, ms: number, read: (r: Response) => Promise<T>, priority?: 'low') {
+  const c = new AbortController(), timer = setTimeout(() => c.abort(), ms);
+  return fetch(url, { signal: c.signal, ...(priority && { priority }) }).then(read).finally(() => clearTimeout(timer));
 }
 export const boot = () => main().catch(e => { console.error(e); bootFailed('bootFailApp'); });
 

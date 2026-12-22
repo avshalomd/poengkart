@@ -1,5 +1,44 @@
 import { defineConfig } from 'astro/config';
+import { build } from 'vite';
+import postcss from 'postcss';
 import { VERSION as MAPLIBRE_VER } from './tools/vendor-maplibre.mjs';
+
+// Two things the page carries in its own HTML (layouts/Base.astro).
+//
+// The first script, web/src/first.ts, bundled by itself: Astro's own script is
+// a file the browser has to ask for, and this one has to run in the response
+// that brings the page.
+//
+// And the part of MapLibre's stylesheet the app has a use for: 80 kB of it is
+// icons for controls the app does not have (compass, geolocate, terrain,
+// globe, full screen, the logo).
+const USED = /^\.maplibregl-(map|canvas|canvas-container|control-container|ctrl|ctrl-(top|bottom)-(left|right)|ctrl-group|ctrl-attrib)\b(?!-)/;
+const inPage = {
+  name: 'poengkart-in-page', enforce: 'pre',
+  resolveId: id => id === 'virtual:first-script' ? '\0' + id : null,
+  async load(id) {
+    if (id !== '\0virtual:first-script') return null;
+    for (const f of ['first', 'layout', 'geo', 'coast']) this.addWatchFile(new URL(`./web/src/${f}.ts`, import.meta.url).pathname);
+    const out = await build({
+      configFile: false, logLevel: 'silent', publicDir: false,
+      build: { write: false, target: 'es2022', lib: { entry: new URL('./web/src/first.ts', import.meta.url).pathname, formats: ['iife'], name: 'pkFirst', fileName: 'first' } },
+    });
+    const { code } = out[0].output[0];
+    if (code.includes('</script')) throw new Error('first.ts: the bundle would end its own <script>');
+    return `export default ${JSON.stringify(code.trim())};`;
+  },
+  transform(code, id) {
+    if (!/maplibre-gl\.css\?inline/.test(id)) return null;
+    const css = postcss.parse(code);
+    css.walkRules(r => {
+      if (r.parent.type === 'atrule' && /keyframes/.test(r.parent.name)) return;
+      r.selectors = r.selectors.filter(s => USED.test(s) && !/ctrl-icon|ctrl-logo|fullscreen/.test(s));
+      if (!r.selector) r.remove();
+    });
+    css.walkAtRules(r => { if (/keyframes/.test(r.name) || !r.nodes?.length) r.remove(); });
+    return { code: css.toString(), map: null };
+  },
+};
 
 // The site is static HTML plus one client script. Astro owns the build so a
 // page per school can be prerendered from the dataset; it adds no runtime.
@@ -13,7 +52,7 @@ export default defineConfig({
   build: {
     format: 'file',            // akershus/asker.html: vercel.json's cleanUrls serves it at /akershus/asker
     assets: 'assets',          // keeps the /assets/(.*) immutable rule in vercel.json
-    inlineStylesheets: 'never' // the CSP allows inline styles, but nothing should depend on it
+    inlineStylesheets: 'never' // the county pages' sheet; the map's own is in the page (layouts/Base.astro)
   },
   devToolbar: { enabled: false },
   // PORT wins when a launcher assigns one (another worktree's dev server may
@@ -24,6 +63,7 @@ export default defineConfig({
   // makes a production stack trace readable in devtools. It is fetched only
   // when devtools asks for it.
   vite: {
+    plugins: [inPage],
     build: {
       target: 'es2022', sourcemap: true,
       // MapLibre is not bundled: the page imports /maplibre/<v>/maplibre-gl.mjs,
