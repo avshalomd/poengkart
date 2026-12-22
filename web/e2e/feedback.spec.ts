@@ -9,7 +9,8 @@ async function reportFromHelp(page) {
   await page.selectOption('#c-kind', 'feil');
 }
 
-test('a bug report from help sends the view, the filters and the school on screen, never a picture', async ({ page }) => {
+test('a bug report from help sends the view, the filters and the school on screen, never a picture', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'on a phone the sheet covers help and the county select while a school is open');
   await boot(page);
   // the county is set AFTER the school: a permalink is a page load, so opening
   // one drops the `f=` a reader had chosen (applyUrlFilters)

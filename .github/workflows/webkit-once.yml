@@ -13,14 +13,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        run: [diag]
+        run: [first, focus, bug, "1/4", "2/4", "3/4", "4/4"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps webkit
-      - if: matrix.run == 'diag'
-        run: npx playwright test -c playwright.diag.config.ts --trace off
-      - if: matrix.run != 'diag'
-        run: npx playwright test -c playwright.webkit.config.ts --trace off --retries 0 --reporter list --shard=${{ matrix.run }}
+      - if: matrix.run == 'first'
+        run: npx playwright test -c playwright.diag.config.ts --trace off --repeat-each 12 first.spec.ts -g "first picture|font that comes"
+      - if: matrix.run == 'focus'
+        run: npx playwright test -c playwright.diag.config.ts --trace off --repeat-each 15 qa-round.spec.ts -g "takes focus"
+      - if: matrix.run == 'bug'
+        run: npx playwright test -c playwright.diag.config.ts --trace retain-on-failure --repeat-each 40 --project safari feedback.spec.ts -g "own bug button"
+      - if: contains(matrix.run, '/')
+        run: npx playwright test -c playwright.webkit.config.ts --trace retain-on-failure --retries 0 --reporter list --shard=${{ matrix.run }}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: "results-${{ strategy.job-index }}", path: test-results, retention-days: 3 }
