@@ -41,7 +41,7 @@
    "fylke": "Buskerud",
    "round": null,
    "rights": "ungdomsrett",
-   "free_choice": false,
+   "free_choice": true,
    "levels": "Vg1",
    "round_note": "the county does not state which intake round the figures are from",
    "source": "https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/",

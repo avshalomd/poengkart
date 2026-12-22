@@ -14,5 +14,6 @@ def test_free_choice_across_the_county():
     assert buskerud.META['free_choice'] is True
     data = json.load(open(os.path.join(HERE, '..', '..', 'web', 'public', 'data', 'schools.json'),
                           encoding='utf-8'))
+    assert next(c for c in data['counties'] if c['fylke'] == 'Buskerud')['free_choice'] is True
     schools = [s for s in data['schools'] if s['fylke'] == 'Buskerud']
     assert schools and not any(s.get('catchment') for s in schools)
