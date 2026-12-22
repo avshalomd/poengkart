@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadFixtures, DATA } from './fixtures';
 import { stubMap } from './mapstub';
-import { renderPanel, renderLegend, renderCatNote, forecastYears, levelChip, legendZoomHint, liftMapControls } from '../src/chrome';
+import { renderPanel, renderLegend, renderCatNote, forecastYears, levelChip, initChrome, legendZoomHint, liftMapControls } from '../src/chrome';
 import { renderPanelSum, visibleSchools, laterPublished } from '../src/map';
 import { renderControls } from '../src/intro';
 import { initHelpers, BIN_EDGES, shownSchools } from '../src/helpers';
@@ -77,6 +77,22 @@ describe('panel and legend', () => {
     expect(levelChip()).toContain('Vg1');
     S.allLevels = true;
     expect(levelChip()).toContain(t('levelsChipAll'));
+  });
+
+  it('the level chip switches the level where later years are published, keeps the focus, and is a label where they are not', () => {
+    loadFixtures(); initHelpers(); stubMap(); initChrome();
+    renderLegend();
+    const chip = () => document.querySelector<HTMLElement>('#legend-title .lv')!;
+    expect(chip().tagName).toBe('BUTTON');
+    expect(chip().textContent).toBe('Vg1');
+    chip().click();
+    expect(S.allLevels).toBe(true);
+    expect(chip().textContent).toBe(t('levelsChipAll'));
+    expect(document.activeElement).toBe(chip());
+    chip().click();
+    expect(S.allLevels).toBe(false);
+    S.mapFylke = 'Trøndelag'; renderLegend();      // publishes Vg1 only
+    expect(chip().tagName).toBe('SPAN');
   });
 
   it('the mixed-rounds warning appears exactly when the selection spans intake rounds', () => {

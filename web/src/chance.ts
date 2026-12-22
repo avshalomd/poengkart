@@ -1,10 +1,10 @@
-export { BANDS, ZQ_GRID, errCdf, chanceOf, bucketOf, pct, pctS, chanceMode, modelEntry, predFor, schoolChance, finalRoundBridge, chanceFinal, okChoice, progKeyMap, isChosen } from './forecast';
+export { BANDS, ZQ_GRID, errCdf, chanceOf, bucketOf, pct, pctS, chanceMode, modelEntry, predFor, schoolChance, finalRoundBridge, chanceFinal, okChoice, progKeyMap, isChosen, OPEN_CHANCE, OPEN_CHANCE_LOW, CHANCE_CAP, openOnly, openChance, targetYear } from './forecast';
 import { renderLegend } from "./chrome";
-import { bucketOf, chanceMode, chanceOf, okChoice, pct, pctS, predFor, progKeyMap } from "./forecast";
+import { bucketOf, CHANCE_CAP, chanceMode, chanceOf, openChance, okChoice, pct, pctS, predFor, progKeyMap } from "./forecast";
 
 const UP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
 const DOWN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
-import { belowFullRecord, cssVar, esc, fmt, fmtAvg, guideMark, progName, round1, slug, X_ICON } from "./helpers";
+import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./helpers";
 import { t } from "./i18n";
 import { toast } from "./locate";
 import { mapZoom, recolourMap, viewSchool } from "./map";
@@ -15,22 +15,6 @@ import { S } from './state';
 import { bindTitleTips, say } from "./tips";
 import type { Program, School } from './types';
 
-/* A programme area that has never had a waiting list («Ingen venteliste» in
-   every published year) has no poenggrense to forecast from, so the model
-   gives it none. It is still the safest wish there is: everyone who applied
-   got in. It counts as near-certain rather than as unknown, at this figure,
-   which is the most the combined line will print (CHANCE_CAP). */
-export const OPEN_CHANCE = 0.95;
-export const CHANCE_CAP = 0.95;
-// A figure below 10,0 counts here as it does in the model: everyone with a
-// full grade record got in, and whoever types a karaktersnitt has one
-export function openOnly(p: Program) {
-  if (guideMark(p)) return false;      // admission there is not on points alone
-  const ys = Object.keys(p.values).sort();
-  const cells = ys.map(y => p.values[y]).filter(v => v !== 'F');
-  const open = v => v === 'open' || belowFullRecord(v);
-  return cells.length > 0 && open(cells[cells.length - 1]) && !cells.some(v => typeof v === 'number' && !belowFullRecord(v));
-}
 export const bucketColor = b => cssVar(b === 'likely' ? '--good' : b === 'possible' ? '--dot-possible' : '--dot-unlikely');
 export function pickNote(msg) {
   // the .vnote in the choices box says the same thing, but on a phone that
@@ -114,7 +98,8 @@ export function moveChoice(i: number, by: number) {
 export function wishChance(s: School, p: Program): { c: number; open: boolean } | null {
   const pr = predFor(s, p);
   if (pr) return { c: chanceOf(pr, S.myPoints), open: false };
-  return openOnly(p) ? { c: OPEN_CHANCE, open: true } : null;
+  const c = openChance(s, p, S.myPoints!);
+  return c === null ? null : { c, open: true };
 }
 // «over 95 %» past the cap: two areas at one school, or two schools in one
 // town, are not independent draws, so a figure like «ca. 100 %» claims more

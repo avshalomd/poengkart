@@ -4,9 +4,9 @@ import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
 import { placeToast } from "./locate";
-import { anyClusters, renderPanelSum, visiblePrivate, visibleSchools } from "./map";
+import { anyClusters, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
-import { bindTitleTips } from "./tips";
+import { bindTitleTips, say } from "./tips";
 
 /* ================= static chrome rendering ================= */
 export function renderPanel() {
@@ -82,11 +82,15 @@ export function forecastYears(schools) {
   return t('yearsOr', ys.map(schoolYear));
 }
 // the dots are Vg1 unless the reader asked for the later years and the
-// counties on screen publish any: the legend says which
+// counties on screen publish any: the legend says which. Where they do, the
+// chip is the switch itself (the settings hold the same one), since readers
+// looked for Vg2 where the page says Vg1; where only Vg1 is published it stays
+// a label, with nothing to switch to
+const SWAP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h15l-4-4M20 15H5l4 4"/></svg>';
 export function levelChip() {
-  const on = S.allLevels && visibleSchools().some(s => s.programs.some(p => !isVg1(p)));
-  return ` <span class="round lv" title="${esc(t(on ? 'levelsChipAllTitle' : 'levelsChipTitle'))}">` +
-         `${esc(on ? t('levelsChipAll') : 'Vg1')}</span>`;
+  if (!laterPublished()) return ` <span class="round lv" title="${esc(t('levelsChipOnlyTitle'))}">Vg1</span>`;
+  const on = S.allLevels, lab = on ? t('levelsChipAll') : 'Vg1', tip = t(on ? 'levelsChipAllTitle' : 'levelsChipTitle');
+  return ` <button type="button" class="round lv" title="${esc(tip)}" aria-label="${esc(`${lab}. ${tip}`)}">${esc(lab)}${SWAP}</button>`;
 }
 export function renderLegend() {
   const rounds = [...new Set(visibleSchools().map(s => s.round).filter(Boolean))];
@@ -143,6 +147,14 @@ export function renderLegend() {
 }
 
 export function initChrome() {
+  // delegated: the title is written anew on every filter change, this one too,
+  // so the new button gets the focus the pressed one had
+  document.getElementById('legend-title')!.addEventListener('click', ev => {
+    if (!(ev.target as Element).closest('button.lv')) return;
+    setLevels(!S.allLevels);
+    document.querySelector<HTMLElement>('#legend-title button.lv')?.focus({ preventScroll: true });
+    say(t(S.allLevels ? 'levelsSaidAll' : 'levelsSaidVg1'));
+  });
   // the legend's height feeds the panel's reserve and the control lift, so an
   // unfolded legend has to be measured again
   document.getElementById('legend-more')!.addEventListener('toggle', liftMapControls);

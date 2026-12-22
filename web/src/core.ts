@@ -20,6 +20,7 @@ import type { CellValue, County, Dataset, Forecast, Model, Priv, Program, School
     twenty-odd are the model's own record of how it was fitted. */
 export const META_KEYS = ['error_quantiles', 'round_bridge', 'sigma_forecast', 'sigma_level_multiplier',
   'sigma_group_multiplier', 'sigma_jump_multiplier', 'jump_points', 'backtest_eval_years',
+  'target_year',
   'held_out_sigma', 'held_out_backtest'] as const;
 
 /** The fields of a school the packed file carries beside its programmes. */

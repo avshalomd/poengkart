@@ -8,6 +8,7 @@ import { esc, slug, schoolPath } from '../../src/helpers';
 import { forecastLine, forecastNote, heroCells, recordHtml } from '../../src/templates';
 import { predFor } from '../../src/forecast';
 import { S } from '../../src/state';
+import { t } from '../../src/i18n';
 import type { School } from '../../src/types';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -92,7 +93,7 @@ describe('what a crawler that runs no script reads', () => {
   });
   it("a county's page gives each row the app's own forecast, and none where the app has none", () => {
     const data = loadDataset();
-    let rows = 0, without = 0;
+    let rows = 0, without = 0, open = 0;
     for (const c of countiesByName(data)) for (const lang of ['no', 'en'] as const) {
       const v = countyView(c, data, lang), next = v.fcYear && `${v.fcYear}/${(v.fcYear + 1) % 100}`;
       const h = countyHead(v);
@@ -104,10 +105,12 @@ describe('what a crawler that runs no script reads', () => {
       for (const r of v.schools.flatMap(s => s.rows)) {
         rows++;
         if (!r.fc) { without++; continue; }
+        if (r.fc.v === t('fcNoQueue')) { open++; expect(r.cur === t('allIn') || r.prev === t('allIn') || +r.cur.replace(',', '.') < 10).toBe(true); continue; }
         expect(r.fc.v).toMatch(lang === 'en' ? /^\d+\.\d ± \d+\.\d$/ : /^\d+,\d ± \d+,\d$/);
       }
     }
     expect(without).toBeGreaterThan(0);
+    expect(open).toBeGreaterThan(0);          // never had a waiting list: a word, not a figure
     expect(without).toBeLessThan(rows / 2);
   });
   it('the heads carry JSON-LD that parses, with no raw «<»', () => {

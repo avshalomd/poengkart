@@ -4,7 +4,8 @@
    client renders with. */
 import { HOME_OG_TITLE, countyPath, levelScope, meanStep, progName, schoolOgTitle, schoolPath, schoolTitle, shownPrograms } from './helpers';
 import { loadModel } from './data';
-import { CATS, schoolYear } from './i18n';
+import { OPEN_LOW_BELOW, openChance, targetYear } from './forecast';
+import { CATS, schoolYear, t } from './i18n';
 import { S } from './state';
 import { cellText, forecastNote, forecastOf, heroCells, heroHtml, listHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from './templates';
 import type { Still } from './prestill';
@@ -231,6 +232,7 @@ export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyV
   const fcCell = (s: School, p: Program): CountyRow['fc'] => {
     const f = forecastOf(s, p);
     if (f) fcYear = f.year;
+    else if (openChance(s, p, OPEN_LOW_BELOW) !== null) { fcYear ??= targetYear(s.fylke); return { v: t('fcNoQueue'), extra: '' }; }
     return f && { v: f.v, extra: f.extra.join(' · ') };
   };
   const schools = inCounty.map(s => {

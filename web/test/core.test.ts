@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { DATA, MODEL } from './fixtures';
 import { mergeLate, META_KEYS, packCore, PROGRAM_KEYS, SCHOOL_KEYS, unpackCore } from '../src/core';
+import { schoolChance } from '../src/forecast';
+import { S } from '../src/state';
 import type { School } from '../src/types';
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -37,6 +39,18 @@ describe('the first data file', () => {
     }
     for (const k of META_KEYS) if (k !== 'backtest_eval_years') expect(model!.meta[k]).toEqual(MODEL.meta[k]);
     expect(model!.meta.backtest_eval_years!.by_level).toEqual(MODEL.meta.backtest_eval_years.by_level);
+  });
+
+  it('answers every school’s chance as the full files do', () => {
+    // the areas that never had a waiting list need the county's forecast year:
+    // left out of the packed meta, they fell out of the count on the real site
+    const { data, model } = trip(), all = (d: any, m: any) => {
+      Object.assign(S, { DATA: d, MODEL: m, myPoints: 30, mapCat: 'all', mapFylke: 'all', _newestByFylke: null });
+      return d.schools.map((s: any) => { const c = schoolChance(s, 'all', 30); return c && [c.n, c.open, c.best, c.year]; });
+    };
+    const full = all(copy(DATA), copy(MODEL));      // the app caches on what it reads
+    expect(full.some((c: any) => c && c[1])).toBe(true);
+    expect(all(data, model)).toEqual(full);
   });
 
   it('puts a private school on the map, and its card in when the full file comes', () => {

@@ -8,7 +8,7 @@ import { S } from './state';
 import { t, CATS } from './i18n';
 import { esc, fmt, photoSrc, capFirst, shownPrograms, visibleIn, openMix, zeroLabel, staleBefore, OPEN_RULE, HELD_OUT, GUIDE_ONLY, HISTORY_ONLY, belowFullRecord,
          partitionPrograms, numericLatest, progId, progName, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON } from './helpers';
-import { bucketOf, chanceFinal, chanceMode, chanceOf, finalRoundBridge, isChosen, modelEntry, pct, pctS, predFor } from './forecast';
+import { bucketOf, chanceFinal, chanceMode, chanceOf, finalRoundBridge, isChosen, modelEntry, openChance, pct, pctS, predFor } from './forecast';
 import type { School, County, Program } from './types';
 
 export interface HeroCell { v: string | number; l: string; cls?: string; ti?: string; mixed?: true }
@@ -336,6 +336,11 @@ export function listHtml(s: School, scope: string | null): string {
           if (fb) tip += ' ' + t('finalRoundChip', fb.to_round, pct(chanceFinal(pr, S.myPoints, p.category, fb)));
           chip = `<span class="ch b-${bucketOf(ch)}" data-tip="${esc(tip)}">${pctS(ch)}</span>`;
           chipTxt = tip + (pr.h === 1 ? ` (${t('lowHist')})` : '');
+        } else if (openChance(s, p, S.myPoints!) !== null) {
+          // the row's own end already says «Ingen venteliste»
+          const oc = openChance(s, p, S.myPoints!)!;
+          chip = `<span class="ch b-${bucketOf(oc)}" data-tip="${esc(t('openNearTitle'))}">${pctS(oc)}</span>`;
+          chipTxt = `${pctS(oc)}. ${t('openNearTitle')}`;
         } else if (!gm && (modelEntry(s, p) || {}).h === 0) {
           chip = `<span class="ch none" data-tip="${esc(t('noHistTitle'))}">${t('noHist')}</span>`;
           chipTxt = t('noHistTitle');

@@ -1208,6 +1208,15 @@
     color: var(--accent-ink); vertical-align: 1px; white-space: nowrap; cursor: help;   /* 10.5px text needs 4.5:1; the accent itself is 4.0:1 */
   }
 
+  /* the level chip as a switch (levelChip): the chip's own size to the eye,
+     36px and more to a finger */
+  button.round.lv { position: relative; font-family: inherit; line-height: inherit; cursor: pointer;
+                    border: 1px solid var(--accent); padding: 0 6px; }
+  button.round.lv svg { width: 10px; height: 10px; margin-left: 3px; vertical-align: -1px; fill: none; stroke: currentColor;
+                        stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  button.round.lv::after { content: ""; position: absolute; inset: -11px -14px; }
+  button.round.lv:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
   /* ---------- map marker & tooltip ---------- */
   .pk-dot:focus-visible, .pk-cluster:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* a click, a tap and a sheet closed with the mouse all focus the dot too, and
@@ -1554,8 +1563,6 @@
      carrying one borrows the width from the name; the numbers keep the fixed
      column so they stay in line. */
   .prow .val:has(.soft) { width: auto; min-width: 68px; max-width: 92px; }
-  .prow .chw { display: flex; align-items: center; gap: 6px; flex: none; }
-  .prow .hist { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
   .prow .jump { font-size: 10.5px; color: var(--warn); white-space: nowrap; margin-right: 6px; }
   /* not a chip: this says why there is no percentage, so no pill around it */
   .ch.none { background: none; border: none; padding: 0; color: var(--ink-3); font-weight: 500; }
@@ -1722,7 +1729,6 @@
        figure and the pick button off a 375px row. And a name column that
        could not break "Studiespesialisering," is what overflowed first, so
        it may now break a word rather than the row. */
-    .prow .chw { flex-direction: column; align-items: flex-start; gap: 2px; }
     /* anywhere alone broke "Studiespesialisering" as "Studiespesiali|sering",
        with no hyphen to say a word was cut. hyphens: auto gives the browser
        the Norwegian (or English) dictionary the lang attribute names, so the
