@@ -98,9 +98,8 @@ def rewrite(doc, name, pattern, expected, anchor=None):
         old, value = raw[s0:e0], float(expected[gi - 1])
         txt = _fmt(norm(old).lstrip('+'), abs(value) if old[:1] in '+-−' else value)
         if old[:1] in '+-−':                    # the group carried its sign: keep the convention
-            txt = ('−' if old[0] == '−' else '-' if value < 0 else '+') + txt if value or old[0] == '+' else txt
-            if value < 0 and old[0] == '+':
-                txt = '-' + txt[1:]
+            minus = '−' if '−' in raw[max(0, s0 - 40):e0] else '-'       # the typography of its own sentence
+            txt = ('+' if value > 0 else minus if value else old[0]) + txt
         if old.endswith('.') and not txt.endswith('.'):   # a sentence-final figure: keep its full stop
             txt += '.'
         out.append(raw[e0:last])
