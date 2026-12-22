@@ -1,0 +1,78 @@
+---
+// A county's page: every school in it with the Vg1 figures of the county's two
+// newest years, a link to each school's own page and the map filtered to the
+// county. Plain text, no script: what a counsellor prints and what a crawler
+// that runs no script reads. In Norwegian at /<fylke>, in English at
+// /en/<fylke>; the links from the English page carry «#en», which the app
+// reads as the language to open in (boot.ts).
+import Page from './Page.astro';
+import { loadDataset } from '../data';
+import { countyPath } from '../helpers';
+import { ordEn, t } from '../i18n';
+import { countiesByName, countyHead, countyView, type Lang } from '../prerender';
+import type { County } from '../types';
+
+const { county, lang } = Astro.props as { county: County; lang: Lang };
+const data = loadDataset();
+const v = countyView(county, data, lang);
+const others = countiesByName(data).filter(c => c.fylke !== county.fylke);
+const updated = data.updated?.date ? t('introUpdated', data.updated.date) : '';   // countyView set the language
+// a county that stopped publishing (Agder, Nordland) says so, as the map's settings do
+const stale = +v.year < data.years[data.years.length - 1] - 1;
+const listed = v.schools.filter(s => s.rows.length), quiet = v.schools.filter(s => !s.rows.length);
+const en = lang === 'en', f = county.fylke, n = listed.length;
+const w = en ? {
+  crumbs: 'Breadcrumb', other: 'På norsk', h1: `Admission thresholds in ${f} ${v.year}`,
+  lead: `What did it take to get into upper secondary school (videregående skole) in ${f}? Here are the admission thresholds (poenggrenser) for ${n} schools, per programme area, for ${v.year} and ${v.prev}. A threshold is the points of the last applicant who got a place: the grade average times ten. Each school has a page of its own with every published figure, year by year.`,
+  stale: `${f} has not published thresholds after ${v.year}, so these are the latest figures there are.`,
+  round: county.round ? `The figures are from the ${ordEn(county.round)} intake` : 'The county does not say which intake the figures are from',
+  source: 'The source of the figures', cta: `See the schools in ${f} on the map`, area: 'Programme area',
+  quiet: `Schools without figures for ${v.year} and ${v.prev}`,
+  quietSub: 'Closed and merged schools, and schools the county no longer publishes figures for. Their pages have the figures there are.',
+  newest: (y: string) => `(latest figures ${y})`, others: 'Other counties',
+  foot: 'An unofficial service made by Abshalom Dayan. The figures come from the counties’ own publications and may contain errors. “No waiting list” means that every qualified applicant got a place. “Filled” means that the places were filled, but the last applicant admitted had no registered points.',
+} : {
+  crumbs: 'Brødsmuler', other: 'In English', h1: `Poenggrenser i ${f} ${v.year}`,
+  lead: `Hva krevdes for å komme inn på videregående i ${f}? Her er poenggrensene for ${n} skoler, per programområde, for ${v.year} og ${v.prev}. Hver skole har sin egen side med alle publiserte tall, år for år.`,
+  stale: `${f} har ikke publisert poenggrenser etter ${v.year}, så tallene her er de siste som finnes.`,
+  round: county.round ? `Tallene er fra ${county.round}. inntak` : 'Fylket oppgir ikke hvilket inntak tallene er fra',
+  source: 'Kilden for tallene', cta: `Se skolene i ${f} på kartet`, area: 'Programområde',
+  quiet: `Skoler uten tall for ${v.year} og ${v.prev}`,
+  quietSub: 'Nedlagte og sammenslåtte skoler, og skoler fylket ikke lenger publiserer tall for. Sidene deres har tallene som finnes.',
+  newest: (y: string) => `(siste tall ${y})`, others: 'Andre fylker',
+  foot: 'Uoffisiell tjeneste laget av Abshalom Dayan. Tallene er hentet fra fylkenes publikasjoner og kan inneholde feil. «Ingen venteliste» betyr at alle kvalifiserte søkere fikk plass. «Fullt» betyr at plassene ble fylt, men den siste som fikk plass, hadde ingen registrerte poeng.',
+};
+const app = en ? '#en' : '';
+---
+<Page {...countyHead(v)}>
+<main>
+  <nav class="crumbs" aria-label={w.crumbs}><a href={'/' + app}>Poengkart</a> › {f}
+    <a class="other" href={v.other} hreflang={en ? 'nb' : 'en'} lang={en ? 'nb' : 'en'}>{w.other}</a></nav>
+  <h1>{w.h1}</h1>
+  <p class="lead">{w.lead}</p>
+  {stale && <p class="lead">{w.stale}</p>}
+  <p class="lead">{w.round}. <a href={county.source} rel="nofollow noopener">{w.source}</a>. {updated}</p>
+  <a class="cta" href={`/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`}>{w.cta}</a>
+  {listed.map(s => (
+    <section class="school">
+      <h2><a href={s.path + app}>{s.school.name}</a></h2>
+      <p class="sub">{[s.school.kommune, s.school.address].filter(Boolean).join(' · ')}</p>
+      <table>
+        <thead><tr><th scope="col">{w.area}</th><th scope="col" class="n">{v.year}</th><th scope="col" class="n">{v.prev}</th></tr></thead>
+        <tbody>
+          {s.rows.map(r => <tr><th scope="row">{r.prog} <small>{r.level}</small></th><td class="n">{r.cur}</td><td class="n">{r.prev}</td></tr>)}
+        </tbody>
+      </table>
+    </section>
+  ))}
+  {quiet.length > 0 && (
+    <section class="school">
+      <h2>{w.quiet}</h2>
+      <p class="sub">{w.quietSub}</p>
+      <ul>{quiet.map(s => <li><a href={s.path + app}>{s.school.name}</a>{s.newest && <> {w.newest(s.newest)}</>}</li>)}</ul>
+    </section>
+  )}
+  <p class="others">{w.others}: {others.map((c, i) => <>{i ? ', ' : ''}<a href={(en ? '/en' : '') + countyPath(c.fylke)}>{c.fylke}</a></>)}.</p>
+  <footer>{w.foot}</footer>
+</main>
+</Page>

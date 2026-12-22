@@ -5,10 +5,10 @@
 import '../styles/page.css';
 import type { HeadProps } from '../prerender';
 type Props = HeadProps;
-const { title, description, canonical, ogTitle, ogDescription, twitterDescription, ogImage, ogImageAlt, jsonLd } = Astro.props;
+const { title, description, canonical, ogTitle, ogDescription, twitterDescription, ogImage, ogImageAlt, jsonLd, lang = 'no', alternates } = Astro.props;
 ---
 <!doctype html>
-<html lang="no">
+<html lang={lang}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -20,6 +20,7 @@ const { title, description, canonical, ogTitle, ogDescription, twitterDescriptio
 <title>{title}</title>
 <meta name="description" content={description}>
 <link rel="canonical" href={canonical}>
+{alternates && Object.entries(alternates).sort().map(([l, u]) => <link rel="alternate" hreflang={l === 'no' ? 'nb' : l} href={u} />)}
 <link rel="icon" href="/favicon.svg?v=2" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png?v=2" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
@@ -29,7 +30,7 @@ const { title, description, canonical, ogTitle, ogDescription, twitterDescriptio
 <meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Poengkart">
-<meta property="og:locale" content="nb_NO">
+<meta property="og:locale" content={lang === 'en' ? 'en_GB' : 'nb_NO'}>
 <meta property="og:url" content={canonical}>
 <meta property="og:title" content={ogTitle}>
 <meta property="og:description" content={ogDescription}>

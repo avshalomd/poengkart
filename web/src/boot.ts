@@ -65,6 +65,11 @@ export async function main() {
     const l = localStorage.getItem('pk-lang');
     if (l === 'no' || l === 'en') S.lang = l;   // anything else is not a language
   } catch (e) {}
+  // a link from a county's English page asks for the app in English
+  if (/^#(kart-)?en$/.test(location.hash)) {
+    S.lang = 'en';
+    try { localStorage.setItem('pk-lang', 'en'); } catch (e) {}
+  }
   try { S.showOld = localStorage.getItem('pk-showold') === '1'; } catch (e) {}
   try { S.showStale = localStorage.getItem('pk-showstale') === '1'; } catch (e) {}
   try { S.allLevels = localStorage.getItem('pk-alllevels') === '1'; } catch (e) {}
@@ -290,8 +295,8 @@ export async function main() {
   try { if (localStorage.getItem('pk-view') === 'list') storedView = 'list'; } catch (e) {}
   // a county page's «Se skolene i … på kartet» means the map, whatever view the
   // reader left the app in
-  if (location.hash === '#kart') {
-    storedView = 'map';
+  if (/^#(kart|kart-en|en)$/.test(location.hash)) {
+    if (location.hash !== '#en') storedView = 'map';
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
   if (!S.map) {

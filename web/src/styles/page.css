@@ -16,6 +16,7 @@ main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
 a { color: var(--link); }   /* the accent itself is 4.19:1 on the page: a fill, not a text colour */
 nav.crumbs { font-size: 13px; color: var(--ink-3); }
 nav.crumbs a { text-decoration: none; font-weight: 550; }
+nav.crumbs .other { float: right; }
 h1 { font-size: 26px; line-height: 1.2; margin: 10px 0 8px; }
 .lead { color: var(--ink-2); margin: 0 0 6px; }
 .cta { display: inline-block; margin: 8px 0 18px; padding: 9px 14px; border-radius: 10px;
