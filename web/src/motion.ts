@@ -51,3 +51,8 @@ export function play(el: Element | null | undefined, kf: Keyframe[], o: Keyframe
   a?.finished?.catch(() => {});
   return a;
 }
+
+/** When the page has nothing else to do, two seconds at the latest: what can
+    wait (the map engine, the full files) starts between a reader's presses. */
+export const quiet = () => new Promise<void>(go =>
+  typeof requestIdleCallback === 'function' ? requestIdleCallback(() => go(), { timeout: 2000 }) : go());

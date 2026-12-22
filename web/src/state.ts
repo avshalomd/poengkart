@@ -1,6 +1,8 @@
 /* The app's mutable state: every former top-level let of web/index.html,
    under its original name, so a reader of the old file finds it here. */
-import type { LngLatBounds, Map as GLMap } from 'maplibre-gl';
+import type { Map as GLMap } from 'maplibre-gl';
+import type { Box } from './geo';
+import type { AppMap } from './stillmap';
 import type {
   BugContext, ChartState, Choice, Dataset, Lang, ListMode, ListSort, Model, Place, School, SearchHit, SideReturn, View,
 } from './types';
@@ -8,16 +10,17 @@ import type {
 export const S = {
   lang: 'no' as Lang,
   DATA: null as Dataset | null,
-  map: null as GLMap | null,
+  map: null as AppMap | null,   // the still map first, then MapLibre in its place (map.ts mountEngine)
   webgl: null as boolean | null,   // the WebGL2 probe's answer (map.ts hasWebGL), null until it runs
   MODEL: null as Model | null,   // data/model.json — forecasts; optional
+  full: true,   // false between the first data file and the full ones (boot.ts loadLate)
   PRIV: [] as School[],   // data/private.json — private schools' info cards; optional
   showPrivate: true,   // draw the private schools (map.ts visiblePrivate)
   myPoints: null as number | null,   // the reader's own points, or null
   showOld: false,   // show programme areas with no figures lately
   showStale: false,   // show schools with no figures lately (helpers.ts shownSchools)
   allLevels: false,   // show Vg2 and up as well; Vg1 alone is the default (levelScope)
-  HOME: null as LngLatBounds | null,   // bounds of the whole dataset, the map's home view
+  HOME: null as Box | null,   // bounds of the whole dataset, the map's home view
   mapCat: 'all' as string,
   mapFylke: 'all' as string,
   current: null as School | null,   // selected school

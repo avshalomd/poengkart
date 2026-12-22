@@ -4,8 +4,9 @@ import { stubMap } from './mapstub';
 import {
   drawMarkers, renderClusters, visibleSchools, setLens, setLevels, onMapFylke, lensNoFigure, clusterMix, anyClusters,
   styleUrl, setMapStyle, isDark, prefersStill, laterPublished, panelFolds, foldPanel, unfoldPanel,
-  renderPanelSum, initMap, createMap, aimTip, hideMapTip, byEl, buildMiniMap, dropMiniMap, hasWebGL, boundsOf, padBounds,
+  renderPanelSum, initMap, homeBounds, createMap, aimTip, hideMapTip, byEl, buildMiniMap, dropMiniMap, hasWebGL, mountEngine,
 } from '../src/map';
+import { Box } from '../src/geo';
 import { closeSide, initSidebar, mapKeyed, openSide } from '../src/sidebar';
 import { initHelpers, shownPrograms, levelScope, schoolPressure } from '../src/helpers';
 import { initListview } from '../src/listview';
@@ -21,11 +22,11 @@ const onMap = () => visibleSchools().filter((s: any) => s.lat);
 const shown = () => clusters().reduce((n, c) => n + Number(c.textContent), 0) + dots().length;
 // the app's own map, built through the mocked engine: the listeners createMap
 // registers (a move folds a fan-out back in) are live on the stub
-const setup = () => { loadFixtures(); initHelpers(); initListview(); initMap(); createMap(); };
+const setup = async () => { loadFixtures(); initHelpers(); initListview(); initMap(); S.HOME = homeBounds(); createMap(); await mountEngine(); };
 
 describe('the map layer', () => {
-  it('shows every school the filters leave — as a dot or inside a cluster', () => {
-    setup();
+  it('shows every school the filters leave — as a dot or inside a cluster', async () => {
+    await setup();
     drawMarkers();
     expect(shown()).toBe(onMap().length);
     expect(clusters().length).toBeGreaterThan(0);          // 190 schools at national zoom cluster
@@ -40,8 +41,8 @@ describe('the map layer', () => {
     expect(visibleSchools().every((s: any) => shownPrograms(s).some((p: any) => p.category === 'ST'))).toBe(true);
   });
 
-  it('zoomed in, every school is its own dot, sized and coloured by its own pressure figure', () => {
-    setup();
+  it('zoomed in, every school is its own dot, sized and coloured by its own pressure figure', async () => {
+    await setup();
     S.mapFylke = 'Oslo';
     S.map!.jumpTo({ center: [10.75, 59.91], zoom: 11 });
     drawMarkers();
@@ -62,8 +63,8 @@ describe('the map layer', () => {
     }
   });
 
-  it('with points entered every dot answers “can I get in”, and the cluster ring counts the same buckets', () => {
-    setup();
+  it('with points entered every dot answers “can I get in”, and the cluster ring counts the same buckets', async () => {
+    await setup();
     S.myPoints = 45;
     drawMarkers();
     for (const c of clusters()) {
@@ -81,8 +82,8 @@ describe('the map layer', () => {
     expect(bs.some(b => b !== 'none')).toBe(true);
   });
 
-  it('a cluster no zoom can split fans its schools out, and the next move folds them back', () => {
-    setup();
+  it('a cluster no zoom can split fans its schools out, and the next move folds them back', async () => {
+    await setup();
     // an isolated school (none other within ~17 km north–south / ~17 km east–west
     // at 60°N), with a second school moved onto its coordinates for this test
     const all = DATA.schools.filter((s: any) => s.lat);
@@ -120,7 +121,7 @@ describe('the map layer', () => {
     expect(tx0).toBe(tx1);
     expect(ty1 - ty0).toBe(52);
     hideMapTip();
-    S.map!.fire('movestart');
+    (S.map as any).fire('movestart');
     expect(pair!.hidden).toBe(false);
     expect(mapKeyed()).toContain(pair);
     expect(dots().filter(el => [a, b].includes(byEl.get(el)!.s)).length).toBe(0);
@@ -135,7 +136,7 @@ describe('the map layer', () => {
     const fanned = dots().filter(el => !before.has(el));
     expect(fanned.length).toBe(Number(other.textContent));
     expect(new Set(fanned.map(el => el.style.transform)).size).toBe(fanned.length);
-    S.map!.fire('movestart');
+    (S.map as any).fire('movestart');
     // Where a zoom does split a cluster, the click still zooms: from zoom 7 the
     // map eases to the zoom supercluster says that cluster breaks at, never
     // past the 10 where every school is its own dot.
@@ -144,7 +145,7 @@ describe('the map layer', () => {
     const zooms = clusters().map(c => {
       c.click();
       const z = S.map!.getZoom();
-      S.map!.fire('movestart');                        // folds a fan-out back in
+      (S.map as any).fire('movestart');                        // folds a fan-out back in
       S.map!.jumpTo({ center: [10.75, 59.91], zoom: 7 });
       return z;
     });
@@ -153,8 +154,8 @@ describe('the map layer', () => {
     b.lat = keep[0]; b.lon = keep[1];
   });
 
-  it('a cluster whose schools share a kommune names it in its label, never under the dot, and a tap still zooms in', () => {
-    setup();
+  it('a cluster whose schools share a kommune names it in its label, never under the dot, and a tap still zooms in', async () => {
+    await setup();
     S.mapFylke = 'Oslo';
     S.map!.jumpTo({ center: [10.75, 59.91], zoom: 7 });
     drawMarkers();
@@ -172,8 +173,8 @@ describe('the map layer', () => {
     expect(document.querySelector('#map ~ .modal:not([hidden]), .modal:not([hidden])')).toBe(null);
   });
 
-  it('under a lens with no figure the dot says which state it is, not a bare dash', () => {
-    setup();
+  it('under a lens with no figure the dot says which state it is, not a bare dash', async () => {
+    await setup();
     S.mapCat = 'ST';
     const s = DATA.schools.find((x: any) => {
       const scope = levelScope(x.programs).filter((p: any) => p.category === 'ST');
@@ -190,8 +191,8 @@ describe('the map layer', () => {
       .some(x => line.startsWith(x))).toBe(true);
   });
 
-  it('picking a county redraws everything and remembers it in the address', () => {
-    setup();
+  it('picking a county redraws everything and remembers it in the address', async () => {
+    await setup();
     openSide(asker());
     onMapFylke('Oslo');
     expect(S.mapFylke).toBe('Oslo');
@@ -210,8 +211,8 @@ describe('the map layer', () => {
     history.replaceState(null, '', '/');
   });
 
-  it('the lens and the level scope are one switch each, and both redraw', () => {
-    setup();
+  it('the lens and the level scope are one switch each, and both redraw', async () => {
+    await setup();
     renderPanel();                                      // setLens writes into the select the panel fills
     setLens('ST');
     expect(S.mapCat).toBe('ST');
@@ -228,8 +229,8 @@ describe('the map layer', () => {
     history.replaceState(null, '', '/');
   });
 
-  it('the folded panel is a phone’s affordance, and unfolding puts the selects back', () => {
-    setup();
+  it('the folded panel is a phone’s affordance, and unfolding puts the selects back', async () => {
+    await setup();
     expect(panelFolds()).toBe(false);                   // happy-dom's window is 1024×768
     foldPanel(true);
     expect(document.body.classList.contains('panel-folded')).toBe(false);   // refused off a phone
@@ -240,7 +241,7 @@ describe('the map layer', () => {
     expect(document.getElementById('panel-sum-t')!.textContent).toContain(t('allCats'));
   });
 
-  it('the basemap follows the theme, on the map and the minimap alike', () => {
+  it('the basemap follows the theme, on the map and the minimap alike', async () => {
     loadFixtures(); initHelpers(); initMap(); stubMap();
     PREFS.theme = 'light';
     expect(isDark()).toBe(false);
@@ -249,12 +250,12 @@ describe('the map layer', () => {
     expect(isDark()).toBe(true);
     expect(styleUrl()).toBe('/map/dark-matter.json');
     setMapStyle();
-    expect(S.map!.getStyle()).toBe('/map/dark-matter.json');
+    expect((S.map as any).getStyle()).toBe('/map/dark-matter.json');
     PREFS.theme = 'auto';
     // happy-dom answers every media query it does not model with "no": nothing
     // here asks for still motion, so the animated flights stay on
     expect(prefersStill()).toBe(false);
-    createMap();
+    createMap(); await mountEngine();
     expect((S.map as any)._opts.dragPan).toBe(true);
     // Leaflet stopped at its zoom 0, which is MapLibre's −1; MapLibre's own
     // default is −2, a whole zoom further out than the app ever showed
@@ -264,13 +265,13 @@ describe('the map layer', () => {
     // flight, so createMap clamps that velocity to nothing itself.
     vi.spyOn(window, 'matchMedia').mockImplementation(((q: string) => ({ matches: /reduced-motion/.test(q) })) as any);
     expect(prefersStill()).toBe(true);
-    createMap();
+    createMap(); await mountEngine();
     expect((S.map as any)._opts.dragPan).toEqual({ maxSpeed: 0 });
     vi.restoreAllMocks();
   });
 
-  it('every dot’s tooltip names the school, its figure and how many programme areas it has', () => {
-    setup();
+  it('every dot’s tooltip names the school, its figure and how many programme areas it has', async () => {
+    await setup();
     S.mapFylke = 'Rogaland';
     S.map!.jumpTo({ center: [5.73, 58.97], zoom: 11 });
     drawMarkers();
@@ -293,8 +294,8 @@ describe('the map layer', () => {
     for (const el of dots()) expect(byEl.get(el)!.html).toContain(CATS.ST[S.lang]);
   });
 
-  it('a tooltip’s span of years is that of the programme areas it counts, not of rows the sheet hides', () => {
-    setup();
+  it('a tooltip’s span of years is that of the programme areas it counts, not of rows the sheet hides', async () => {
+    await setup();
     S.mapFylke = 'Rogaland';
     S.map!.jumpTo({ center: [5.73, 58.97], zoom: 11 });
     drawMarkers();
@@ -321,8 +322,8 @@ describe('the map layer', () => {
     }
   });
 
-  it('a dot that clusters away under the pointer takes its tooltip with it', () => {
-    setup();
+  it('a dot that clusters away under the pointer takes its tooltip with it', async () => {
+    await setup();
     S.mapFylke = 'Rogaland';
     S.map!.jumpTo({ center: [5.73, 58.97], zoom: 11 });
     drawMarkers();
@@ -332,20 +333,20 @@ describe('the map layer', () => {
     // zooming out clusters it away. Removing an element fires no mouseleave
     // and no blur, so nothing else can tell the tooltip its dot has gone
     S.map!.jumpTo({ center: [5.73, 58.97], zoom: 6 });
-    S.map!.fire('moveend');                             // what createMap listens for
+    (S.map as any).fire('moveend');                             // what createMap listens for
     expect(el.isConnected).toBe(false);
     expect(tip().hidden).toBe(true);
   });
 
   it('bounds come from [lat, lon] pairs and pad by a share of their span', () => {
-    const b = boundsOf([[60, 10], [62, 12]]);
+    const b = Box.of([[60, 10], [62, 12]]);
     expect([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]).toEqual([10, 60, 12, 62]);
-    const p = padBounds(b, 0.5);
+    const p = b.pad(0.5);
     expect([p.getWest(), p.getSouth(), p.getEast(), p.getNorth()]).toEqual([9, 59, 13, 63]);
   });
 
-  it('the keys that walk the markers never reach the map underneath', () => {
-    setup();
+  it('the keys that walk the markers never reach the map underneath', async () => {
+    await setup();
     initSidebar();                                      // the roving arrow-key handler
     S.mapFylke = 'Oslo';
     S.map!.jumpTo({ center: [10.75, 59.91], zoom: 11 });
@@ -378,18 +379,18 @@ describe('the map layer', () => {
     closeSide(true);
   });
 
-  it('the minimap is a second, still map with a dot at its centre — or nothing without WebGL', () => {
+  it('the minimap is a second, still map with a dot at its centre — or nothing without WebGL', async () => {
     loadFixtures(); initHelpers(); initMap(); stubMap();
     document.body.insertAdjacentHTML('beforeend', '<div id="s-photo"><div id="s-minimap"></div></div>');
     expect(hasWebGL()).toBe(false);                     // happy-dom draws nothing
-    buildMiniMap(asker());
+    await buildMiniMap(asker());
     expect(document.getElementById('s-minimap')!.classList.contains('off')).toBe(true);
     expect(S.miniMap).toBeNull();
     // and where a browser can draw it, its canvas is named in the app's own
     // language: MapLibre's default name for that region is the English «Map»
     S.webgl = null;
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ getExtension: () => null } as any);
-    buildMiniMap(asker());
+    await buildMiniMap(asker());
     expect((S.miniMap as any)._opts.locale['Map.Title']).toBe(t('viewMap'));
     vi.restoreAllMocks();
     dropMiniMap();

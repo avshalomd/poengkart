@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const DATA = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'web/dist/data');
-for (const name of ['schools.json', 'model.json']) {
+for (const name of ['schools.json', 'model.json', 'private.json']) {
   const file = path.join(DATA, name);
   if (!existsSync(file)) continue;
   const before = readFileSync(file);

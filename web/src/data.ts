@@ -1,5 +1,7 @@
 import raw from '../public/data/schools.json?raw';
-import type { Dataset } from './types';
+import rawModel from '../public/data/model.json?raw';
+import rawPrivate from '../public/data/private.json?raw';
+import type { Dataset, Model, School } from './types';
 
 // The dataset as the BUILD sees it: the file the pipeline writes, read once
 // at build time through Vite's raw import. Not a JSON import (tsc would parse
@@ -12,4 +14,12 @@ import type { Dataset } from './types';
 let dataset: Dataset | null = null;
 export function loadDataset(): Dataset {
   return dataset ??= JSON.parse(raw);
+}
+let model: Model | null = null;
+export function loadModel(): Model {
+  return model ??= JSON.parse(rawModel);
+}
+let priv: { schools: School[]; pupil_year: string } | null = null;
+export function loadPrivate(): { schools: School[]; pupil_year: string } {
+  return priv ??= JSON.parse(rawPrivate);
 }

@@ -7,7 +7,11 @@ test('Kart ⇄ Liste shows a sortable table of the visible schools and remembers
   await expect(page.locator('#listview')).toBeVisible();
   await expect(page.locator('#view-list')).toHaveAttribute('aria-pressed', 'true');
   const rows = page.locator('#listview tbody tr');
-  expect(await rows.count()).toBeGreaterThan(100);
+  // the table is drawn a screen at a time (listview.ts) and says how long it is
+  expect(Number(await page.locator('#listview table').getAttribute('aria-rowcount'))).toBeGreaterThan(100);
+  expect(await rows.count()).toBeLessThan(100);
+  await page.locator('#listview .rows-rest').scrollIntoViewIfNeeded();
+  await expect.poll(async () => rows.count()).toBeGreaterThan(60);
   const firstBefore = await rows.first().textContent();
   // the header's own <button> does the sorting; the <th> around it takes no click
   await page.locator('#listview th').nth(1).locator('button').click();

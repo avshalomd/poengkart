@@ -1,7 +1,7 @@
-import type { IControl } from 'maplibre-gl';
 import { t } from "./i18n";
 import { hideLocation, mapZoom, prefersStill, showLocation } from "./map";
 import { S } from './state';
+import type { MapButton } from './stillmap';
 
 /* ================= geolocation ================= */
 // the position is used for one map move and a marker; it never leaves the page
@@ -114,7 +114,7 @@ export function locHelpKind() {
 }
 export function addLocateControl() {
   if (!('geolocation' in navigator) || !S.map) return;
-  const ctrl: IControl = {
+  const ctrl: MapButton = {
     onAdd() {
       const div = document.createElement('div');
       div.className = 'maplibregl-ctrl maplibregl-ctrl-group';

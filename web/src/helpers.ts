@@ -48,7 +48,12 @@ export const BIN_EDGES = ['<30', '30–34', '34–38', '38–42', '42+'];
 // palette and the OS preference are all the palette depends on.
 let palette = '', darkMq: MediaQueryList | null = null;
 const colours = new Map<string, string>();
+let byName = false;
+/** The build has no stylesheet to ask: there a colour stays its own name
+    (prestill.ts), and the page's stylesheet answers in whichever theme. */
+export const nameColours = (on: boolean) => { byName = on; };
 export const cssVar = (n: string): string => {
+  if (byName) return `var(${n})`;
   const d = document.documentElement;
   darkMq ??= matchMedia('(prefers-color-scheme: dark)');
   const now = `${d.dataset.theme}|${d.dataset.cvd}|${darkMq.matches}`;

@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { DATA, MODEL } from './fixtures';
 import { mapThrowsOnce } from './mapstub';
+import { packCore } from '../src/core';
 import { main, framePad, bootFailed, updateMapLabels, initBoot } from '../src/boot';
 import { isSheetOpen } from '../src/intro';
 import { showTip } from '../src/tips';
@@ -20,7 +21,7 @@ import { unresolvedFromPath } from '../src/router';
    Everything below is the state a first frame leaves behind. */
 const serve = (body: any) => ({ ok: true, headers: { get: () => 'Tue, 16 Sep 2026 20:00:00 GMT' }, json: async () => body });
 const network = (schools: any = DATA, model: any = MODEL) => vi.fn(async (u: string) =>
-  /model\.json$/.test(u) ? serve(model) : /schools\.json$/.test(u) ? serve(schools)
+  /core\.json$/.test(u) ? serve(schools && packCore(schools, model, null)) : /schools\.json$/.test(u) ? serve(schools)
   : { ok: false, headers: { get: () => null }, json: async () => ({}) });
 
 function initAll() {
@@ -110,7 +111,7 @@ describe('boot', () => {
     expect(S.DATA_STAMP).toContain('2026');
     expect(S.map).toBeTruthy();
     expect(S.HOME).toBeTruthy();
-    expect(S.map!.getStyle()).toMatch(/^\/map\/(voyager|dark-matter)\.json$/);
+    expect((S.map as any).getStyle()).toMatch(/^\/map\/(voyager|dark-matter)\.json$/);
     // the loading card is gone and the chrome is painted
     expect(document.querySelector('#map .boot-pending')).toBeNull();
     expect((document.getElementById('map-fylke') as HTMLSelectElement).options.length).toBeGreaterThan(1);

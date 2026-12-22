@@ -6,6 +6,7 @@ import { HOME_OG_TITLE, countyPath, levelScope, meanStep, progName, schoolOgTitl
 import { CATS } from './i18n';
 import { S } from './state';
 import { cellText, heroCells, heroHtml, listHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from './templates';
+import type { Still } from './prestill';
 import type { County, Dataset, School } from './types';
 
 export const SITE = 'https://poengkart.no';
@@ -154,6 +155,41 @@ const ANCHORS: [string, (s: School) => string][] = [
   ['<div id="src-note"></div>', () => `<div id="src-note">${srcNoteHtml()}</div>`],
   ['<aside id="side">', () => '<aside id="side" class="open">'],
 ];
+
+// The picture the page carries until the app takes over (prestill.ts), put in
+// the shell: the panel and the legend with their words in, and the map. A
+// school's page opens on the school, not on the country, so it carries no
+// coastline and no dots. The shell's comments are for whoever edits it.
+const STILL: [RegExp, 'panel' | 'legend'][] = [
+  [/(<div id="panel"[^>]*>)[\s\S]*?(?=<\/div>\s*<div id="map">)/, 'panel'],
+  [/(<div id="legend"[^>]*>)[\s\S]*?(?=<\/div>\s*<div id="intro")/, 'legend'],
+];
+export function dressShell(shell: string, s: Still, home: boolean): string {
+  let out = shell;
+  for (const [at, part] of STILL) {
+    if (!at.test(out)) throw new Error(`prerender: anchor not found in shell.html: ${at}`);
+    out = out.replace(at, (_, open) => open + s[part]);
+  }
+  out = out.replace(/<!--(?!fylker)[\s\S]*?-->/g, '').replace(/\n\s*\n+/g, '\n');
+  return out.replace('<div id="map"></div>', () => `<div id="map" class="maplibregl-map">${home ? s.map : s.controls}</div>`
+    + (home ? `<script type="application/json" id="still-data">${json(s.data)}</script>` : ''));
+}
+const json = (v: unknown) => JSON.stringify(v).replace(/</g, '\\u003c');
+/** The sheet's drawn parts (prestill.ts stillSheet) in the places the shell has for them. */
+export function dressSheet(html: string, parts: Record<string, string>): string {
+  const at: Record<string, RegExp> = {
+    '.chart-card': /<div class="chart-card">[\s\S]*?(?=\s*<div class="notes")/,
+    '#s-chance': /<div class="chance" id="s-chance" hidden><\/div>/,
+    '#s-pts': /<div class="field" id="s-pts" hidden>[\s\S]*?(?=\s*<div class="chance)/,
+  };
+  for (const [q, part] of Object.entries(parts)) {
+    if (!at[q]?.test(html)) throw new Error(`prerender: no place in shell.html for ${q}`);
+    html = html.replace(at[q], () => part);
+  }
+  return html;
+}
+/** The page's own school whole, for the app to draw its sheet with (boot.ts). */
+export const ownSchool = (s: School) => `<script type="application/json" id="own-school">${json({ ...s, _pk: undefined })}</script>`;
 
 // The shell with one school's sheet open in it, rendered the way the client
 // renders it on a fresh load: Norwegian, no lens, Vg1 scope, no history.

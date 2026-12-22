@@ -16,7 +16,7 @@ export function stubMap(container?: HTMLElement | string, mini = false): any {
   const el = typeof container === 'string' ? document.getElementById(container)
     : container || document.getElementById('map') || document.createElement('div');
   el!.classList.add('maplibregl-map');
-  let canvasContainer = el!.querySelector('.maplibregl-canvas-container') as HTMLElement | null;
+  let canvasContainer = el!.querySelector('.maplibregl-canvas-container:not(.stillmap)') as HTMLElement | null;
   if (!canvasContainer) {
     canvasContainer = document.createElement('div');
     canvasContainer.className = 'maplibregl-canvas-container';

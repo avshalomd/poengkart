@@ -3,9 +3,10 @@
 // the same templates the client renders with, so the page carries the school
 // before any script runs and nothing moves when the script takes over.
 import Base from '../../layouts/Base.astro';
-import { loadDataset } from '../../data';
+import { loadDataset, loadModel, loadPrivate } from '../../data';
 import { slug } from '../../helpers';
-import { fillShell, schoolHead } from '../../prerender';
+import { dressSheet, fillShell, ownSchool, schoolHead } from '../../prerender';
+import { stillSheet } from '../../prestill';
 import shellSrc from '../../shell.html?raw';
 import type { School } from '../../types';
 
@@ -14,5 +15,6 @@ export function getStaticPaths() {
 }
 const { school } = Astro.props as { school: School };
 const data = loadDataset();
+const sheet = stillSheet(shellSrc, school, data, loadModel(), loadPrivate().schools);
 ---
-<Base {...schoolHead(school, data)} body={fillShell(shellSrc, school, data)} heading={`${school.name} – poenggrenser`} sideOpen />
+<Base {...schoolHead(school, data)} body={dressSheet(fillShell(shellSrc, school, data), sheet) + ownSchool(school)} heading={`${school.name} – poenggrenser`} sideOpen />

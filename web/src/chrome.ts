@@ -2,6 +2,7 @@ import { bucketColor, chanceMode, renderPointsField } from "./chance";
 import { BIN_EDGES, BINS, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
 import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
+import { layControls } from "./layout";
 import { placeToast } from "./locate";
 import { anyClusters, renderPanelSum, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
@@ -58,62 +59,7 @@ export function renderCatNote() {
       && shownPrograms(s).some(p => p.category === S.mapCat)).length);
 }
 export function liftMapControls() {
-  // The rect and not offsetHeight: the text-size setting puts a `zoom` on the
-  // legend, and offsetHeight reports the height BEFORE that zoom — 125px for a
-  // legend really 162px tall at the largest step. Both numbers below were then
-  // short by a third: the map's zoom-out button sat buried under the legend and
-  // the panel ran off the bottom of a phone. The rect is 0 whenever the legend
-  // is hidden — by attribute OR by the view-list / side-open CSS — so it still
-  // doubles as the visibility test.
-  const h = document.getElementById('legend')?.getBoundingClientRect().height || 0;
-  // Lift by the legend's real top, not its height alone: the attribution's
-  // bottom margin never counted the legend's own bottom offset, so the credit
-  // links ended 4–9px under the legend on a phone.
-  const lr = document.getElementById('legend')?.getBoundingClientRect();
-  const lift = innerWidth <= 560 && h ? innerHeight - lr!.top + 8 : 0;
-  document.documentElement.style.setProperty('--ctrl-lift', lift + 'px');
-  // The panel's height cap used to reserve a flat 150px for the legend, but the
-  // legend is 200px tall in the default national view — it carries the
-  // mixed-rounds warning whenever the selection spans counties that publish
-  // different intake rounds, which "Hele landet" always does. The panel then
-  // ran 80px under it and hid the bottom of the reader's own choices list.
-  // Reserve what the legend actually measures: 22px bottom offset, its height,
-  // a 12px gap and the panel's own top (14px, 10px on a phone).
-  // Painted lengths, not the stylesheet's: at Ekstra stor the panel's 14px top
-  // and the legend's 22px offset are both drawn a third larger, and the
-  // unzoomed figures left the panel 1px from the legend instead of 12.
-  const pEl = document.getElementById('panel'), pr = pEl!.getBoundingClientRect();
-  const panelTop = pr.height ? pr.top : parseFloat(getComputedStyle(pEl!).top) || 14;
-  let gap = h ? innerHeight - lr!.top + 12 + panelTop : 46 + panelTop;
-  // On a phone the panel spans the whole width, so the map's bottom-right
-  // controls have only the strip between the panel and the legend to stand in.
-  // Reserve that strip as well: with the ten wishes vigo allows, the choices
-  // list grew the panel down over the locate and zoom buttons and they stopped
-  // taking taps. The panel scrolls inside itself, so nothing is lost by it.
-  const ctrls = document.querySelector('.maplibregl-ctrl-bottom-right');
-  if (innerWidth <= 560 && ctrls) {
-    const cr = ctrls.getBoundingClientRect();
-    // From the lift set above, not from the column's top: the margin that lifts
-    // it is transitioned, so its rect still stood at the foot of the screen when
-    // read here, and at boot the panel's cap came out 125px too tall and covered
-    // the locate and zoom buttons. 12 gap + the panel's own top.
-    if (cr.height) gap = Math.max(gap, lift + cr.height + 12 + panelTop);
-  }
-  // A phone's keyboard takes half the window and the reserve stays 267px: at
-  // 320×568 the card was capped to 21px around the very field being typed in.
-  // Below the height where card, controls and legend all fit, the card keeps
-  // 180px (the folded card with its note) and lies over the controls until the
-  // keyboard goes; the resize that follows measures again. Sideways the card
-  // is one row of three fields, 140px with the first line of its note: held to
-  // 180px at 568×320 it stood 17px into the legend's chance title.
-  gap = Math.min(gap, Math.max(panelTop + 8, innerHeight - (innerWidth > 560 ? 140 : 180)));
-  // The panel spends that reserve inside its own `zoom`, where a px length is
-  // multiplied by the zoom before it is painted, so `calc(100dvh - gap)` gave a
-  // panel a third too tall at the largest text step. Divide the budget by the
-  // zoom; at z = 1 this is exactly the old `gap`.
-  const z = parseFloat(getComputedStyle(document.getElementById('panel')!).zoom) || 1;
-  document.documentElement.style.setProperty(
-    '--panel-reserve', Math.round(innerHeight - (innerHeight - gap) / z) + 'px');
+  layControls();
   placeToast();   // the legend it steers around may have moved or grown
 }
 // with points entered the legend shows a green/amber/red ramp, but at the

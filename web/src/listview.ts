@@ -1,4 +1,5 @@
 import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, OPEN_CHANCE, openOnly, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
+import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
 import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, HELD_OUT, meanStep, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
@@ -45,6 +46,7 @@ export function setView(v) {
     resizeMap();
     liftMapControls();
     if (S.refitPending) { S.refitPending = false; fitVisible(false); }
+    if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
   if (moved) pushView(v);
 }

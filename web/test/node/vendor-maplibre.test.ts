@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { mkdtempSync, existsSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,20 +22,20 @@ describe('vendoring MapLibre', () => {
     expect(gz['maplibre-gl-worker.mjs']).toBeLessThan(20 * 1024);
   });
 
-  it('the layout preloads both page modules, at the version it vendored', () => {
-    // Astro preloads the chunks it bundled, but MapLibre is external: without
-    // these links the app chunk asks for maplibre-gl.mjs only once it has
-    // parsed, and that module then asks for the shared one — a serial chain.
-    const layout = readFileSync(path.join(root, 'web/src/layouts/Base.astro'), 'utf8');
+  it('no page asks for the engine: the app does, once the first frame stands', () => {
+    // 300 kB ahead of the data is what kept the schools off a phone's screen
+    // for five seconds. The page may not preload it, and the app may import it
+    // only where it can wait (map.ts loadEngine): a static import anywhere
+    // would put it back in front of everything.
+    const read = (f: string) => readFileSync(path.join(root, f), 'utf8');
+    expect(read('web/src/layouts/Base.astro')).not.toMatch(/href=[^>]*\/maplibre\//);
+    for (const f of readdirSync(path.join(root, 'web/src')).filter(f => f.endsWith('.ts')))
+      expect(read(`web/src/${f}`), f).not.toMatch(/^import (?!type)[^;]*'maplibre-gl'/m);
+    expect(read('web/src/map.ts')).toContain("import('maplibre-gl')");
     // the version is never typed out: astro.config.mjs defines it from this
-    // module's VERSION, so a bump moves the vendored files and the two links
-    // together (an import of this module here would be bundled into the
-    // prerender entry and look for node_modules beside itself)
-    expect(layout).toContain('const MAPLIBRE_VER = __MAPLIBRE_VER__;');
-    expect(readFileSync(path.join(root, 'astro.config.mjs'), 'utf8'))
-      .toMatch(/__MAPLIBRE_VER__:\s*JSON\.stringify\(MAPLIBRE_VER\)/);
-    for (const f of ['maplibre-gl.mjs', 'maplibre-gl-shared.mjs']) {
-      expect(layout, f).toContain(`<link rel="modulepreload" href={\`/maplibre/\${MAPLIBRE_VER}/${f}\`}>`);
-    }
+    // module's VERSION, so a bump moves the vendored files and the worker's
+    // address together
+    expect(read('web/src/map.ts')).toContain('`/maplibre/${__MAPLIBRE_VER__}/maplibre-gl-worker.mjs`');
+    expect(read('astro.config.mjs')).toMatch(/__MAPLIBRE_VER__:\s*JSON\.stringify\(MAPLIBRE_VER\)/);
   });
 });

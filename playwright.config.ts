@@ -27,7 +27,7 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } } },
     { name: 'desktop-dark', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 }, colorScheme: 'dark' }, testMatch: /(a11y|boot|school|settings)[^/]*\.spec\.ts$/ },
-    { name: 'mobile', use: { ...devices['Pixel 5'] }, testMatch: /(mobile|boot|school|points)[^/]*\.spec\.ts$/ },
+    { name: 'mobile', use: { ...devices['Pixel 5'] }, testMatch: /(mobile|boot|first|school|points)[^/]*\.spec\.ts$/ },
     // Android: Chrome's own UA, touch and DPR, at the CSS sizes a page really
     // gets there. 360×640 is a 360×800 screen (Galaxy S/A, most mid-range
     // phones) less Samsung Internet's top and bottom bars; 412×780 a 412×915
