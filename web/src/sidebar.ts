@@ -7,7 +7,7 @@ import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSet
          resizeMap } from "./map";
 import { renderList } from "./programs";
 import { listRow } from "./listview";
-import { queryParts, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
+import { queryParts, schoolFromUrl, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
 import { privateHtml, privMetaHtml, privProgrammes } from "./private";
 import { phoneSheet } from './layout';
 import { S } from './state';
@@ -151,6 +151,8 @@ export function openSide(s, landing?: boolean) {
   side!.removeAttribute('inert');
   side!.classList.add('open');
   renderSide();
+  // a school opens at its name: the sheet kept the place the last one was read to
+  if (!landing && !same) document.querySelector('#side > .scroll')!.scrollTop = 0;
   if (!landing && !same) settleSheet(fresh);
   document.body.classList.add('side-open');
   sideTrap(true);
@@ -170,7 +172,9 @@ export function openSide(s, landing?: boolean) {
   if (landing) {
     setDocHead(s);
     try { history.replaceState({ pkSide: 1, pkLanding: 1 }, '', schoolUrl(s)); } catch (e) {}
-  } else if (!(history.state || {}).pkSide) {
+  } else if (!(history.state || {}).pkSide || ((history.state || {}).pkLanding && s !== schoolFromUrl())) {
+    // …and a second school opened from a landing page gets the entry the
+    // landing had no need of: written over it, one Back left the site
     setDocHead(s);                       // the branch that does not go through setUrlSchool
     try { history.pushState({ pkSide: 1 }, '', schoolUrl(s)); } catch (e) {}
   } else {
@@ -179,7 +183,7 @@ export function openSide(s, landing?: boolean) {
   // Focus follows a sheet the reader opened. A page that arrives with its
   // sheet open keeps focus where every page load leaves it — at the top, so
   // the first Tab and a screen reader start from the document's beginning.
-  if (!landing) setTimeout(() => (document.querySelector('#s-photo .close:not(.bug)') as any)?.focus(), 60);
+  if (!landing) focusSheet(ae);
   // Beside the map the sheet takes 480px of it, and a school clicked in that
   // part vanished under its own sheet. Bring it into the strip left between the
   // panel and the sheet once the sheet is in (and after any flight has landed).
@@ -196,6 +200,22 @@ export function openSide(s, landing?: boolean) {
     };
     (openSide as any).pan = setTimeout(() => onceSettled(reveal), prefersStill() ? 0 : 290);   // the sheet's 280ms
   }
+}
+// The ✕ takes the focus once the sheet can hold it. The sheet comes out of
+// visibility:hidden, and with less motion asked for that reaches the button a
+// frame per level of the markup, 100ms or so: a single try at 60ms was refused
+// in silence, and a keyboard or screen-reader user was left on the list row or
+// on <body> with the school open somewhere behind them. Try until it holds,
+// and stop as soon as the reader has gone somewhere else themselves.
+function focusSheet(from: Element | null, tries = 12) {
+  clearTimeout((focusSheet as any).timer);
+  (focusSheet as any).timer = setTimeout(() => {
+    const x = document.querySelector<HTMLElement>('#s-photo .close:not(.bug)'), a = document.activeElement;
+    if (!x || !document.getElementById('side')!.classList.contains('open')) return;
+    if (a && a !== document.body && a !== from && a.isConnected && !a.closest('.closing')) return;
+    x.focus();
+    if (document.activeElement !== x && tries > 1) focusSheet(from, tries - 1);
+  }, 60);
 }
 // What the sheet shows arrives just behind the sheet: the photo settles from a
 // slight zoom as the sheet lands, and the figures and the first rows rise into
@@ -322,7 +342,7 @@ export function renderSide() {
   // last build, should not leave a broken image in the header
   const pimg = ph!.querySelector('img');
   if (pimg) {
-    pimg.onerror = () => {
+    const failed = pimg.onerror = () => {
       if (!pimg.isConnected) return;                       // the panel has moved on
       if (pimg.dataset.full && pimg.src !== pimg.dataset.full) { pimg.src = pimg.dataset.full; return; }
       // both the proxy and the county URL are gone (St. Hallvard, Os): the header
@@ -330,6 +350,14 @@ export function renderSide() {
       pimg.onerror = null; pimg.remove(); ph!.querySelector('.credit')?.remove();
       if (s.lat && !ph!.querySelector('#s-minimap')) { ph!.insertAdjacentHTML('afterbegin', '<div id="s-minimap"></div>'); buildMiniMap(s); }
     };
+    // The page carried the photo and it failed before this handler was there:
+    // the event does not come again. Ask once more, out of sight. (A photo not
+    // yet asked for is not `complete`; the build draws this sheet too, and has
+    // no Image.)
+    if (typeof Image !== 'undefined' && pimg.complete && !pimg.naturalWidth && pimg.currentSrc) {
+      const again = new Image();
+      again.onerror = failed; again.src = pimg.src;
+    }
   }
   // no freely licensed photo exists for this school: show where it actually is
   dropMiniMap();

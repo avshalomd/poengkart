@@ -92,6 +92,7 @@ export function toggleChoice(s, p) {
   saveChoices();
   renderChoices();
   syncPicks();
+  say(t(i >= 0 ? 'choicesTaken' : 'choicesAdded', `${progName(p)}, ${s.name}`, S.choices.length));
 }
 const saveChoices = () => { try { localStorage.setItem('pk-choices', JSON.stringify(S.choices)); } catch (e) {} };
 // A vigo application is ranked: the first wish is the one you get if you can.
@@ -586,9 +587,21 @@ export function renderPointsField() {
   draw(el('s-points'), el('s-pts-act'), el('s-pts-note'), el('s-pts-label'), '#s-points');
 }
 
-export function initChance() {
+function readChoices() {
   try {
     const raw = JSON.parse(localStorage.getItem('pk-choices') || '[]');
     S.choices = Array.isArray(raw) ? raw.filter(okChoice) : [];
   } catch (e) { S.choices = []; }
+}
+export function initChance() {
+  readChoices();
+  // The list is one per browser, and a tab wrote back the one it had read when
+  // it opened: a wish added in a second tab was gone after the next one here.
+  // `key` is null when the whole store is cleared.
+  addEventListener('storage', e => {
+    if (e.key !== 'pk-choices' && e.key !== null) return;
+    readChoices();
+    S.choicesNote = null;
+    if (S.DATA) { renderChoices(); syncPicks(); }
+  });
 }

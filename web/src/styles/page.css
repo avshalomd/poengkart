@@ -1,19 +1,19 @@
 /* A county's page (layouts/Page.astro): text and tables, in the map's colours. */
 :root {
   --page: #f4f6f9; --surface: #ffffff; --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75;
-  --line: rgba(15,23,32,.09); --accent: #2876d4; --on-accent: #ffffff;
+  --line: rgba(15,23,32,.09); --accent: #2876d4; --link: #1c5aa8; --on-accent: #ffffff;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root { --page: #0e1116; --surface: #171b21; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
-          --line: rgba(255,255,255,.09); --accent: #3987e5;
+          --line: rgba(255,255,255,.09); --accent: #3987e5; --link: #7fb3f0;
           --on-accent: #0f1720; }   /* as app.css: white on #3987e5 is 3.64:1 */
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink);
        font: 15px/1.5 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
-a { color: var(--accent); }
+a { color: var(--link); }   /* the accent itself is 4.19:1 on the page: a fill, not a text colour */
 nav.crumbs { font-size: 13px; color: var(--ink-3); }
 nav.crumbs a { text-decoration: none; font-weight: 550; }
 h1 { font-size: 26px; line-height: 1.2; margin: 10px 0 8px; }

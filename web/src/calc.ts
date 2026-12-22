@@ -3,6 +3,7 @@ import { esc, X_ICON } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { S } from './state';
+import { say } from "./tips";
 
 /* ================= grade calculator ================= */
 // vitnemål subjects with a numeric grade at grunnskole level, official names;
@@ -72,6 +73,8 @@ export function renderCalc() {
       if (!g) delete S.calcGrades[f];
       else S.calcGrades[f] = +g;
       saveCalc(); renderCalc();
+      const m = calcMean();                // the sum is at the foot of the sheet: said, for a reader who cannot see it
+      if (m !== null) say(`${fmtN(m)} ${t('calcSnitt')}, ${fmtP(m * 10)} ${t('calcPoeng')}`);
       // the rebuild removed the pressed button; focus its successor (or the
       // row's first grade, when the pressed one was the now-hidden ✕)
       (document.querySelector(`#calc .grades button[data-f="${CSS.escape(f)}"][data-g="${g || '1'}"]`) as any)?.focus();

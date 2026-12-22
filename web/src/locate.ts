@@ -1,5 +1,7 @@
 import { t } from "./i18n";
 import { hideLocation, mapZoom, prefersStill, showLocation } from "./map";
+import { shownSchools } from './helpers';
+import { distKm } from './places';
 import { S } from './state';
 import type { MapButton } from './stillmap';
 
@@ -157,6 +159,9 @@ export function locate() {
   S.locBusy = true;
   navigator.geolocation.getCurrentPosition(pos => {
     S.locBusy = false;
+    // A reader abroad was flown to an empty map with nothing said
+    const { latitude: la, longitude: lo } = pos.coords;
+    if (!shownSchools().some(s => s.lat && distKm(la, lo, s.lat, s.lon) < 300)) { toast(t('locFar')); return; }
     showLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 0);
     S.locBtnEl!.classList.add('on');
     updateLocateAria();

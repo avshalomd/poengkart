@@ -8,7 +8,7 @@ from live.core import Doc, Unhealthy
 
 SOURCE = {
     'id': 'vestland', 'county': 'vestland', 'publisher': 'Vestland fylkeskommune',
-    'landing': 'https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/test-poenggrenser/',
+    'landing': 'https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/nedre_poenggrense/',
     'season': [(6, 15, 9, 30)],
 }
 PARENT = 'https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/'

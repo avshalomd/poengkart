@@ -848,6 +848,16 @@ export function drawMarkers() {
     if (S.mapFocusPending && Date.now() - S.mapFocusPending < 3000
         && (!document.activeElement || document.activeElement === document.body)) {
       S.mapFocusPending = 0;
+      // The dot nearest the middle of the screen, where the cluster opened: the
+      // first in document order could be a school at the other end of the country
+      const c = S.map!.getContainer().getBoundingClientRect(), mx = c.left + c.width / 2, my = c.top + c.height / 2;
+      let best: any = null, bd = Infinity;
+      for (const e of mapKeyed()) {
+        const r = e.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        const d = x < c.left || x > c.right || y < c.top || y > c.bottom ? Infinity : Math.hypot(x - mx, y - my);
+        if (d < bd) { bd = d; best = e; }
+      }
+      if (best) { mapKeyed().forEach(e => { e.dataset.pkRove = e === best ? '0' : '1'; e.setAttribute('tabindex', e === best ? '0' : '-1'); }); }
       // the canvas, not the container: MapLibre keys the canvas, and a focus()
       // on the unfocusable container would drop focus back to <body>
       (mapKeyed().find(e => e.dataset.pkRove === '0') || S.map!.getCanvas()).focus({ preventScroll: true });

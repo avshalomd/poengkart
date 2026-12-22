@@ -138,7 +138,11 @@ export function heroCells(s: School, lensCat: string | null): HeroCell[] {
   const cells: HeroCell[] = [];
   const { scopePrograms, step } = heroScope(s, lensCat);
   const { latest, prev, mean, meanPrev }: any = step;
-  const scopeLabel = lensCat ? CATS[lensCat][S.lang] : t('heroTypicalAll');
+  const nFig = scopePrograms.filter(p => inMean(p.values[latest])).length, nAll = visibleIn(scopePrograms);
+  // «alle programområder» under a figure from one of six (Solør: Elektro's 37,5,
+  // the rest «Fullt» or «Ingen venteliste») said it was every area's
+  const scopeLabel = lensCat ? CATS[lensCat][S.lang]
+    : mean !== null && nFig < nAll ? t('heroTypicalSome', nFig, nAll) : t('heroTypicalAll');
   if (mean !== null) {
     // One cell is that programme area's poenggrense; several are averaged, and
     // the average named with its range: «44,1» over Katedralskolen's ST read as
@@ -267,7 +271,7 @@ export function listHtml(s: School, scope: string | null): string {
         : lv === 0 && zeroIsFill(s.fylke, latestYear) ? `<span class="soft" data-tip="${esc(t('noPoints'))} – ${esc(t('noPointsTitle'))}">${t('noPointsShort')} ⓘ</span>`
         : typeof lv === 'number' ? `${fmt(lv)}<small>${latestYear}</small>`
         : lv === 'open' ? `<span class="soft">${t('allIn')}</span>`
-        : lv === 'D' ? `<span class="soft" data-tip="${esc(t('docAdm'))} – ${esc(t('docTitle'))}">${t('docAdmShort')}</span>`
+        : lv === 'D' ? `<span class="soft" data-tip="${esc(t('docAdm'))} – ${esc(t('docTitle'))}">${t('docAdmShort')} ⓘ</span>`
         : `<span class="soft">${t('gone')}</span>`;
       // an unusual newest step (the model's j): the two newest figures, named
       let jump = '', jumpTxt = '';
