@@ -139,7 +139,7 @@ _Avoid_: plasser, kapasitet
 ## Chance
 
 **Sjanse for plass** (chance of a place):
-The model's probability that an applicant with given points gets a place in a programområde at the next inntak.
+The model's probability that an applicant with given points gets a place in a programområde at the next inntak. A programområde that has never had a venteliste gets no forecast; it counts as 95%, or 90% for a karaktersnitt under 3,5, on the map, in the lists and on the school page.
 _Avoid_: odds, likelihood, probability of admission (in UI)
 
 **Sannsynlig / mulig / lite sannsynlig** (likely / possible / unlikely):
