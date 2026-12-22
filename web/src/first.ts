@@ -50,14 +50,20 @@ function frame() {
 }
 frame();
 // The cards were measured in the fallback font when the page's own had not
-// come yet, and it makes the legend 3–6px taller. Framed again then, unless
+// come yet, and it makes the legend 2–6px taller. Framed again then, unless
 // the app has taken over, so that the app finds the picture where it puts it.
-const cards = () => ['panel', 'legend'].map(id => document.getElementById(id)!.getBoundingClientRect().height).join();
-const was = cards();
-// (Each face's own promise: Safari keeps document.fonts.ready until the page
-// has loaded whole, and the app is there by then.)
-const coming = [...(document.fonts || [])].filter(f => f.status === 'loading').map(f => f.loaded);
-if (coming.length) Promise.all(coming).then(() => { if (window.pkEarly && cards() !== was) frame(); }, () => {});
+// Their size is what is watched, not document.fonts: Safari says a font is
+// loading too late to wait for it here.
+const cards = ['panel', 'legend'].map(id => document.getElementById(id)!);
+const size = () => cards.map(c => c.getBoundingClientRect().height).join();
+let was = size();
+if (window.ResizeObserver) {
+  const ro = new ResizeObserver(() => {
+    if (!window.pkEarly) ro.disconnect();
+    else if (size() !== was) { frame(); was = size(); }
+  });
+  for (const c of cards) ro.observe(c);
+}
 
 // A press, a choice or a figure typed before the app is there is kept, and the
 // app carries it out when it takes over (boot.ts replayEarly).

@@ -14,10 +14,12 @@ async function hold(page: Page, what: RegExp): Promise<() => void> {
 const seen = (page: Page) => page.addInitScript(([a, b]) => { localStorage.setItem(a, '1'); localStorage.setItem(b, '9'); }, [INTRO_SEEN, HINT_KEY]);
 const booted = (page: Page) => page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
 const engine = (page: Page) => page.waitForFunction(() => performance.getEntriesByName('pk:engine').length > 0);
-/** The fonts on their way are in. Not document.fonts.ready: Safari keeps that one
-    until the page has loaded whole, which a held script puts off. */
-const fonts = (page: Page) => page.evaluate(() =>
-  Promise.all([...document.fonts].filter(f => f.status === 'loading').map(f => f.loaded)).then(() => {}));
+/** The page's font has come and is drawn. Not document.fonts.ready: Safari keeps
+    that one until the page has loaded whole, which a held script puts off. */
+const fonts = async (page: Page) => {
+  await page.waitForFunction(() => performance.getEntriesByType('resource').some(r => /\.woff2/.test(r.name) && (r as PerformanceResourceTiming).responseEnd > 0));
+  await page.waitForTimeout(250);
+};
 /** Two layouts are the same when every figure in them is, to within half a pixel. */
 const same = (a: object, b: object) => {
   const parts = (x: object) => JSON.stringify(x).split(/(-?\d+\.\d)(?=[ "])/);
