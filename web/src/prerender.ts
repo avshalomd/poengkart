@@ -3,11 +3,12 @@
    school's own sheet, written into the shell from the same templates the
    client renders with. */
 import { HOME_OG_TITLE, countyPath, levelScope, meanStep, progName, schoolOgTitle, schoolPath, schoolTitle, shownPrograms } from './helpers';
-import { CATS } from './i18n';
+import { loadModel } from './data';
+import { CATS, schoolYear } from './i18n';
 import { S } from './state';
-import { cellText, heroCells, heroHtml, listHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from './templates';
+import { cellText, forecastNote, forecastOf, heroCells, heroHtml, listHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from './templates';
 import type { Still } from './prestill';
-import type { County, Dataset, School } from './types';
+import type { County, Dataset, Program, School } from './types';
 
 export const SITE = 'https://poengkart.no';
 
@@ -81,7 +82,7 @@ export function homeHead(data: Dataset): HeadProps {
 // entries below set it, because [skole].astro evaluates schoolHead() and
 // fillShell() in one expression and neither may depend on the other's order.
 function prepareState(data: Dataset, lang: Lang = 'no') {
-  S.DATA = data; S.lang = lang;
+  S.DATA = data; S.MODEL = loadModel(); S.lang = lang;
   S.mapCat = 'all'; S.mapFylke = 'all'; S.allLevels = false; S.showOld = false; S.showStale = false;
   // no reader yet: no chips, no picks, no selected row. S.chart is the whole
   // object because initHelpers() — the client's only writer of it — never runs
@@ -102,7 +103,8 @@ export function schoolHead(s: School, data: Dataset): HeadProps {
   // that is not one
   const span = !years.length ? '' : years.length > 1 ? ` (${years[0]}–${latest})` : ` (${latest})`;
   const path = schoolPath(s);
-  const description = `Poenggrenser for ${s.name} i ${s.fylke}: hva som krevdes for å komme inn på hvert programområde, år for år${span}.`;
+  const fc = s.programs.map(p => forecastOf(s, p)).find(f => f);
+  const description = `Poenggrenser for ${s.name} i ${s.fylke}: hva som krevdes for å komme inn på hvert programområde, år for år${span}${fc ? `, og forventet poenggrense for ${schoolYear(fc.year)}` : ''}.`;
   // 19 of the 217 cards (before Telemark) show no snittgrense — their hero is the sheet's own
   // label («Ingen venteliste», «Fullt – siste inntatte uten poeng»), and the
   // card has no line either (cards/card.ts). The alt describes the card that
@@ -208,11 +210,14 @@ export function fillShell(shell: string, school: School, data: Dataset): string 
 }
 
 /* ---- a county's page (pages/[fylke].astro): every school in it, the Vg1
-   figures of the county's two newest years, and a link to each school ---- */
-export interface CountyRow { prog: string; level: string; cur: string; prev: string }
+   figures of the county's two newest years, the forecast for the next, and a
+   link to each school ---- */
+export interface CountyRow { prog: string; level: string; cur: string; prev: string; fc: { v: string; extra: string } | null }
 export interface CountySchool { school: School; path: string; rows: CountyRow[]; newest: string }
 export type Lang = 'no' | 'en';
-export interface CountyView { county: County; lang: Lang; path: string; other: string; year: string; prev: string; first: string; schools: CountySchool[] }
+export interface CountyView { county: County; lang: Lang; path: string; other: string; year: string; prev: string; first: string; schools: CountySchool[];
+  /** the intake forecast, and the sentence on what the forecast is; null where the county has none */
+  fcYear: number | null; fcNote: string }
 
 export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyView {
   prepareState(data, lang);  // the programme names and cellText follow the language
@@ -222,27 +227,36 @@ export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyV
   const year = years[years.length - 1] || '', first = years[0] || '';
   const prev = String(+year - 1);
   const cats = Object.keys(CATS);
+  let fcYear: number | null = null;
+  const fcCell = (s: School, p: Program): CountyRow['fc'] => {
+    const f = forecastOf(s, p);
+    if (f) fcYear = f.year;
+    return f && { v: f.v, extra: f.extra.join(' · ') };
+  };
   const schools = inCounty.map(s => {
     const progs = levelScope(s.programs).filter(p => p.values[year] !== undefined || p.values[prev] !== undefined)
       .slice().sort((a, b) => cats.indexOf(a.category) - cats.indexOf(b.category) || progName(a).localeCompare(progName(b), 'nb'));
     const cell = (p, y) => p.values[y] === undefined ? '–' : cellText(s.fylke, y, p.values[y]);
     const newest = s.programs.flatMap(p => Object.keys(p.values)).sort().pop() || '';
     return { school: s, path: schoolPath(s), newest,
-             rows: progs.map(p => ({ prog: progName(p), level: p.level, cur: cell(p, year), prev: cell(p, prev) })) };
+             rows: progs.map(p => ({ prog: progName(p), level: p.level, cur: cell(p, year), prev: cell(p, prev), fc: fcCell(s, p) })) };
   });
   const at = (l: Lang) => (l === 'en' ? '/en' : '') + countyPath(c.fylke);
-  return { county: c, lang, path: at(lang), other: at(lang === 'en' ? 'no' : 'en'), year, prev, first, schools };
+  return { county: c, lang, path: at(lang), other: at(lang === 'en' ? 'no' : 'en'), year, prev, first, schools,
+           fcYear, fcNote: fcYear ? forecastNote(c, fcYear) : '' };
 }
 
 export function countyHead(v: CountyView): HeadProps {
-  const { county: c, year, first } = v;
+  const { county: c, year, first } = v, next = v.fcYear && schoolYear(v.fcYear);
   const n = v.schools.filter(s => s.rows.length).length;   // the ones the page has figures for
   const en = v.lang === 'en';
   const ogTitle = en ? `Admission thresholds in ${c.fylke} ${year}` : `Poenggrenser ${c.fylke} ${year}`;
-  const title = en ? `${ogTitle} – upper secondary schools (videregående) | Poengkart` : `${ogTitle} – videregående skoler | Poengkart`;
+  // the forecast is what no other site has, so it goes where a search shows it
+  const title = next ? `${ogTitle} ${en ? 'and forecast' : 'og prognose'} ${next} | Poengkart`
+    : en ? `${ogTitle} – upper secondary schools (videregående) | Poengkart` : `${ogTitle} – videregående skoler | Poengkart`;
   const description = en
-    ? `The admission thresholds (poenggrenser) for ${n} upper secondary schools in ${c.fylke}, Norway: what it took to get into each programme area in ${year} and ${v.prev}.`
-    : `Poenggrensene for ${n} videregående skoler i ${c.fylke}: hva som krevdes for å komme inn på hvert programområde i ${year} og ${v.prev}, med tall tilbake til ${first}.`;
+    ? `The admission thresholds (poenggrenser) for ${n} upper secondary schools in ${c.fylke}, Norway: what it took to get into each programme area in ${year} and ${v.prev}${next ? `, and the expected threshold for ${next}` : ''}.`
+    : `Poenggrensene for ${n} videregående skoler i ${c.fylke}: hva som krevdes for å komme inn på hvert programområde i ${year} og ${v.prev}${next ? `, og forventet poenggrense for ${next}` : `, med tall tilbake til ${first}`}.`;
   return {
     title, description, canonical: SITE + v.path, lang: v.lang,
     alternates: { [v.lang]: SITE + v.path, [en ? 'no' : 'en']: SITE + v.other },

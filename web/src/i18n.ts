@@ -657,7 +657,16 @@ export const T = {
   // the forecast under each chance: what the percentage is measured against
   fcLine: { no: (y, m, s) => `Forventet poenggrense ${schoolYear(y)}: ca. ${m} ± ${s}`,
             en: (y, m, s) => `Expected threshold ${schoolYear(y)}: about ${m} ± ${s}` },
-  fcOpen: { no: f => ` · ${f} % sjanse for ingen venteliste`, en: f => ` · ${f}% chance of no waiting list` },
+  fcOpen: { no: f => `${f} % sjanse for ingen venteliste`, en: f => `${f}% chance of no waiting list` },
+  // the same forecast as a table column on the pages of text (layouts/County.astro)
+  fcCol: { no: y => `Forventet ${schoolYear(y)}`, en: y => `Expected ${schoolYear(y)}` },
+  // what the expected poenggrense is and how sure, said once wherever it is
+  // shown to a reader who has not typed an average (ADR 0001). held: the
+  // county outside the model whose own figures alone it is built on
+  fcNote: {
+    no: (y, r, held) => `Forventet poenggrense er en prognose for skoleåret ${schoolYear(y)}${r ? ` (${r}. inntak)` : ''}, regnet ut fra ${held ? `tallene fra ${held} alene` : 'historikken til skolen og programområdet'}. Den gjelder hvis det blir venteliste. Tallet etter ± viser hvor mye prognosen typisk bommer. Prognosen vet ikke om fylket har vedtatt flere eller færre plasser.`,
+    en: (y, r, held) => `The expected threshold is a forecast for the ${schoolYear(y)} school year${r ? ` (${ordEn(r)} intake)` : ''}, worked out from ${held ? `${held}'s own figures alone` : 'the history of the school and the programme area'}. It applies if there is a waiting list. The figure after ± is how far off the forecast typically is. It does not know whether the county has decided on more or fewer places.`,
+  },
   bandLabel:  { no: b => ({ likely: '≥ 70 %', possible: '35–70 %', unlikely: '< 35 %' })[b],
                 en: b => ({ likely: '≥ 70%', possible: '35–70%', unlikely: '< 35%' })[b] },
   legendZoomHint: { no: 'Zoom inn for å se sjansen per skole.', en: 'Zoom in to see each school’s chance.' },

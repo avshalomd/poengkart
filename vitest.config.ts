@@ -3,14 +3,14 @@ import { fileURLToPath } from 'node:url';
 
 // The tests run on a frozen slice of the dataset (web/test/data, written by
 // tools/make_test_fixture.py), not on the live web/public/data a refresh
-// rewrites: loadDataset()'s raw import is pointed at the fixture here, and
-// test/fixtures.ts reads the same files.
-const fixture = fileURLToPath(new URL('web/test/data/schools.json', import.meta.url));
+// rewrites: loadDataset()'s and loadModel()'s raw imports are pointed at the
+// fixture here, and test/fixtures.ts reads the same files.
+const fixture = (f: string) => fileURLToPath(new URL(`web/test/data/${f}.json`, import.meta.url));
 
 export default defineConfig({
   root: 'web',
   resolve: {
-    alias: [{ find: /^\.\.\/public\/data\/schools\.json\?raw$/, replacement: `${fixture}?raw` }],
+    alias: ['schools', 'model'].map(f => ({ find: new RegExp(`^\\.\\./public/data/${f}\\.json\\?raw$`), replacement: `${fixture(f)}?raw` })),
   },
   test: {
     coverage: {

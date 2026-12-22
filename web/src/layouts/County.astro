@@ -1,13 +1,14 @@
 ---
 // A county's page: every school in it with the Vg1 figures of the county's two
-// newest years, a link to each school's own page and the map filtered to the
+// newest years and the forecast for the next, a link to each school's own page and the map filtered to the
 // county. Plain text, no script: what a counsellor prints and what a crawler
 // that runs no script reads. In Norwegian at /<fylke>, in English at
 // /en/<fylke>; the links from the English page carry «#en», which the app
 // reads as the language to open in (boot.ts).
+import Figures from './Figures.astro';
 import Page from './Page.astro';
 import { loadDataset } from '../data';
-import { countyPath } from '../helpers';
+import { countyPath, GUIDE_ONLY, HELD_OUT } from '../helpers';
 import { ordEn, t } from '../i18n';
 import { countiesByName, countyHead, countyView, type Lang } from '../prerender';
 import type { County } from '../types';
@@ -51,18 +52,16 @@ const app = en ? '#en' : '';
   <h1>{w.h1}</h1>
   <p class="lead">{w.lead}</p>
   {stale && <p class="lead">{w.stale}</p>}
+  {v.fcYear && <p class="lead">{v.fcNote}</p>}
+  {HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
+  {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
   <p class="lead">{w.round}. <a href={county.source} rel="nofollow noopener">{w.source}</a>. {updated}</p>
   <a class="cta" href={`/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`}>{w.cta}</a>
   {listed.map(s => (
     <section class="school">
       <h2><a href={s.path + app}>{s.school.name}</a></h2>
       <p class="sub">{[s.school.kommune, s.school.address].filter(Boolean).join(' · ')}</p>
-      <table>
-        <thead><tr><th scope="col">{w.area}</th><th scope="col" class="n">{v.year}</th><th scope="col" class="n">{v.prev}</th></tr></thead>
-        <tbody>
-          {s.rows.map(r => <tr><th scope="row">{r.prog} <small>{r.level}</small></th><td class="n">{r.cur}</td><td class="n">{r.prev}</td></tr>)}
-        </tbody>
-      </table>
+      <Figures head={w.area} v={v} rows={s.rows.map(r => ({ ...r, name: r.prog, sub: r.level }))} />
     </section>
   ))}
   {quiet.length > 0 && (

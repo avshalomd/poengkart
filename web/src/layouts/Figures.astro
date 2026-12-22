@@ -1,0 +1,33 @@
+---
+// The table on a page of text: one row per programme area or school, the two
+// newest years and the forecast. On a phone the forecast takes a line of its
+// own under the row (page.css), and a table laid out as a grid stops being one
+// to Safari's screen reader, so the roles are written out.
+import { t } from '../i18n';
+import type { CountyRow } from '../prerender';
+
+interface Props {
+  head: string;
+  v: { year: string; prev: string; fcYear: number | null };
+  rows: (Pick<CountyRow, 'cur' | 'prev' | 'fc'> & { name: string; sub?: string; href?: string })[];
+}
+const { head, v, rows } = Astro.props;
+const fcCol = v.fcYear && t('fcCol', v.fcYear);
+---
+<table role="table" class:list={[fcCol && 'has-fc']}>
+  <thead role="rowgroup"><tr role="row">
+    <th role="columnheader" scope="col">{head}</th><th role="columnheader" scope="col" class="n">{v.year}</th><th role="columnheader" scope="col" class="n">{v.prev}</th>
+    {fcCol && <th role="columnheader" scope="col" class="fc">{fcCol}</th>}
+  </tr></thead>
+  <tbody role="rowgroup">
+    {rows.map(r => (
+      <tr role="row">
+        <th role="rowheader" scope="row">{r.href ? <a href={r.href}>{r.name}</a> : r.name}{r.sub && <> <small>{r.sub}</small></>}</th>
+        <td role="cell" class="n">{r.cur}</td><td role="cell" class="n">{r.prev}</td>
+        {fcCol && (r.fc
+          ? <td role="cell" class="fc" data-l={fcCol}><b>{r.fc.v}</b>{r.fc.extra && <> <small>{r.fc.extra}</small></>}</td>
+          : <td role="cell" class="fc none">–</td>)}
+      </tr>
+    ))}
+  </tbody>
+</table>

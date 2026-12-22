@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { loadDataset } from '../../src/data';
 import { SITE, countiesByName, countyHead, countyView, fillShell, homeHead, schoolHead } from '../../src/prerender';
 import { esc, slug, schoolPath } from '../../src/helpers';
-import { heroCells, recordHtml } from '../../src/templates';
+import { forecastLine, forecastNote, heroCells, recordHtml } from '../../src/templates';
+import { predFor } from '../../src/forecast';
+import { S } from '../../src/state';
 import type { School } from '../../src/types';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -40,8 +42,8 @@ describe('the build, with no DOM', () => {
   // one — the span is a range only when there is a range.
   it('the description spans one year as one year', () => {
     const data = loadDataset();
-    expect(schoolHead(school(data, 'Asker', 'Akershus'), data).description).toContain(' (2024–2026).');
-    expect(schoolHead(school(data, 'Byåsen videregående skole', 'Trøndelag'), data).description).toContain(' (2025).');
+    expect(schoolHead(school(data, 'Asker', 'Akershus'), data).description).toContain(' (2024–2026), og forventet poenggrense for 2027/28.');
+    expect(schoolHead(school(data, 'Byåsen videregående skole', 'Trøndelag'), data).description).toContain(' (2025), og forventet poenggrense for 2026/27.');
   });
   // 19 cards show no snittgrense: their hero is the sheet's own label. The alt
   // text has to describe the card that exists, not the usual one.
@@ -71,6 +73,42 @@ describe('what a crawler that runs no script reads', () => {
     for (const p of s.programs) for (const y of Object.keys(p.values)) expect(recordHtml(s)).toContain(`${y}: `);
     // the county is a link to the county's page
     expect(html).toContain('<a href="/akershus">Akershus</a>');
+  });
+  it("a school's page says what the forecast expects, in its rows and in its record, and what that is", () => {
+    const data = loadDataset();
+    const s = school(data, 'Asker', 'Akershus'), html = fillShell(shell, s, data);
+    const lines = s.programs.map(p => forecastLine(s, p)).filter(Boolean);
+    expect(lines.length).toBeGreaterThan(0);
+    for (const l of lines) {
+      expect(l).toMatch(/^Forventet poenggrense 2027\/28: ca\. \d+,\d ± \d+,\d/);
+      expect(recordHtml(s)).toContain(`<dd>${l}</dd>`);
+    }
+    expect(html).toMatch(/<span class="fc">Forventet poenggrense 2027\/28/);
+    expect(html).toContain(`<p class="fcnote">${forecastNote(s, 2027)}</p>`);
+    // Vg2 and Vg3 are out of the list's default scope, and in the record
+    const deep = data.schools.find(x => x.programs.some(p => p.level === 'Vg2' && predFor(x, p)))!;
+    const p = deep.programs.find(q => q.level === 'Vg2' && predFor(deep, q))!;
+    expect(recordHtml(deep)).toContain(`<dd>${forecastLine(deep, p)}</dd>`);
+  });
+  it("a county's page gives each row the app's own forecast, and none where the app has none", () => {
+    const data = loadDataset();
+    let rows = 0, without = 0;
+    for (const c of countiesByName(data)) for (const lang of ['no', 'en'] as const) {
+      const v = countyView(c, data, lang), next = v.fcYear && `${v.fcYear}/${(v.fcYear + 1) % 100}`;
+      const h = countyHead(v);
+      expect(h.title.includes(String(next)), c.fylke).toBe(v.fcYear !== null);
+      expect(h.description.includes(String(next)), c.fylke).toBe(v.fcYear !== null);
+      expect(v.fcNote !== '').toBe(v.fcYear !== null);
+      const have = data.schools.filter(s => s.fylke === c.fylke).some(s => S.MODEL!.schools[`${s.fylke}|${s.name}`]?.programs);
+      if (!have) expect(v.fcYear, c.fylke).toBeNull();         // Agder, Nordland
+      for (const r of v.schools.flatMap(s => s.rows)) {
+        rows++;
+        if (!r.fc) { without++; continue; }
+        expect(r.fc.v).toMatch(lang === 'en' ? /^\d+\.\d ± \d+\.\d$/ : /^\d+,\d ± \d+,\d$/);
+      }
+    }
+    expect(without).toBeGreaterThan(0);
+    expect(without).toBeLessThan(rows / 2);
   });
   it('the heads carry JSON-LD that parses, with no raw «<»', () => {
     const data = loadDataset();
