@@ -178,6 +178,29 @@ person:
   `test_docs.py`, take option (a) and widen the test's tolerance to the
   fit's resolution rather than chase the environment.
 
+## Spring update from the March applicants (prepared 22 December 2026)
+
+Some counties publish the number of first-choice applicants per programme days
+after the 1 March deadline. The model review of December 2026 found that this
+explains part of what the model misses. `tools/applicants.py` reads the saved
+pages (`sources/sokertall/`) into `data/applicants.csv`, and `tools/spring.py`
+measures the effect and updates the forecasts.
+
+- Measured on the held-out forecasts, each county with the slope of the
+  others: on the 129 Oslo and Rogaland cells with published places the
+  threshold RMSE goes from 4.35 to 3.51 and the chance Brier from 0.0603 to
+  0.0497 (95% interval of the change −0.0161 to −0.0052, over schools).
+  Twice the applicants per place means about 3 points more.
+- It rests on four county-years, and Rogaland lists only oversubscribed
+  programmes. More years from the counties are the way to a firmer number.
+- It comes after the application deadline. It can tell families how the
+  chances have moved between March and the offers in July, not what to apply for.
+- In March 2027: save the new pages as `sources/sokertall/<county>-2027.*`, run
+  the two scripts, compare. `data/spring-forecasts.json` then holds the updated
+  forecasts. Showing them in the app is a separate step, not built.
+- Innlandet publishes no places. Without them its March figures can measure the
+  effect but not update a forecast.
+
 ## Launch list (agreed 2 September 2026)
 
 Soft launch now to county contacts, a few parents of 10. trinn pupils, and

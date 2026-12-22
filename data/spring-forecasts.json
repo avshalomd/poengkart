@@ -1,0 +1,75 @@
+{
+ "meta": {
+  "intake": 2027,
+  "slope": 4.772,
+  "spread_factor": 0.908,
+  "check": {
+   "Innlandet 2026": {
+    "n": 316,
+    "n_thresholds": 182,
+    "rmse_before": 5.97,
+    "rmse_after": 5.67,
+    "chance_brier_before": 0.0908,
+    "chance_brier_after": 0.0872,
+    "ci": [
+     -0.0049,
+     -0.0022
+    ],
+    "coverage80_after": 0.758
+   },
+   "Oslo 2026": {
+    "n": 67,
+    "n_thresholds": 57,
+    "rmse_before": 3.56,
+    "rmse_after": 2.87,
+    "chance_brier_before": 0.0446,
+    "chance_brier_after": 0.0392,
+    "ci": [
+     -0.0125,
+     0.0
+    ],
+    "coverage80_after": 0.947
+   },
+   "Rogaland 2025": {
+    "n": 30,
+    "n_thresholds": 30,
+    "rmse_before": 5.71,
+    "rmse_after": 4.72,
+    "chance_brier_before": 0.0903,
+    "chance_brier_after": 0.0685,
+    "ci": [
+     -0.0346,
+     -0.0121
+    ],
+    "coverage80_after": 0.867
+   },
+   "Rogaland 2026": {
+    "n": 32,
+    "n_thresholds": 32,
+    "rmse_before": 4.14,
+    "rmse_after": 3.22,
+    "chance_brier_before": 0.0649,
+    "chance_brier_after": 0.0542,
+    "ci": [
+     -0.0247,
+     0.0041
+    ],
+    "coverage80_after": 0.906
+   },
+   "places published": {
+    "n": 129,
+    "n_thresholds": 119,
+    "rmse_before": 4.35,
+    "rmse_after": 3.51,
+    "chance_brier_before": 0.0603,
+    "chance_brier_after": 0.0497,
+    "ci": [
+     -0.0161,
+     -0.0052
+    ],
+    "coverage80_after": 0.916
+   }
+  }
+ },
+ "schools": {}
+}
