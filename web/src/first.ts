@@ -32,7 +32,7 @@ const pane = map.querySelector('.pk-pane')!;
 const still = document.getElementById('still-data');
 const d: StillData | null = still && !list ? JSON.parse(still.textContent!) : null;
 /** Lays the chrome out and frames the picture in the room it leaves. */
-function frame() {
+function place() {
   document.body.classList.remove('panel-folded');
   layControls();
   if (!list && cardCrowded()) document.body.classList.add('panel-folded');
@@ -48,20 +48,20 @@ function frame() {
       : `<div class="${cls}" style="${css};transform:translate(-50%,-50%) translate(${x}px,${y}px)">${text}</div>`;
   }).join('');
 }
-frame();
-// The cards were measured in the fallback font when the page's own had not
-// come yet, and it makes the legend 2–6px taller. Framed again then, unless
-// the app has taken over, so that the app finds the picture where it puts it.
-// Their size is what is watched, not document.fonts: Safari says a font is
-// loading too late to wait for it here.
+// The cards are measured in the fallback font when the page's own has not come
+// yet, and it makes the legend 2–6px taller. The picture is framed again then,
+// unless the app has taken over, so that the app finds it where it puts it.
+// Their size is what is watched, not document.fonts: Safari says too late that
+// a font is loading, and can bring it in between two readings here.
 const cards = ['panel', 'legend'].map(id => document.getElementById(id)!);
 const size = () => cards.map(c => c.getBoundingClientRect().height).join();
-let was = size();
+let was = '';
+function frame() {
+  for (let i = 0; i < 3 && size() !== was; i++) { was = size(); place(); }
+}
+frame();
 if (window.ResizeObserver) {
-  const ro = new ResizeObserver(() => {
-    if (!window.pkEarly) ro.disconnect();
-    else if (size() !== was) { frame(); was = size(); }
-  });
+  const ro = new ResizeObserver(() => { if (window.pkEarly) frame(); else ro.disconnect(); });
   for (const c of cards) ro.observe(c);
 }
 
