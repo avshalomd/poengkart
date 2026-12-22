@@ -148,7 +148,11 @@ person:
 
 ## Found 8 September 2026 (licence change)
 
-- **The pinned model numbers are finer than the fit resolves.** Root cause,
+- ~~**The pinned model numbers are finer than the fit resolves.**~~ Fixed 22
+  December 2026 (report v1.38): the fits are solved exactly instead of by
+  L-BFGS-B, and a refit under numpy 2.0 / scipy 1.13 and one under numpy 2.5 /
+  scipy 1.18 agree in all 12 767 values of `model.json` (both on Linux; a Mac
+  refit is still to be compared). The original note: root cause,
   established by experiment (`.claude/qa/2026-09-08-rogaland-2026-merge.md`
   §9): `tools/model.py` fits by three outer EM passes of L-BFGS-B stopped at
   scipy's default tolerance, on a ridge objective that is flat around its
