@@ -41,7 +41,7 @@
    "fylke": "Buskerud",
    "round": null,
    "rights": "ungdomsrett",
-   "free_choice": false,
+   "free_choice": true,
    "levels": "Vg1",
    "round_note": "the county does not state which intake round the figures are from",
    "source": "https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/",
@@ -5442,7 +5442,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974606216",
    "url": "https://bfk.no/buskerud-vgs",
    "address": "Jellumveien 1, 3340, ÅMOT",
@@ -5658,7 +5657,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "874605972",
    "url": "bfk.no/drammen-vgs/",
    "address": "Danvikgata 25, 3045, DRAMMEN",
@@ -5731,7 +5729,6 @@
      "grep": "STUSP1----"
     }
    ],
-   "catchment": true,
    "orgnr": "974605988",
    "url": "bfk.no/eiker-vgs",
    "address": "Strømshauggata 12, 3300, HOKKSUND",
@@ -5837,7 +5834,6 @@
      "grep": "STUSP1----"
     }
    ],
-   "catchment": true,
    "orgnr": "974606194",
    "url": "bfk.no/gol-vgs",
    "address": "Gymnasvegen 27, 3550, GOL",
@@ -6065,7 +6061,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974605929",
    "url": "bfk.no/honefoss-vgs/",
    "address": "Osloveien 17, 3511, HØNEFOSS",
@@ -6341,7 +6336,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974605996",
    "url": "bfk.no/kongsberg-vgs",
    "address": "Tinius Olsens gate 1, 3611, KONGSBERG",
@@ -6554,7 +6548,6 @@
      "grep": "SSSSA1----"
     }
    ],
-   "catchment": true,
    "orgnr": "974606135",
    "url": "bfk.no/lier-vgs",
    "address": "Jensvollveien 16, 3413, LIER",
@@ -6708,7 +6701,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974606232",
    "url": "bfk.no/numedal-vgs/",
    "address": "Åsbøvegen 16, 3629, NORE",
@@ -6826,7 +6818,6 @@
      "grep": "STUSP1----"
     }
    ],
-   "catchment": true,
    "orgnr": "974606208",
    "url": "bfk.no/ringerike-vgs",
    "address": "Stangs gate 9, 3510, HØNEFOSS",
@@ -6942,7 +6933,6 @@
      "grep": "STUSP1----"
     }
    ],
-   "catchment": true,
    "orgnr": "974605961",
    "url": "bfk.no/st-hallvard-vgs/",
    "address": "Jensvollveien 40, 3413, LIER",
@@ -7093,7 +7083,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974605910",
    "url": "https://bfk.no/al-vgs",
    "address": "Klokkarbakken 7, 3570, ÅL",
@@ -7287,7 +7276,6 @@
      ]
     }
    ],
-   "catchment": true,
    "orgnr": "974605937",
    "url": "bfk.no/assiden-vgs",
    "wiki_url": "https://no.wikipedia.org/wiki/%C3%85ssiden_videreg%C3%A5ende_skole",
