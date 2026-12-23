@@ -8,6 +8,7 @@ import { S } from './state';
 import { t, CATS } from './i18n';
 import { esc, fmt, photoSrc, capFirst, shownPrograms, visibleIn, openMix, zeroLabel, staleBefore, OPEN_RULE, HELD_OUT, GUIDE_ONLY, HISTORY_ONLY, belowFullRecord,
          partitionPrograms, numericLatest, progId, progName, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON } from './helpers';
+import { areasOf } from './home';
 import { bucketOf, chanceFinal, chanceMode, chanceOf, finalRoundBridge, isChosen, modelEntry, openChance, pct, pctS, predFor } from './forecast';
 import type { School, County, Program } from './types';
 
@@ -334,6 +335,7 @@ export function listHtml(s: School, scope: string | null): string {
                       HELD_OUT.has(s.fylke) ? null : pct(pr.pi), pr.h);
           const fb = finalRoundBridge(s);
           if (fb) tip += ' ' + t('finalRoundChip', fb.to_round, pct(chanceFinal(pr, S.myPoints, p.category, fb)));
+          if (pr.out) tip = t('homeTip', pr.out === 'area' ? areasOf(s).join(t('listAnd')) : s.fylke, pct(ch));
           chip = `<span class="ch b-${bucketOf(ch)}" data-tip="${esc(tip)}">${pctS(ch)}</span>`;
           chipTxt = tip + (pr.h === 1 ? ` (${t('lowHist')})` : '');
         } else if (openChance(s, p, S.myPoints!) !== null) {

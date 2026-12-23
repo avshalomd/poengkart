@@ -17,6 +17,7 @@ export const S = {
   PRIV: [] as School[],   // data/private.json — private schools' info cards; optional
   showPrivate: true,   // draw the private schools (map.ts visiblePrivate)
   myPoints: null as number | null,   // the reader's own points, or null
+  home: null as string | null,   // where the reader lives, «Fylke» or «Fylke/kommune» (home.ts); never leaves the browser
   showOld: false,   // show programme areas with no figures lately
   showStale: false,   // show schools with no figures lately (helpers.ts shownSchools)
   allLevels: false,   // show Vg2 and up as well; Vg1 alone is the default (levelScope)

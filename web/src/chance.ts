@@ -5,6 +5,7 @@ import { bucketOf, CHANCE_CAP, chanceMode, chanceOf, openChance, okChoice, pct, 
 const UP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
 const DOWN_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
 import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./helpers";
+import { homeSelect, saveHome } from './homeui';
 import { t } from "./i18n";
 import { toast } from "./locate";
 import { mapZoom, recolourMap, viewSchool } from "./map";
@@ -95,9 +96,9 @@ export function moveChoice(i: number, by: number) {
 /** One wish's chance at the reader's points, as the list prints it: a
     forecast's figure, near-certain for an area that never had a waiting list,
     or null where there is nothing to go on. */
-export function wishChance(s: School, p: Program): { c: number; open: boolean } | null {
+export function wishChance(s: School, p: Program): { c: number; open: boolean; out?: boolean } | null {
   const pr = predFor(s, p);
-  if (pr) return { c: chanceOf(pr, S.myPoints), open: false };
+  if (pr) return { c: chanceOf(pr, S.myPoints), open: false, out: !!pr.out };
   const c = openChance(s, p, S.myPoints!);
   return c === null ? null : { c, open: true };
 }
@@ -125,7 +126,7 @@ export function choicesText(): string {
     if (pts) {
       const w = wishChance(s, p);
       if (w) { n++; pNone *= 1 - w.c; }
-      tail = !w ? t('choicesNoPred') : w.open ? t('listOpen') : `${pctS(w.c)} (${t('band_' + bucketOf(w.c))})`;
+      tail = !w ? t('choicesNoPred') : w.open ? t('listOpen') : `${pctS(w.c)} (${t('band_' + bucketOf(w.c))}${w.out ? ', ' + t('homeCopy') : ''})`;
     }
     lines.push(`${i + 1}. ${s.name} – ${progName(p)} (${p.level})${tail ? ': ' + tail : ''}`);
   });
@@ -563,6 +564,11 @@ export function renderPointsField() {
     else note.textContent = bad ? t('ptsBad') : t('ptsBridge', fmtAvg(S.myPoints), fmt(S.myPoints));
   };
   const el = (id: string) => document.getElementById(id) as HTMLElement;
+  const hr = document.getElementById('home-row');
+  if (hr) {
+    hr.hidden = !chanceMode();
+    hr.innerHTML = hr.hidden ? '' : homeSelect('my-home', S.mapFylke);
+  }
   draw(el('my-points'), el('pts-act'), el('pts-note'), el('pts-label'), '#my-points');
   // the sheet's copy of the field: shown only where the sheet covers the
   // panel (body.sheet-full, sideTrap), and it follows the panel's field
@@ -580,6 +586,15 @@ function readChoices() {
 }
 export function initChance() {
   readChoices();
+  // both home lists, the panel's and the open school's, are redrawn by their
+  // own answer: the focus goes back to the one that gave it
+  document.addEventListener('change', e => {
+    const el = e.target as HTMLSelectElement;
+    if (!el.matches?.('select.home')) return;
+    saveHome(el.value);
+    commitPoints();
+    refocus(`#${el.id}`);
+  });
   // The list is one per browser, and a tab wrote back the one it had read when
   // it opened: a wish added in a second tab was gone after the next one here.
   // `key` is null when the whole store is cleared.

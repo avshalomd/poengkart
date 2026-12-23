@@ -2,6 +2,7 @@ import { closeCalc, loadCalc } from "./calc";
 import { renderChoices, renderPointsField, storedPoints } from "./chance";
 import { liftMapControls, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { closeContact } from "./feedback";
+import { loadHome } from './homeui';
 import { mergeLate, unpackCore } from "./core";
 import { esc } from "./helpers";
 import { t } from "./i18n";
@@ -107,6 +108,7 @@ export async function main() {
     return bootFailed('bootFailSub');
   } finally { clearTimeout(slow); }
   performance.mark('pk:model');
+  loadHome();
   try {
     const sp = storedPoints(localStorage.getItem('pk-points'));
     if (S.MODEL && sp !== null) S.myPoints = sp;       // renderPointsField prints it as the average

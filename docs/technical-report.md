@@ -1,7 +1,7 @@
 # Poengkart: Open Admission Thresholds and a Calibrated Forecast for the Norwegian Upper-Secondary Intake
 
 **Abshalom Dayan**
-Technical report · December 2026 · v1.39 (version history in Appendix D)
+Technical report · December 2026 · v1.40 (version history in Appendix D)
 Application: [poengkart.no](https://poengkart.no) · Code and data: [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart)
 
 ---
@@ -142,9 +142,10 @@ FOR-2025-01-29-147); Møre og Romsdal and Buskerud (FOR-2025-11-27-2983 § 3)
 likewise. Akershus admits within three intake regions (FOR-2025-02-13-354,
 in force from 1 January 2025), Innlandet requires the nearest school offering
 the programme as the first wish (FOR-2024-12-17-3529 § 2-4), and Trøndelag and
-Vestland give residents of an intake area priority. Where catchment applies, a published
-threshold binds only applicants resident in the area, and the application
-says so.
+Vestland give residents of an intake area priority. In those three counties a published
+threshold binds only applicants resident in the area. The application asks
+where the reader lives and, for an applicant from outside, prints the
+probability that no queue forms instead.
 
 **Two shocks in the panel's window.** Written examinations were cancelled
 in 2020, 2021 and 2022, so those cohorts' grunnskolepoeng rest on
@@ -1414,8 +1415,11 @@ admission.
   lower, by the amounts measured in Section 7.5. The application therefore
   prints it as an upper bound.
 - **Catchment counties.** A threshold binds only residents of the intake
-  area (*inntaksområde*); the application states this where it applies, and
-  the model does not know where an applicant lives.
+  area (*inntaksområde*), and in every county its own residents go before
+  others. The model forecasts the residents' threshold. For an applicant from
+  outside the application prints the probability that no queue forms,
+  a floor that no published figure lets us test, since no county
+  gives admissions by residence.
 - **A proxy fill state in one county.** Møre og Romsdal's "ingen
   venteliste" is the county's own display rule — a Vg1 figure of 25 or less —
   not an observed queue state (Section 4.4). A programme with a queue whose
@@ -1523,7 +1527,7 @@ low-cost improvement the publishing counties could make.
 All code for data extraction, normalisation, model fitting, evaluation, and
 the figures in this report is available at
 [github.com/avshalomd/poengkart](https://github.com/avshalomd/poengkart);
-the version this report describes is tagged `report-v1.39`, and the numbers
+the version this report describes is tagged `report-v1.40`, and the numbers
 quoted here are from the build of 2026-12-22. The compiled dataset ships in
 the repository as CSV and SQLite (`data/`, including the paired-intake
 cells of Table 6 as `alternate-rounds.csv`) and from the application as
@@ -1898,7 +1902,14 @@ Held-out Brier 0.154 against 0.208 for the base-rate forecaster.
   to 80.6%; the county-year step's spread grows from 0.93 to 1.01 points,
   and the admission probability's Brier score does not move. No
   conclusion changes.
-- **v1.39** (this version). One change to the model: a forecast that lies below
+- **v1.40** (this version). No change to the model or to any threshold. (i) The
+  application asks where the reader lives, and for an applicant from outside a
+  school's intake area or county it prints the probability that no queue forms
+  (Section 10). That figure is a floor and is not backtested, since no county
+  publishes admissions by residence. (ii) Buskerud is no longer described as
+  giving an intake area priority: its regulation has free school choice across
+  the county.
+- **v1.39**. One change to the model: a forecast that lies below
   both of a series' two newest figures is moved 42% of the way up to the lower
   of them (Section 6.4). Before it, an applicant half a point below both
   figures of a series forecast 3 or more points lower was given a 79% chance
