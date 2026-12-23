@@ -1,0 +1,7 @@
+---
+// Who made the page of text, and what its two words for a full or an open programme mean.
+const { lang } = Astro.props as { lang: 'no' | 'en' };
+---
+<footer>{lang === 'en'
+  ? 'An unofficial service made by Abshalom Dayan. The figures come from the counties’ own publications and may contain errors. “No waiting list” means that every qualified applicant got a place. “Filled” means that the places were filled, but the last applicant admitted had no registered points.'
+  : 'Uoffisiell tjeneste laget av Abshalom Dayan. Tallene er hentet fra fylkenes publikasjoner og kan inneholde feil. «Ingen venteliste» betyr at alle kvalifiserte søkere fikk plass. «Fullt» betyr at plassene ble fylt, men den siste som fikk plass, hadde ingen registrerte poeng.'}</footer>

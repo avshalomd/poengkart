@@ -2,14 +2,14 @@
    home page today, verbatim, the site origin every absolute URL uses, and the
    school's own sheet, written into the shell from the same templates the
    client renders with. */
-import { HOME_OG_TITLE, countyPath, levelScope, meanStep, progName, schoolOgTitle, schoolPath, schoolTitle, shownPrograms } from './helpers';
+import { HOME_OG_TITLE, countyPath, levelScope, meanStep, progName, schoolOgTitle, schoolPath, schoolTitle, shownPrograms, slug } from './helpers';
 import { loadModel } from './data';
 import { OPEN_LOW_BELOW, openChance, targetYear } from './forecast';
 import { CATS, schoolYear, t } from './i18n';
 import { S } from './state';
 import { cellText, forecastNote, forecastOf, heroCells, heroHtml, listHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from './templates';
 import type { Still } from './prestill';
-import type { County, Dataset, Program, School } from './types';
+import type { CellValue, County, Dataset, Program, School } from './types';
 
 export const SITE = 'https://poengkart.no';
 
@@ -213,7 +213,9 @@ export function fillShell(shell: string, school: School, data: Dataset): string 
 /* ---- a county's page (pages/[fylke].astro): every school in it, the Vg1
    figures of the county's two newest years, the forecast for the next, and a
    link to each school ---- */
-export interface CountyRow { prog: string; level: string; cur: string; prev: string; fc: { v: string; extra: string } | null }
+export interface CountyRow { prog: string; level: string; cur: string; prev: string; fc: { v: string; extra: string } | null;
+  /** its utdanningsprogram, whether the row is that programme itself (not a variant of it), and the newest figure as published */
+  cat: string; plain: boolean; raw: CellValue | undefined }
 export interface CountySchool { school: School; path: string; rows: CountyRow[]; newest: string }
 export type Lang = 'no' | 'en';
 export interface CountyView { county: County; lang: Lang; path: string; other: string; year: string; prev: string; first: string; schools: CountySchool[];
@@ -241,13 +243,15 @@ export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyV
     const cell = (p, y) => p.values[y] === undefined ? '–' : cellText(s.fylke, y, p.values[y]);
     const newest = s.programs.flatMap(p => Object.keys(p.values)).sort().pop() || '';
     return { school: s, path: schoolPath(s), newest,
-             rows: progs.map(p => ({ prog: progName(p), level: p.level, cur: cell(p, year), prev: cell(p, prev), fc: fcCell(s, p) })) };
+             rows: progs.map(p => ({ prog: progName(p), level: p.level, cur: cell(p, year), prev: cell(p, prev), fc: fcCell(s, p),
+               cat: p.category, plain: p.program.toLowerCase() === CATS[p.category].no.toLowerCase(), raw: p.values[year] })) };
   });
   const at = (l: Lang) => (l === 'en' ? '/en' : '') + countyPath(c.fylke);
   return { county: c, lang, path: at(lang), other: at(lang === 'en' ? 'no' : 'en'), year, prev, first, schools,
            fcYear, fcNote: fcYear ? forecastNote(c, fcYear) : '' };
 }
 
+const mapAlt = (lang: Lang) => lang === 'en' ? 'Map of Norway with the upper secondary schools as dots, coloured by admission threshold.' : HOME_HEAD.ogImageAlt;
 export function countyHead(v: CountyView): HeadProps {
   const { county: c, year, first } = v, next = v.fcYear && schoolYear(v.fcYear);
   const n = v.schools.filter(s => s.rows.length).length;   // the ones the page has figures for
@@ -264,13 +268,91 @@ export function countyHead(v: CountyView): HeadProps {
     alternates: { [v.lang]: SITE + v.path, [en ? 'no' : 'en']: SITE + v.other },
     ogTitle, ogDescription: description, twitterDescription: description,
     ogImage: SITE + '/og.png',
-    ogImageAlt: en ? 'Map of Norway with the upper secondary schools as dots, coloured by admission threshold.' : HOME_HEAD.ogImageAlt,
+    ogImageAlt: mapAlt(v.lang),
     jsonLd: jsonLd({
       '@context': 'https://schema.org',
       '@graph': [
         crumbs([['Poengkart', SITE + '/'], [c.fylke, SITE + v.path]]),
         { '@type': 'ItemList', name: en ? `Upper secondary schools in ${c.fylke}` : `Videregående skoler i ${c.fylke}`, inLanguage: en ? 'en' : 'nb',
           itemListElement: v.schools.map((s, i) => ({ '@type': 'ListItem', position: i + 1, name: s.school.name, url: SITE + s.path })) },
+      ],
+    }),
+  };
+}
+
+/* ---- a page per utdanningsprogram in a county (pages/[fylke]/[program].astro):
+   every school that offers it at Vg1, highest poenggrense first ---- */
+export interface ProgramRow extends CountyRow { school: School; path: string }
+export interface ProgramView { county: County; cat: string; name: string; lang: Lang; path: string; other: string;
+  year: string; prev: string; fcYear: number | null; fcNote: string; rows: ProgramRow[]; schools: number }
+
+// «studiespesialisering» in running text; «IT & media production» keeps its capitals
+export const lowerFirst = (x: string) => /^.[A-Z]/.test(x) ? x : x[0].toLowerCase() + x.slice(1);
+// two schools are no comparison, and a page with little on it is one a search leaves out
+const MIN_SCHOOLS = 3;
+const catSlug = (cat: string) => slug(CATS[cat].no);
+const ofCat = (v: CountyView, cat: string): ProgramRow[] => v.schools
+  .flatMap(s => s.rows.filter(r => r.cat === cat && r.level === 'Vg1').map(r => ({ ...r, school: s.school, path: s.path })));
+/** The programmes a county has a page for, in the app's own order: those at
+    least MIN_SCHOOLS schools have figures for in the county's two newest years. A county
+    that stopped publishing has none: its figures are no guide to an application. */
+export function countyPrograms(v: CountyView, data: Dataset): { cat: string; name: string; path: string }[] {
+  if (+v.year < data.years[data.years.length - 1] - 1) return [];
+  return Object.keys(CATS).filter(cat => new Set(ofCat(v, cat).map(r => r.path)).size >= MIN_SCHOOLS)
+    .map(cat => ({ cat, name: CATS[cat][v.lang], path: `${v.path}/${catSlug(cat)}` }));
+}
+/** Every such page there is, for the routes, the sitemap and the links between them. */
+type ProgramPage = { county: County; cat: string; path: string };
+const pagesOf = new WeakMap<Dataset, ProgramPage[]>();   // every page asks for the whole list
+export function programPages(data: Dataset): ProgramPage[] {
+  let out = pagesOf.get(data);
+  if (!out) pagesOf.set(data, out = countiesByName(data).flatMap(county => countyPrograms(countyView(county, data), data)
+    .map(p => ({ county, cat: p.cat, path: p.path }))));
+  return out;
+}
+
+// Highest first. «Fullt» filled and comes under every figure; then the rows
+// where everyone got in; then the ones with no figure of their own this year.
+const rank = (r: CountyRow) => typeof r.raw === 'number' && r.raw > 0 ? r.raw
+  : r.raw === 0 ? 0 : r.raw === 'open' ? -1 : r.raw === undefined ? -3 : -2;
+export function programView(c: County, cat: string, data: Dataset, lang: Lang = 'no'): ProgramView {
+  const v = countyView(c, data, lang);
+  const rows = ofCat(v, cat).sort((a, b) => rank(b) - rank(a) || a.school.name.localeCompare(b.school.name, 'nb') || a.prog.localeCompare(b.prog, 'nb'));
+  const at = (base: string) => `${base}/${catSlug(cat)}`;
+  return { county: c, cat, name: CATS[cat][lang], lang, path: at(v.path), other: at(v.other), year: v.year, prev: v.prev,
+           fcYear: rows.some(r => r.fc) ? v.fcYear : null, fcNote: v.fcNote, rows, schools: new Set(rows.map(r => r.path)).size };
+}
+/** What the table says, in two sentences: its top, its bottom, and where there was no queue. */
+export function programSummary(v: ProgramView): string {
+  const figs = v.rows.filter(r => typeof r.raw === 'number' && r.raw > 0), open = v.rows.filter(r => r.raw === 'open').length;
+  const hi = figs[0], lo = figs[figs.length - 1], n = v.rows.length, en = v.lang === 'en', out: string[] = [];
+  if (figs.length > 1 && hi.raw !== lo.raw) out.push(en
+    ? `In ${v.year} the highest threshold was ${hi.cur} (${hi.school.name}) and the lowest ${lo.cur} (${lo.school.name}).`
+    : `I ${v.year} var den høyeste poenggrensen ${hi.cur} (${hi.school.name}) og den laveste ${lo.cur} (${lo.school.name}).`);
+  if (open) out.push(en
+    ? `${open} of the ${n} entries below had no waiting list.`
+    : `${open} av de ${n} tilbudene under hadde ingen venteliste.`);
+  return out.join(' ');
+}
+export function programHead(v: ProgramView): HeadProps {
+  const { county: c, year, name } = v, en = v.lang === 'en', next = v.fcYear && schoolYear(v.fcYear);
+  const ogTitle = en ? `${name} in ${c.fylke}: admission thresholds ${year}` : `${name} i ${c.fylke}: poenggrenser ${year}`;
+  const title = ogTitle + (next ? (en ? ` and forecast ${next}` : ` og prognose ${next}`) : '');
+  const description = en
+    ? `What it took to get into ${lowerFirst(name)} (${lowerFirst(CATS[v.cat].no)}) at ${v.schools} upper secondary schools in ${c.fylke}, Norway: the admission thresholds for ${year} and ${v.prev}${next ? `, and the expected threshold for ${next}` : ''}.`
+    : `Hva som krevdes for å komme inn på ${lowerFirst(name)} på ${v.schools} videregående skoler i ${c.fylke}: poenggrensene for ${year} og ${v.prev}${next ? `, og forventet poenggrense for ${next}` : ''}.`;
+  const ranked = [...new Map(v.rows.map(r => [r.path, r.school.name])).entries()];
+  return {
+    title, description, canonical: SITE + v.path, lang: v.lang,
+    alternates: { [v.lang]: SITE + v.path, [en ? 'no' : 'en']: SITE + v.other },
+    ogTitle, ogDescription: description, twitterDescription: description,
+    ogImage: SITE + '/og.png', ogImageAlt: mapAlt(v.lang),
+    jsonLd: jsonLd({
+      '@context': 'https://schema.org',
+      '@graph': [
+        crumbs([['Poengkart', SITE + '/'], [c.fylke, SITE + v.path.replace(/\/[^/]+$/, '')], [name, SITE + v.path]]),
+        { '@type': 'ItemList', name: ogTitle, inLanguage: en ? 'en' : 'nb',
+          itemListElement: ranked.map(([path, school], i) => ({ '@type': 'ListItem', position: i + 1, name: school, url: SITE + path })) },
       ],
     }),
   };
