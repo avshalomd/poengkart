@@ -51,8 +51,10 @@ function place() {
 // The cards are measured in the fallback font when the page's own has not come
 // yet, and it makes the legend 2–6px taller. The picture is framed again then,
 // unless the app has taken over, so that the app finds it where it puts it.
-// Their size is what is watched, not document.fonts: Safari says too late that
-// a font is loading, and can bring it in between two readings here.
+// Their size is what is watched, not document.fonts.ready: Safari says too late
+// that a font is loading, and can bring it in between two readings here. But
+// while the app's script is on its way Safari tells no observer of a new size,
+// so the font itself is asked as well.
 const cards = ['panel', 'legend'].map(id => document.getElementById(id)!);
 const size = () => cards.map(c => c.getBoundingClientRect().height).join();
 let was = '';
@@ -64,6 +66,7 @@ if (window.ResizeObserver) {
   const ro = new ResizeObserver(() => { if (window.pkEarly) frame(); else ro.disconnect(); });
   for (const c of cards) ro.observe(c);
 }
+document.fonts?.load('1em "Instrument Sans"').then(() => { if (window.pkEarly) frame(); }, () => {});
 
 // A press, a choice or a figure typed before the app is there is kept, and the
 // app carries it out when it takes over (boot.ts replayEarly).

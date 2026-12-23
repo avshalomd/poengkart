@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, openSchool } from './helpers';
 
 // renderSettings() draws every choice as a pill: <button data-k="<setting>"
 // data-v="<value>" aria-pressed>. There is no <select> and no data-lang.
@@ -35,15 +35,18 @@ test('the chosen pill is the pressed one, and Escape closes the sheet', async ({
   await expect(page.locator('#settings')).toBeHidden();
 });
 
-test('Trinn: Vg2 and Vg3 rows appear only when the setting says so', async ({ page }) => {
+test('Trinn: Vg2 and Vg3 rows appear only when the setting says so', async ({ page, isMobile }) => {
   await boot(page, '/vestland/forde-vidaregaande-skule');
   const rows = page.locator('#s-list .prow');
   const vg1Only = await rows.count();
   expect(vg1Only).toBeGreaterThan(0);
   // the sheet says the same thing in its own line, and names the count
   await expect(page.locator('#s-list .lvnote')).toContainText('på Vg2 og Vg3 er skjult');
+  // a phone's sheet covers the settings button: out of the school, and back in after
+  if (isMobile) await page.click('#side button.close:not(.bug)');
   await page.click('#settings-btn');
   await page.click(pill('levels', 'all'));
+  if (isMobile) { await page.keyboard.press('Escape'); await openSchool(page, 'Vestland', 'Førde vidaregåande skule'); }
   await expect.poll(() => rows.count()).toBeGreaterThan(vg1Only);
   // the scope is a filter like any other, so it rides in the address
   expect(decodeURIComponent(page.url())).toContain('l=all');

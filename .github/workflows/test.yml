@@ -28,6 +28,29 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+  # Safari's engine: about half of the site's phone readers in Norway are on an
+  # iPhone, where every browser is WebKit. The same tests, at an iPhone's size
+  # and a computer's (playwright.webkit.config.ts)
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e:webkit -- --shard=${{ matrix.shard }}/3
+        env: { CI: 1 }
+      # a green run too: a test that needed its second try has the trace of its
+      # first one in here, and WebKit's rare ones do not come back when asked
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with: { name: "playwright-report-webkit-${{ matrix.shard }}", path: playwright-report, retention-days: 7 }
   pipeline:
     runs-on: ubuntu-latest
     timeout-minutes: 15
