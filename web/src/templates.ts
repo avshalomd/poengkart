@@ -198,11 +198,32 @@ export function cellText(fylke: string, year: string, v: School['programs'][numb
   if (typeof v === 'number') return v === 0 && zeroIsFill(fylke, year) ? t('noPointsShort') : String(fmt(v));
   return v === 'open' ? t('allIn') : v === 'F' ? t('priority') : v === 'D' ? t('docAdmShort') : t('gone');
 }
+/* The forecast of one row, for every reader: the expected poenggrense, how far
+   off it typically is, and what is worth saying beside it. `extra` is empty for
+   most rows; a county with no fill state (HELD_OUT) has its share pinned at 1
+   and never claims a queue or the lack of one. null where the app shows no
+   forecast (predFor). */
+export function forecastOf(s: School, p: Program): { year: number; v: string; extra: string[] } | null {
+  const pr = predFor(s, p);
+  if (!pr) return null;
+  const free = HELD_OUT.has(s.fylke) ? 0 : Math.round((1 - pr.pi) * 100);
+  return { year: pr.year, v: `${fmt(pr.m)} ± ${fmt(pr.s)}`,
+           extra: [...(free >= 10 ? [t('fcOpen', free)] : []), ...(pr.h === 1 ? [t('lowHist')] : [])] };
+}
+/** The same as one line: «Forventet poenggrense 2027/28: ca. 43,1 ± 4,9 · …» */
+export function forecastLine(s: School, p: Program): string {
+  const pr = predFor(s, p), f = forecastOf(s, p);
+  return pr && f ? [t('fcLine', pr.year, fmt(pr.m), fmt(pr.s)), ...f.extra].join(' · ') : '';
+}
+/** What the figure is and how sure it is, for a reader who has typed nothing. */
+export const forecastNote = (s: Pick<School, 'fylke' | 'round'>, year: number) =>
+  t('fcNote', year, s.round, HELD_OUT.has(s.fylke) ? s.fylke : null);
 const LEVEL_ORDER = ['Vg1', 'Vg2', 'Vg2/Vg3', 'Vg3', 'Vg4'];
 // Every figure the school has, every level and every year, newest first, in a
 // closed <details> at the foot of the sheet. The chart and the list show one
 // year or one line at a time; this is the whole record as text, for a
 // counsellor who wants it in one place and for a crawler that runs no script.
+// The forecast leads each programme area that has one, Vg2 and Vg3 included.
 export function recordHtml(s: School): string {
   const cats = Object.keys(CATS);
   const progs = s.programs.filter(p => Object.keys(p.values).length)
@@ -211,7 +232,8 @@ export function recordHtml(s: School): string {
   if (!progs.length) return '';
   const rows = progs.map(p => {
     const ys = Object.keys(p.values).sort().reverse();
-    return `<dt>${esc(progName(p))} <small>${p.level}</small></dt>` +
+    const fc = forecastLine(s, p);
+    return `<dt>${esc(progName(p))} <small>${p.level}</small></dt>` + (fc ? `<dd>${esc(fc)}</dd>` : '') +
       `<dd>${ys.map(y => `${y}: ${esc(cellText(s.fylke, y, p.values[y]))}`).join(' · ')}</dd>`;
   }).join('');
   return `<details class="record"><summary>${esc(t('recordTitle'))}</summary><dl>${rows}</dl></details>`;
@@ -242,7 +264,7 @@ export function listHtml(s: School, scope: string | null): string {
             `<button type="button" class="scope-all">${t('scopeAll')}${hidden ? ` (+${hidden})` : ''}</button></div>`;
   }
   const badged = new Set();  // badge only the first row per program name
-  let rowsSoFar = 0;
+  let rowsSoFar = 0, fcYear: number | null = null;
   for (const c of Object.keys(CATS).filter(c => byCat[c])) {
     const list = byCat[c];
     list.sort((a, b) => (numericLatest(b.values)?.[1] ?? -1) - (numericLatest(a.values)?.[1] ?? -1));
@@ -292,6 +314,16 @@ export function listHtml(s: School, scope: string | null): string {
       const sel = S.chart.prog === p ? ' sel' : '';
       let chip = '', chipTxt = '', fc = '';
       const gm = guideMark(p);
+      // The percentage is measured against this forecast, not against the
+      // figure at the row's end: printed only in the chip's tip, 11 of 12
+      // first-time readers (26 Sept 2026 walkthroughs) saw «sannsynlig»
+      // beside a higher poenggrense and stopped trusting the chance. The
+      // share with no waiting list is what lifts a row whose expected
+      // threshold is above the reader's points; say it where it matters.
+      // It stands there without points too, so that a page read from a search
+      // says it (ADR 0001, as amended 22 Dec 2026).
+      const fcTxt = orphan ? '' : forecastLine(s, p);
+      if (fcTxt) { fc = `<span class="fc">${esc(fcTxt)}</span>`; fcYear = predFor(s, p)!.year; }
       if (chanceMode() && !orphan) {
         const pr = predFor(s, p);
         if (pr) {
@@ -304,17 +336,6 @@ export function listHtml(s: School, scope: string | null): string {
           if (fb) tip += ' ' + t('finalRoundChip', fb.to_round, pct(chanceFinal(pr, S.myPoints, p.category, fb)));
           chip = `<span class="ch b-${bucketOf(ch)}" data-tip="${esc(tip)}">${pctS(ch)}</span>`;
           chipTxt = tip + (pr.h === 1 ? ` (${t('lowHist')})` : '');
-          // one observed year is a thin basis: say so next to the figure
-          if (pr.h === 1) chip = `<span class="chw">${chip}<span class="hist">${t('lowHist')}</span></span>`;
-          // The percentage is measured against this forecast, not against the
-          // figure at the row's end: printed only in the chip's tip, 11 of 12
-          // first-time readers (26 Sept 2026 walkthroughs) saw «sannsynlig»
-          // beside a higher poenggrense and stopped trusting the chance. The
-          // share with no waiting list is what lifts a row whose expected
-          // threshold is above the reader's points; say it where it matters.
-          const free = HELD_OUT.has(s.fylke) ? 0 : Math.round((1 - pr.pi) * 100);
-          fc = `<span class="fc">${esc(t('fcLine', pr.year, fmt(pr.m), fmt(pr.s))
-                 + (free >= 10 ? t('fcOpen', free) : ''))}</span>`;
         } else if (openChance(s, p, S.myPoints!) !== null) {
           // the row's own end already says «Ingen venteliste»
           const oc = openChance(s, p, S.myPoints!)!;
@@ -353,7 +374,7 @@ export function listHtml(s: School, scope: string | null): string {
         : lv === 'open' ? t('allIn')
         : lv === 'D' ? `${t('docAdm')} – ${t('docTitle')}`
         : t('gone');
-      const desc = [chipTxt, lvl ? `${p.level}: ${lvl[1]}` : p.level, valTxt, jumpTxt]
+      const desc = [chipTxt || fcTxt, lvl ? `${p.level}: ${lvl[1]}` : p.level, valTxt, jumpTxt]
         .filter(Boolean).map(x => String(x).trim().replace(/\.$/, '')).join('. ') + '.';
       html += `<div class="prow${sel}${orphan ? ' muted' : ''}${solo && rowsSoFar ? ' solo' : ''}" data-cat="${c}" data-idx="${idx}">` +
               `<button type="button" class="nm" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(progName(p))}${badge}</button>` +
@@ -384,5 +405,7 @@ export function listHtml(s: School, scope: string | null): string {
   // the scope chip alone is not content: an empty row set says "no matches"
   // whether or not a chip sits above it
   if (![...regular, ...orphans].length) html += `<div class="cat-head">${t('noMatch')}</div>`;
-  return html + lvBtn + oldBtn;
+  // with points set, the block over the list says it (chanceSub)
+  const note = fcYear && !chanceMode() ? `<p class="fcnote">${esc(forecastNote(s, fcYear))}</p>` : '';
+  return html + note + lvBtn + oldBtn;
 }
