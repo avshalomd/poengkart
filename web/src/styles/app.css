@@ -702,6 +702,15 @@
   .chance .bar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; margin: 6px 0; background: var(--line); }
   .chance .bar span { height: 100%; background: var(--b); }
   .chance .adj { margin-top: 6px; color: var(--ink-3); }
+  .chance .who { margin-top: 5px; }
+  /* where the reader lives: link text with the browser's own list laid over it,
+     unseen, so the tap opens the phone's picker */
+  #home-row { font-size: 11px; line-height: 1.4; margin-top: 4px; }
+  .homesel { position: relative; display: inline-block; white-space: nowrap; }
+  .homesel .lnk { color: var(--accent-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+  .homesel select.home { position: absolute; inset: -5px -6px; width: calc(100% + 12px); height: calc(100% + 10px); margin: 0; padding: 0;
+                         border: 0; opacity: 0; cursor: pointer; font-size: 16px; appearance: none; }
+  .homesel:focus-within .lnk { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
   /* the chance block and the legend show their essentials and fold the rest
      behind a native <details>: keyboard-reachable, no state to invent, and the
      open flag survives a re-render (renderChance/renderLegend read it back) */
@@ -1901,6 +1910,7 @@
   @media (max-width: 560px), (max-height: 480px) {
     body.panel-folded:not(.view-list) #panel > .field:not(#pts-field),
     body.panel-folded:not(.view-list) #panel #cat-note,
+    body.panel-folded:not(.view-list) #panel #home-row,
     body.panel-folded:not(.view-list) #panel #pts-note.hint { display: none; }
     body.panel-folded:not(.view-list) #panel-sum { display: flex; grid-column: 1; align-self: start; }
     body.panel-folded:not(.view-list) #panel #pts-field { grid-column: 2; margin-top: 0; align-self: start; }

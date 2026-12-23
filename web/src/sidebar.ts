@@ -7,6 +7,8 @@ import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSet
          resizeMap } from "./map";
 import { renderList } from "./programs";
 import { listRow } from "./listview";
+import { homeLines, homeSelect } from './homeui';
+import { standing } from './home';
 import { queryParts, schoolFromUrl, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
 import { privateHtml, privMetaHtml, privProgrammes } from "./private";
 import { phoneSheet } from './layout';
@@ -415,6 +417,7 @@ export function renderChance(s, lensCat) {
     // absence the panel never explained. A reader who never hovered the dot
     // would not learn the feature existed here at all.
     box!.hidden = false;
+    box!.className = 'chance';
     box!.innerHTML = `<div>${esc(HELD_OUT.has(s.fylke) ? t('heldOutForecast', s.fylke) + '.' : t('tipNoForecast'))}</div>`;
     return;
   }
@@ -429,6 +432,11 @@ export function renderChance(s, lensCat) {
   }
   box!.className = 'chance';
   const ch = schoolChance(s, lensCat || 'all', S.myPoints);
+  // a held-out county's figures give an applicant from elsewhere no chance
+  if (!ch && HELD_OUT.has(s.fylke) && s.programs.some(p => standing(s, p) !== 'in')) {
+    box!.innerHTML = `<div class="who">${esc(t('homeBlind', s.fylke))} ${homeSelect('s-home', s.fylke)}</div>`;
+    return;
+  }
   if (!ch) { box!.innerHTML = `<div>${esc(t('chanceNoneInScope'))}</div>` + (adj ? chanceMore(adj) : ''); return; }
   const noPred = Math.max(0, ch.total - ch.n);
   const head = ch.likely ? t('chanceHeadL', fmtAvg(S.myPoints), ch.likely, ch.n, noPred, ch.total)
@@ -481,11 +489,12 @@ export function renderChance(s, lensCat) {
   }
   // what the county's publication cannot tell the reader about this chance
   if (!s.round) fin += `<div>${esc(t('chanceRoundUnknown'))}</div>`;
-  box!.innerHTML = `<div class="h">${esc(head)}</div><div class="bar">${bar}</div>` + chanceMore(
+  const home = homeLines(s, ch.progs);
+  box!.innerHTML = `<div class="h">${esc(head)}</div><div class="bar">${bar}</div>${home.who}` + chanceMore(
     `<div>${esc(t('chanceCounts', ch.likely, ch.possible, ch.unlikely))}</div>` +
     (ch.open ? `<div>${esc(t('chanceOpenN', ch.open, ch.n))}</div>` : '') +
     (ch.open === ch.n ? '' : `<div>${esc(heldS ? t('chanceSubHeld', ch.year, e.round, heldS, s.fylke) : t('chanceSub', ch.year, e.round, lo, hi))}` +
-    (s.catchment ? ' ' + esc(t('chanceCatchment')) : '') +
+    (home.more ? ' ' + esc(home.more) : '') +
     (e.held_out
       ? ' ' + esc(hb && hbYears ? t('chanceTested', s.fylke, Math.round(hb.coverage80 * 100), hbYears)
                                 : t('chanceUntested', s.fylke))

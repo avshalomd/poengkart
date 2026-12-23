@@ -26,7 +26,9 @@ they were published. They are not in the forecast.
 Type in your grade average (*karaktersnitt*, 1–6; the thresholds are in
 points, the average × 10) and every school and programme is coloured by your
 estimated chance of a place at the next intake: green likely, amber possible,
-red unlikely. The chance comes from a model fitted on the whole history and backtested year by
+red unlikely. Say where you live and the chance counts the applicants who go
+before you: residents of a school's intake area in Akershus, Trøndelag and
+Vestland, and a county's own residents everywhere. The chance comes from a model fitted on the whole history and backtested year by
 year (Telemark's and Vestfold's schools from a separate fit on each county's own figures;
 Agder and Nordland, whose figures stop in 2021, carry no forecast);
 [docs/model.md](docs/model.md) explains it and the

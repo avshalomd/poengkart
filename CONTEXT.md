@@ -40,6 +40,10 @@ _Avoid_: grade 11–13, first/second/third year
 The fylkeskommune owns the upper-secondary schools and publishes the poenggrenser; every figure belongs to exactly one fylke. A school that has changed county is filed under its county today, and the years another county published are named on its page (`former_county`: Røyken, Buskerud 2012–2014).
 _Avoid_: region, intake area
 
+**Inntaksområde** (intake area):
+A group of kommuner whose residents go first at the area's Vg1 programmes in Akershus, Trøndelag and Vestland (Akershus and Trøndelag write «inntaksregion»; the app says inntaksområde for all three). A published poenggrense there is the residents'. Some programmes take applicants from the whole county, and in every county its own residents go before others (`web/src/home.ts`). Innlandet and Telemark steer by nærskole (nearest school) instead.
+_Avoid_: catchment (in UI), krets, sone
+
 **Fylkestillegg** (county supplement):
 Nordland's 2013–2015 tables add 800 points to every applicant from the county («Fylkestillegget er 800 poeng»); the figures are published with it subtracted, except the landslinjer, which carry none.
 _Avoid_: bonus, offset, county points

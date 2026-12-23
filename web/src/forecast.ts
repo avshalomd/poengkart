@@ -3,7 +3,8 @@
    picked. Nothing here touches the DOM, so the build can import it to
    prerender the programme list (templates.ts); chance.ts owns the rendering
    and re-exports these so its callers never notice the split. */
-import { belowFullRecord, guideMark, isRecent, partitionPrograms, shownPrograms } from './helpers';
+import { belowFullRecord, guideMark, HELD_OUT, isRecent, partitionPrograms, shownPrograms } from './helpers';
+import { standing } from './home';
 import { S } from './state';
 import type { Band, Program, School } from './types';
 
@@ -32,7 +33,9 @@ export function errCdf(z) {
   const f = (z - q[i - 1]) / ((q[i] - q[i - 1]) || 1);
   return Math.min(0.995, Math.max(0.005, ZQ_GRID[i - 1] + f * (ZQ_GRID[i] - ZQ_GRID[i - 1])));
 }
-export const chanceOf = (pr, x) => (1 - pr.pi) + pr.pi * errCdf((x - pr.m) / pr.s);
+// For someone the school admits last (pr.out, home.ts) the points do not help
+// while the queue stands: only the chance that it does not form is left.
+export const chanceOf = (pr, x) => (1 - pr.pi) + (pr.out ? 0 : pr.pi * errCdf((x - pr.m) / pr.s));
 export const pct = c => Math.round(c * 100);
 // The band is the band of the figure printed, not of the decimals behind it:
 // 0,348 printed «35 %» on an «unlikely» chip, beside a legend whose «possible»
@@ -64,11 +67,16 @@ export function modelEntry(s, p) {
 //   instead of printing a percentage; and
 //   a row the county footnotes as only a guide (guideMark) admits by
 //   interview or skill as well as grades, so points alone give no chance.
-export function predFor(s, p) {
+export function predFor(s, p): (NonNullable<ReturnType<typeof modelEntry>> & { out?: 'area' | 'county' }) | null {
   const ys = Object.keys(p.values); const newest = ys[ys.length - 1];
   if (p.values[newest] === 'U' || guideMark(p)) return null;
   const pr = modelEntry(s, p);
-  return pr && pr.h > 0 ? pr : null;
+  if (!pr || !(pr.h > 0)) return null;
+  const st = standing(s, p);
+  if (st === 'in') return pr;
+  // a held-out county's figures do not say where a queue formed (pi is pinned
+  // at 1), so there is nothing to give an applicant from outside
+  return HELD_OUT.has(s.fylke) ? null : { ...pr, out: st };
 }
 /* A programme area that has never had a waiting list («Ingen venteliste» in
    every published year) has no poenggrense to forecast from, so the model
@@ -135,7 +143,7 @@ export function chanceFinal(pr, x, cat, b) {
   const bc = (b.by_category || {})[cat];
   const off = bc && bc.n >= 10 ? bc.mean : b.mean;
   const gone = bc && bc.n_had_queue >= 20 ? bc.share_vanished : b.share_vanished;
-  return (1 - pr.pi) + pr.pi * (gone + (1 - gone) * errCdf((x - pr.m - off) / pr.s));
+  return (1 - pr.pi) + pr.pi * (gone + (pr.out ? 0 : (1 - gone) * errCdf((x - pr.m - off) / pr.s)));
 }
 // The reader's own list of choices, kept across schools and visits. Anything
 // that is not a list of {fylke, school, programme-key} strings is discarded on

@@ -397,8 +397,20 @@ of the choices is likely the list says so.
 - It forecasts the figure *as the county will publish it*, in the county's own
   round. Where the county publishes 1. inntak, more people get in by the final
   round than the number says; the round bridge above is how much, on average.
-- A threshold in a catchment county applies only to applicants resident in the
-  intake area; the panel says so where it applies.
+- A threshold in Akershus, Trøndelag and Vestland is the residents' of the
+  school's intake area, and in every county the county's own residents go
+  first (opplæringsforskrifta § 4-14). Without an answer to «Hvor bor du?» the
+  chance is a resident's. For someone from outside the app prints
+  `1 − pi`, the chance that no waiting list forms, whatever their points
+  (`web/src/home.ts` holds the areas and their sources). That is a floor
+  rather than a measured chance: where a county prints a threshold although
+  every resident got in, the places left over went to applicants from outside,
+  and no county publishes who they were. It has not been backtested, since no
+  source gives admissions by residence. Telemark and Vestfold publish no fill
+  state, so an applicant from another county gets no chance there.
+- Innlandet requires the nearest school as the first wish and ranks everyone
+  on points; Telemark puts applicants first at their nearest school. Both are
+  said in the panel and neither changes the chance.
 - It does not know the number of places. Each county adopts next year's
   offer (the skoletilbudssak) every autumn, and a cut or an expansion at one
   school and programme can move its threshold far more than the history
