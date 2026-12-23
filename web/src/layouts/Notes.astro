@@ -1,0 +1,19 @@
+---
+// What the figures on a page of text are: the forecast, the county's own
+// reservations, the intake, the source and the day they last changed.
+import { loadDataset } from '../data';
+import { GUIDE_ONLY, HELD_OUT } from '../helpers';
+import { ordEn, t } from '../i18n';
+import type { Lang } from '../prerender';
+import type { County } from '../types';
+
+// t() speaks the language countyView() set for the page
+const { county, lang, fcNote } = Astro.props as { county: County; lang: Lang; fcNote: string };
+const en = lang === 'en', f = county.fylke, date = loadDataset().updated?.date;
+const round = county.round ? (en ? `The figures are from the ${ordEn(county.round)} intake` : `Tallene er fra ${county.round}. inntak`)
+  : en ? 'The county does not say which intake the figures are from' : 'Fylket oppgir ikke hvilket inntak tallene er fra';
+---
+{fcNote && <p class="lead">{fcNote}</p>}
+{HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
+{GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
+<p class="lead">{round}. <a href={county.source} rel="nofollow noopener">{en ? 'The source of the figures' : 'Kilden for tallene'}</a>. {date && t('introUpdated', date)}</p>

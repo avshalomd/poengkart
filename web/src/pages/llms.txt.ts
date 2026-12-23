@@ -4,7 +4,7 @@
 import type { APIRoute } from 'astro';
 import { loadDataset } from '../data';
 import { countyPath } from '../helpers';
-import { SITE, countiesByName } from '../prerender';
+import { SITE, countiesByName, programPages } from '../prerender';
 
 export const GET: APIRoute = () => {
   const data = loadDataset(), ys = data.years, first = ys[0], last = ys[ys.length - 1];
@@ -24,6 +24,7 @@ export const GET: APIRoute = () => {
 - [Map and list of every school](${SITE}/)
 - County: ${counties.map(c => `[${c.fylke}](${SITE}${countyPath(c.fylke)})`).join(', ')}
 - County, in English: ${counties.map(c => `[${c.fylke}](${SITE}/en${countyPath(c.fylke)})`).join(', ')}
+- Programme in a county, every school that offers it ranked by threshold: ${SITE}/<county>/<programme>, and the same under ${SITE}/en, for example ${programPages(data).filter(p => p.cat === 'ST').map(p => `[${p.county.fylke}, general studies](${SITE}${p.path})`).join(', ')}
 - School: ${SITE}/<county>/<school>, for example [Asker videregående skole](${SITE}/akershus/asker) (every programme with its threshold by year and the forecast for the next)
 - [Technical report: the dataset and the forecast model](${SITE}/report)
 - [The dataset as JSON](${SITE}/data/schools.json)
