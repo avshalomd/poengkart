@@ -16,6 +16,7 @@ export const GET: APIRoute = () => {
 - A threshold is the points of the last applicant who got a place (grade average × 10): what it took to get in, not what the school requires.
 - Counties publish different intake rounds (inntak: 1., 2. or 3.) and thresholds fall between them, so every figure carries its round.
 - Type in a grade average (karaktersnitt, 1–6) and every school and programme is coloured by the estimated chance of a place at the next intake, from a model fitted on the whole history and backtested year by year.
+- The model's expected threshold for the next intake, with its typical error (±), stands beside the published figures on every county and school page. It is a forecast, not a published figure, and applies only if a waiting list forms.
 - Unofficial project: check the county's own pages before making decisions.${data.updated?.date ? `\n- Figures last changed: ${data.updated.date}.` : ''}
 
 ## Pages
@@ -23,7 +24,7 @@ export const GET: APIRoute = () => {
 - [Map and list of every school](${SITE}/)
 - County: ${counties.map(c => `[${c.fylke}](${SITE}${countyPath(c.fylke)})`).join(', ')}
 - County, in English: ${counties.map(c => `[${c.fylke}](${SITE}/en${countyPath(c.fylke)})`).join(', ')}
-- School: ${SITE}/<county>/<school>, for example [Asker videregående skole](${SITE}/akershus/asker) (every programme with its threshold by year)
+- School: ${SITE}/<county>/<school>, for example [Asker videregående skole](${SITE}/akershus/asker) (every programme with its threshold by year and the forecast for the next)
 - [Technical report: the dataset and the forecast model](${SITE}/report)
 - [The dataset as JSON](${SITE}/data/schools.json)
 - [Sitemap](${SITE}/sitemap.xml)
