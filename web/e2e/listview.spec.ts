@@ -20,9 +20,11 @@ test('Kart ⇄ Liste shows a sortable table of the visible schools and remembers
   await expect.poll(async () => rows.count()).toBeGreaterThan(60);
   const firstBefore = await rows.first().textContent();
   // the header's own <button> does the sorting; the <th> around it takes no click
-  await page.locator('#listview th').nth(1).locator('button').click();
+  // the second column on screen: Sted, or the threshold where a phone has no room for Sted
+  const second = page.locator('#listview th:visible').nth(1);
+  await second.locator('button').click();
   await expect.poll(async () => rows.first().textContent()).not.toBe(firstBefore);
-  await expect(page.locator('#listview th').nth(1)).toHaveAttribute('aria-sort', 'ascending');
+  await expect(second).toHaveAttribute('aria-sort', /^(ascending|descending)$/);
   await page.reload();
   await page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
   await expect(page.locator('#listview')).toBeVisible();

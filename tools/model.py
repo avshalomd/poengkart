@@ -181,6 +181,7 @@ LEVEL_SPREAD = True                               # spread conditioned on the fo
 LEVEL_GROUP_SPREAD = True                         # ...and scaled per level group (Vg1, Vg2+) to its own 80% coverage
 JUMP_POINTS = 8.0                                 # a newest step larger than this is an unusual change (the app flags it)
 JUMP_SPREAD = True                                # ...and the spread after one is scaled to its own 80% coverage
+CATCH_UP_YEARS = 3                                # the two figures catch_up reads must be from the last this many years
 CHANCE_GRID = [20, 25, 30, 35, 40, 45, 50, 55]   # applicant points for reliability
 # Interactions both fits share strength over, with the sd each one is held at
 # (points in the level fit, logits in the fill fit). A programme can be more
@@ -722,6 +723,101 @@ def jump_key(jump):
 
 def is_jump(step):
     return step is not None and abs(step) > JUMP_POINTS
+
+
+def recent_gap(m, past, T):
+    """How far a forecast m for year T lies below BOTH of the series' two
+    newest figures; 0 when it does not, or when the older of the two is more
+    than CATCH_UP_YEARS back. past is the series' [(year, points)] in year order."""
+    if len(past) < 2 or past[-2][0] < T - CATCH_UP_YEARS:
+        return 0.0
+    return max(0.0, min(past[-1][1], past[-2][1]) - m)
+
+
+def catch_up(m, past, T, k):
+    """The forecast, moved the share k of the way up to the lower of the
+    series' two newest figures where it lies below both.
+
+    The level is shrunk towards the school's, the programme's and the county's
+    means and weighs older years, so a series that has moved up is forecast
+    back towards where it was. One figure above the forecast is mostly noise
+    and does fall back; two in a row are partly a new level. The application
+    said 79 % to an applicant half a point below both figures of such a
+    series, and 58 % got in (the QA round of 22 Dec 2026)."""
+    return m + k * recent_gap(m, past, T)
+
+
+def calibrate_catch_up(preds):
+    """The share k of catch_up, by least squares through the origin on the
+    calibration years: the forecast's error against its gap below the two
+    newest figures. Between 0 (leave the forecast) and 1 (raise it to them).
+    None without enough such forecasts."""
+    g = [(recent_gap(p['m'], p['past'], p['T']), p['v'] - p['m']) for p in preds
+         if p['state'] == 'num' and p['T'] in CALIB_YEARS]
+    g = np.array([(x, e) for x, e in g if x > 0])
+    return float(np.clip(g[:, 0] @ g[:, 1] / (g[:, 0] @ g[:, 0]), 0.0, 1.0)) if len(g) >= 30 else None
+
+
+def with_catch_up(preds, k):
+    """The walk-forward's forecasts as deployed: catch_up applied to each.
+    m_raw keeps the fit's own forecast."""
+    return [dict(p, m_raw=p['m'], m=catch_up(p['m'], p['past'], p['T'], k)) for p in preds]
+
+
+def catch_up_experiment(raw, floor_sigma, boot=BOOT):
+    """catch_up with and without, each side with its own spread, error table
+    and fill recalibration, as it would be deployed.
+
+    Per span of years and size of the gap: the level error, the chance Brier
+    and what the reader is told half a point below both newest figures
+    against the share who got in there. The share fitted on each test year
+    alone says whether it is one year's accident."""
+    k = calibrate_catch_up(raw)
+    sides = {}
+    for name, kk in (('without', 0.0), ('with', k)):
+        preds = with_catch_up(raw, kk)
+        sig = calibrate_sigma(preds, floor_sigma)
+        zq, fc = error_quantiles(preds, sig), calibrate_fill(preds)
+        for p in preds:
+            p['pi'] = 1.0 if p['fylke'] in FILL_BLIND else recal_pred(p, fc)
+            p['s'] = spread(sig, p['hist'], p['m'], p['lg'], p['jump'])
+            got = lambda x: 1.0 if p['state'] == 'open' else float(x >= p['v'])
+            if p['state'] == 'zero':
+                continue
+            p['brier'] = float(np.mean([(chance(x, p['m'], p['s'], p['pi'], zq) - got(x)) ** 2 for x in CHANCE_GRID]))
+            p['gap'] = recent_gap(p['m_raw'], p['past'], p['T'])
+            if p['gap'] > 0:
+                x = min(p['past'][-1][1], p['past'][-2][1]) - 0.5
+                p['said'], p['got'] = chance(x, p['m'], p['s'], p['pi'], zq), got(x)
+        sides[name] = [p for p in preds if p['state'] != 'zero']
+    out = dict(k=round(k, 3), years_back=CATCH_UP_YEARS)
+    by_year = {}
+    for T in BACKTEST_YEARS:
+        g = np.array([(p['gap'], p['v'] - p['m_raw']) for p in sides['without']
+                      if p['T'] == T and p['state'] == 'num' and p['gap'] > 0])
+        if len(g):
+            by_year[str(T)] = dict(n=len(g), k=round(float(g[:, 0] @ g[:, 1] / (g[:, 0] @ g[:, 0])), 2))
+    out['k_by_year'] = by_year
+    keeps = dict(all=lambda p: True, gap_0_3=lambda p: 0 < p['gap'] < 3, gap_3=lambda p: p['gap'] >= 3)
+    for span, years in (('calibration_years', CALIB_YEARS), ('eval_years', EVAL_YEARS)):
+        out[span] = {}
+        for kn, keep in keeps.items():
+            a, b = ([p for p in sides[n] if p['T'] in years and keep(p)] for n in ('without', 'with'))
+            r = dict(n=len(a), n_queue=sum(p['state'] == 'num' for p in a))
+            for n, g in (('without', a), ('with', b)):
+                e = np.array([p['v'] - p['m'] for p in g if p['state'] == 'num'])
+                s = np.array([p['s'] for p in g if p['state'] == 'num'])
+                r[n] = dict(rmse=round(float(np.sqrt(np.mean(e * e))), 2), bias=round(float(e.mean()), 2),
+                            coverage80=round(float(np.mean(np.abs(e) <= 1.2816 * s)), 3),
+                            chance_brier=round(float(np.mean([p['brier'] for p in g])), 4))
+                if kn != 'all':
+                    r[n]['said'] = round(float(np.mean([p['said'] for p in g])), 3)
+                    r['got'] = round(float(np.mean([p['got'] for p in g])), 3)
+            d = np.array([q['brier'] - p['brier'] for p, q in zip(a, b)])
+            r['ci_brier_with_minus_without'] = cluster_bootstrap(
+                [(p['school'], p['T']) for p in a], {'d': lambda w: _wmean(w, d)}, B=boot)['d']
+            out[span][kn] = r
+    return out
 
 
 def error_quantiles(preds, sig):
@@ -1600,8 +1696,17 @@ def main():
             (preds_best, sigmas_best[min(EVAL_YEARS)]), (preds_np, sigmas_np[min(EVAL_YEARS)]))
         for k, v in fx.items():
             print(f'  {k}: {v}')
+        # ---- a forecast below both of the series' two newest figures is moved
+        # part of the way up to them. Fitted on the walk-forward's own raw
+        # forecasts, after every choice above; the spread, the error table and
+        # the fill recalibration below are measured on the corrected ones
+        hl_search['catch_up_experiment'] = cx = catch_up_experiment(preds_best, sigmas_best[min(EVAL_YEARS)])
+        k_up = calibrate_catch_up(preds_best) or 0.0
+        preds_best = with_catch_up(preds_best, k_up)
+        print(f'catch-up share {k_up:.3f}: {cx}')
     else:
         halflife, couple, hl_search = 4.0, False, {}
+        k_up = 0.0
         single_w, n_single = 1.0, sum(r['single'] for r in rows)
 
     # ---- final fit on everything
@@ -1624,6 +1729,7 @@ def main():
     if preds_best:
         print('two years ahead:')
         preds2, _ = walk_forward(rows, bridge, halflife, newest, couple=couple, single_w=single_w, gap=1)
+        preds2 = with_catch_up(preds2, k_up)
         f2 = calibrate_ahead(preds2, sig)
         if f2 is not None:
             sig['ahead'] = {2: f2}
@@ -1673,7 +1779,7 @@ def main():
                 sigma_group_multiplier={g: round(v, 3) for g, v in (sig.get('group') or {}).items()},
                 sigma_jump_multiplier={k: round(v, 3) for k, v in (sig.get('jump') or {}).items()},
                 sigma_ahead_multiplier={str(k): round(v, 3) for k, v in (sig.get('ahead') or {}).items()},
-                jump_points=JUMP_POINTS,
+                jump_points=JUMP_POINTS, catch_up=round(k_up, 3), catch_up_years=CATCH_UP_YEARS,
                 forecast_bands=FORECAST_BANDS, single_weight=single_w, n_single=n_single, ewma_alpha=EWMA_ALPHA,
                 hist_buckets=HIST_BUCKETS, n_level=model.n_level, n_fill=model.n_fill,
                 taus={f['name']: round(f['tau'], 3) for f in model.dl.factors if f['kind'] != 'fixed'},
@@ -1748,6 +1854,7 @@ def main():
         print('Vg1-only fit:')
         rows_v1 = [r for r in rows if level_group(r['prog']) == 'Vg1']
         preds_v1, sigmas_v1 = walk_forward(rows_v1, bridge, halflife, newest, couple=couple, single_w=single_w)
+        preds_v1 = with_catch_up(preds_v1, calibrate_catch_up(preds_v1) or 0.0)
         sig_v1 = calibrate_sigma(preds_v1, sigmas_v1[min(EVAL_YEARS)])
         fc_v1 = calibrate_fill(preds_v1)
         for p in preds_v1:
@@ -1851,6 +1958,7 @@ def main():
                 h = sat.hist.get(series, 0)
             else:
                 m, pi = model.predict(sid, s['fylke'], f'{k}|{p["level"]}', p['category'], series, T)
+                m = catch_up(m, past[series], T, k_up)
                 h = hist.get(series, 0)
                 # a county with no "ingen venteliste" state can only ever fill:
                 # its chance rests on the threshold alone

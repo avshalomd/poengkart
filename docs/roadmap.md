@@ -188,8 +188,8 @@ measures the effect and updates the forecasts.
 
 - Measured on the held-out forecasts, each county with the slope of the
   others: on the 129 Oslo and Rogaland cells with published places the
-  threshold RMSE goes from 4.35 to 3.51 and the chance Brier from 0.0603 to
-  0.0497 (95% interval of the change −0.0161 to −0.0052, over schools).
+  threshold RMSE goes from 3.99 to 3.35 and the chance Brier from 0.0560 to
+  0.0483 (95% interval of the change −0.0130 to −0.0029, over schools).
   Twice the applicants per place means about 3 points more.
 - It rests on four county-years, and Rogaland lists only oversubscribed
   programmes. More years from the counties are the way to a firmer number.

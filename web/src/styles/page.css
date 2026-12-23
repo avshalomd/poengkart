@@ -32,6 +32,30 @@ th, td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line); 
 thead th { border-top: 0; color: var(--ink-3); font-weight: 550; font-size: 12px; }
 td.n, th.n { text-align: right; width: 24%; overflow-wrap: anywhere; }
 td small { color: var(--ink-3); }
+/* the forecast: a column of its own where there is room, and on a phone a line
+   under the row, which a fourth column would have squeezed to one word a line */
+table.has-fc :is(td.n, th.n) { width: 17%; }
+table.has-fc .fc { width: 32%; padding-left: 18px; }
+td.fc b { font-weight: 550; white-space: nowrap; }
+td.fc small { display: block; font-size: 11.5px; line-height: 1.35; }
+@media (max-width: 600px) {
+  table.has-fc tr { display: grid; grid-template-columns: minmax(0, 1fr) 22% 22%; border-top: 1px solid var(--line); }
+  table.has-fc thead tr { border-top: 0; }
+  :is(th, td) { padding: 5px 4px; overflow-wrap: anywhere; hyphens: auto; }
+  table.has-fc :is(th, td) { border-top: 0; }
+  table.has-fc :is(td.n, th.n) { width: auto; }
+  table.has-fc td.fc { grid-column: 1 / -1; width: auto; padding: 0 4px 6px; font-size: 12.5px; color: var(--ink-2); }
+  td.fc::before { content: attr(data-l) ': '; }
+  td.fc small { display: inline; }
+  td.fc small::before { content: '· '; }
+  table.has-fc :is(thead .fc, td.fc.none) { display: none; }
+}
+tbody th a { color: var(--link); text-decoration: none; }
+tbody th a:hover { text-decoration: underline; }
+tbody th small { font-weight: 450; color: var(--ink-3); }
+p + section.school { margin-top: 12px; }
+section.school + .cta { margin-top: 4px; }
+.others.programs { margin: 0 0 18px; }
 .others { margin-top: 26px; font-size: 14px; color: var(--ink-2); }
 footer { margin-top: 18px; font-size: 12px; color: var(--ink-3); }
 section.school ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }

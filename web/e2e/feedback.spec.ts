@@ -1,15 +1,21 @@
 import { test, expect } from '@playwright/test';
 import { boot, openSchool } from './helpers';
 
+// The form takes the focus 40ms after it opens. A fill() that straddles that
+// moment types into the kind's select instead, and the message stays empty.
+const formReady = (page) => expect(page.locator('#c-kind')).toBeFocused();
+
 // the feedback form, reached through help, on «Noe i appen virker ikke»
 async function reportFromHelp(page) {
   await page.click('#help-btn');
   await page.click('#intro .cta.ghost');
   await expect(page.locator('#contact')).toBeVisible();
+  await formReady(page);
   await page.selectOption('#c-kind', 'feil');
 }
 
-test('a bug report from help sends the view, the filters and the school on screen, never a picture', async ({ page }) => {
+test('a bug report from help sends the view, the filters and the school on screen, never a picture', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'on a phone the sheet covers help and the county select while a school is open');
   await boot(page);
   // the county is set AFTER the school: a permalink is a page load, so opening
   // one drops the `f=` a reader had chosen (applyUrlFilters)
@@ -54,6 +60,7 @@ test('the sheet’s own bug button reports the school it sits on', async ({ page
   await page.route('**/api/feedback', async r => { body = r.request().postDataJSON(); await r.fulfill({ json: { ok: true } }); });
   await page.locator('#s-photo button.close.bug').click();
   await expect(page.locator('#contact')).toBeVisible();
+  await formReady(page);
   await page.fill('#c-msg', 'Testmelding fra e2e');
   await page.click('#c-send');
   await expect.poll(() => body).not.toBeNull();

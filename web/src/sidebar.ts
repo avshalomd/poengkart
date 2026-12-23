@@ -202,11 +202,10 @@ export function openSide(s, landing?: boolean) {
   }
 }
 // The ✕ takes the focus once the sheet can hold it. The sheet comes out of
-// visibility:hidden, and with less motion asked for that reaches the button a
-// frame per level of the markup, 100ms or so: a single try at 60ms was refused
-// in silence, and a keyboard or screen-reader user was left on the list row or
-// on <body> with the school open somewhere behind them. Try until it holds,
-// and stop as soon as the reader has gone somewhere else themselves.
+// visibility:hidden, and a try before that has reached the button is refused in
+// silence: a keyboard or screen-reader user was left on the list row or on
+// <body> with the school open somewhere behind them. Try until it holds, and
+// stop as soon as the reader has gone somewhere else themselves.
 function focusSheet(from: Element | null, tries = 12) {
   clearTimeout((focusSheet as any).timer);
   (focusSheet as any).timer = setTimeout(() => {

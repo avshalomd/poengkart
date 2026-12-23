@@ -64,6 +64,21 @@ describe('the sheet renders what the templates say', () => {
     expect(html).toContain(esc(t('jumpTitle', '30,0', '2025', '11,3', '2026', '18,7')));
     expect(listHtml(asker(), null)).not.toContain('class="jump"');
   });
+  it('a reader who has typed nothing sees the forecast and what it is; with points the block above says it', () => {
+    const plain = listHtml(asker(), null);
+    expect(plain.match(/<p class="fcnote">/g)).toHaveLength(1);
+    expect(plain).toMatch(/<span class="fc">Forventet poenggrense \d{4}/);
+    expect(plain).not.toMatch(/class="ch b-/);              // the chance itself stays opt-in
+    S.myPoints = 40;
+    const lines = (h: string) => h.match(/<span class="fc">[^<]+/g);
+    const withPoints = listHtml(asker(), null);
+    expect(withPoints).not.toContain('class="fcnote"');
+    expect(lines(withPoints)).toEqual(lines(plain));
+    // Agder has no forecast: no line and nothing to explain
+    S.myPoints = null;
+    const agder = DATA.schools.find(x => x.fylke === 'Agder');
+    if (agder) expect(listHtml(agder, null)).not.toContain('Forventet');
+  });
   it('the level chip is marked .tipped in the string, not by the script', () => {
     // bindTips() marks it on the same condition after the render; the build has
     // no script, so the prerendered page must carry the mark itself

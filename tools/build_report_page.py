@@ -34,7 +34,8 @@ DISPLAY = {
     '5': None,   # filled in below from model.json
 }
 
-_FC = json.loads((ROOT / 'web/public/data/model.json').read_text())['meta']['fill_calibration']
+_META = json.loads((ROOT / 'web/public/data/model.json').read_text())['meta']
+_FC = _META['fill_calibration']
 _sgn = lambda v: ('&minus;' if v < 0 else '') + ('%.3f' % abs(v))
 DISPLAY['5'] = ("logit&#8201;<var>&pi;</var>&prime; = %s + %s&#8201;logit&#8201;<var>&pi;</var>"
                 % (_sgn(_FC['a']), _sgn(_FC['b'])))
@@ -43,6 +44,8 @@ _term = lambda v: ('&minus; ' if v < 0 else '+ ') + ('%.3f' % abs(v))
 DISPLAY['5b'] = ("logit&#8201;<var>&pi;</var>&prime; = %s %s&#8201;logit&#8201;<var>&pi;</var> %s&#8201;(<var>m</var> &minus; 33)/8 "
                  "%s&#8201;<var>o</var> %s&#8201;<var>&#8467;</var>"
                  % (_sgn(_LS['a']), _term(_LS['b']), _term(_LS['m']), _term(_LS['open']), _term(_LS['points'])))
+DISPLAY['5c'] = ("<var>m</var>&prime; = <var>m</var> + <var>k</var>&#8201;max(0, min(<var>y</var><sub>1</sub>, <var>y</var><sub>2</sub>) "
+                 "&minus; <var>m</var>),&nbsp;&nbsp; <var>k</var> = %.3f" % _META['catch_up'])
 
 DISPLAY.update({
     '6': "<var>P</var>(place by round 3) = (1 &minus; <var>&pi;</var>) + <var>&pi;</var>&#8201;(<var>v<sub>p</sub></var> + (1 &minus; <var>v<sub>p</sub></var>)&#8201;<var>&Phi;<sub>F</sub></var>&#8239;(" + frac("<var>x</var> &minus; <var>m</var> &minus; <var>&delta;<sub>p</sub></var>", "<var>s</var>") + "))",
@@ -100,6 +103,9 @@ INLINE = [
     (r'T', '<var>T</var>'),
     (r'x', '<var>x</var>'),
     (r'm', '<var>m</var>'),
+    (r'k', '<var>k</var>'),
+    (r'y_1', '<var>y</var><sub>1</sub>'),
+    (r'y_2', '<var>y</var><sub>2</sub>'),
     (r's', '<var>s</var>'),
 ]
 
