@@ -133,7 +133,7 @@ describe('the school page head', () => {
     expect(h.title).toBe('Asker videregående skole – poenggrenser | Poengkart');
     expect(h.canonical).toBe('https://poengkart.no/akershus/asker');
     expect(h.description).toContain('Asker i Akershus');
-    expect(h.description).toMatch(/\(\d{4}–\d{4}\)\.$/);
+    expect(h.description).toMatch(/\(\d{4}–\d{4}\), og forventet poenggrense for \d{4}\/\d\d\.$/);
   });
 });
 

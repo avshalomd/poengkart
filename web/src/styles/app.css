@@ -1548,6 +1548,7 @@
   /* the forecast a row's chance is measured against, on a line of its own */
   .prow .fc { flex-basis: 100%; font-size: 11px; line-height: 1.35; color: var(--ink-3);
               font-variant-numeric: tabular-nums; margin-top: -5px; }
+  .fcnote { margin: 10px 18px 4px; font-size: 11px; line-height: 1.4; color: var(--ink-3); }
   .prow .lv { font-size: 10.5px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--line);
               border-radius: 999px; padding: 1px 6px; flex: none; }
   .fbadge { font-size: 10.5px; color: var(--ink-3); border: 1px dashed var(--line); border-radius: 999px;
@@ -1562,8 +1563,6 @@
      carrying one borrows the width from the name; the numbers keep the fixed
      column so they stay in line. */
   .prow .val:has(.soft) { width: auto; min-width: 68px; max-width: 92px; }
-  .prow .chw { display: flex; align-items: center; gap: 6px; flex: none; }
-  .prow .hist { font-size: 10.5px; color: var(--ink-3); white-space: nowrap; }
   .prow .jump { font-size: 10.5px; color: var(--warn); white-space: nowrap; margin-right: 6px; }
   /* not a chip: this says why there is no percentage, so no pill around it */
   .ch.none { background: none; border: none; padding: 0; color: var(--ink-3); font-weight: 500; }
@@ -1730,7 +1729,6 @@
        figure and the pick button off a 375px row. And a name column that
        could not break "Studiespesialisering," is what overflowed first, so
        it may now break a word rather than the row. */
-    .prow .chw { flex-direction: column; align-items: flex-start; gap: 2px; }
     /* anywhere alone broke "Studiespesialisering" as "Studiespesiali|sering",
        with no hyphen to say a word was cut. hyphens: auto gives the browser
        the Norwegian (or English) dictionary the lang attribute names, so the
