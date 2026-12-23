@@ -172,22 +172,22 @@ held-out years cannot narrow their own intervals:
 
 That history component is then scaled by the band the forecast falls in — a
 queue cannot outgrow its applicants' scores, so high forecasts miss by less:
-×1.07 below 25 points, ×1.01 from 25 to 40, ×0.98 from 40 to 45, ×0.68 at 45 and above (fitted on
+×1.07 below 25 points, ×1.01 from 25 to 40, ×0.99 from 40 to 45, ×0.66 at 45 and above (fitted on
 the calibration years, constrained to fall with the level;
 `meta.sigma_level_multiplier`). On the held-out years it moved the top
-band's 80% coverage from 91.0% to 78.2% and the bottom band's from 71.2% to
-74.6%, and nothing else.
+band's 80% coverage from 93.4% to 81.3% and the bottom band's from 70.7% to
+74.1%, and nothing else.
 
 Last, a factor per level group, fitted so each group's 80% band covers 80%
-of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.893
-for Vg1 and ×0.998 for Vg2 and up. Without it the pooled spread covered
-83.2% of held-out Vg1 outcomes and 77.0% of the rest.
+of its own calibration-year errors (`meta.sigma_group_multiplier`): ×0.891
+for Vg1 and ×1.000 for Vg2 and up. Without it the pooled spread covered
+83.5% of held-out Vg1 outcomes and 77.4% of the rest.
 
 And a factor for a series whose two newest figures are more than 8 points
 apart (`meta.jump_points`), fitted the same way on the cells after such a
 step and on the rest (`meta.sigma_jump_multiplier`): ×1.213 after a jump
-and ×0.975 otherwise. Without it the spread covered 73.3% of held-out
-outcomes after a jump and 80.9% of the rest; with it, 81.4% and 79.8%. The
+and ×0.973 otherwise. Without it the spread covered 73.1% of held-out
+outcomes after a jump and 81.6% of the rest; with it, 81.4% and 80.2%. The
 app flags such a step as «Uvanlig endring» (the forecast's `j`, the step
 in points).
 
@@ -200,9 +200,9 @@ intake just held (none since 28 October 2026, `meta.forecast_ahead`: Buskerud un
 then forecast two years past its newest figure, from the same random walk,
 so the level is unchanged and only the spread grows: a walk-forward with the
 year before each test year withheld measures the factor the same way
-(`meta.sigma_ahead_multiplier`), ×1.040. Two years ahead the held-out
-RMSE is 5.84 against 5.43 a year ahead, and the band covers
-79.5% of those outcomes with the factor and 78.1% without.
+(`meta.sigma_ahead_multiplier`), ×1.042. Two years ahead the held-out
+RMSE is 5.82 against 5.39 a year ahead, and the band covers
+79.9% of those outcomes with the factor and 78.6% without.
 
 F, the error distribution, is likewise the empirical distribution of those
 standardised errors (41 quantiles in `meta.error_quantiles`) rather than a
@@ -224,25 +224,35 @@ flatter nothing and mislead the calibration.
 |---|---|---|---|---|---|
 | 0 years | 146 | 7.0 | — | 8.0 | 32% |
 | 1 year | 292 | 5.9 | 7.1 | 6.8 | 44% |
-| 2–3 years | 509 | 5.8 | 6.8 | 6.5 | 44% |
-| 4+ years | 1783 | 5.1 | 6.2 | 6.0 | 49% |
+| 2–3 years | 509 | 5.8 | 6.8 | 6.5 | 45% |
+| 4+ years | 1783 | 5.0 | 6.2 | 6.0 | 49% |
 
 Exponential smoothing of the series' own figures (α = 0.4; Muth, 1960) is a
 stronger baseline than either: RMSE 6.1 with two or three years of history
-and 5.3 with four or more, against the model's 5.8 and 5.1 — most of the
+and 5.3 with four or more, against the model's 5.8 and 5.0 — most of the
 model's margin over "last year's figure" on long series is smoothing, not
 pooling.
 
+**Forecasts below both recent figures.** Where the fit forecasts below both of
+a series' two newest figures (the older at most three years back), the forecast
+is moved the share `meta.catch_up` = 0.423 of the way up to the lower of them
+(`catch_up` in `tools/model.py`, fitted on 2020–2024). The fit pulls a series
+that has moved up back towards its school and programme; one high year is
+mostly noise, two in a row are partly a new level. Held out, forecasts 3 or
+more points below both figures: RMSE from 5.89 to 5.26, and half a point below
+both figures the stated chance from 79.6% to 68.8%, where 53.6% got in. So it
+is still too high there, by less (`meta.halflife_search.catch_up_experiment`).
+
 **Steadily rising series.** Where a Vg1 series never fell over its
 newest three or four figures and the forecast sits 4 or more points below
-the last one, the backtest has been there 72 times: the published figure
-came in below the last one 83.3% of the time, the model's RMSE was
-6.08 against 7.88 for persistence and 5.90 for the EWMA, and it
-under-forecast by 0.97 points on average (95% CI [-0.44, 2.32]). So the
-drop mostly comes, a little smaller than forecast. A trend term (the
+the last one, the backtest has been there 58 times: the published figure
+came in below the last one 86.2% of the time, the model's RMSE was
+6.31 against 8.61 for persistence and 6.33 for the EWMA, and its mean error
+(outcome minus forecast) was -0.06 points (95% CI [-1.66, 1.46]). So the
+drop mostly comes, about as large as forecast. A trend term (the
 error regressed on the forecast's gap below the last figure, slope
-0.086 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.842 to
-4.805: not enough to add one (`meta.halflife_search.rising_series_check`).
+0.045 fitted on 2020–2024) takes the held-out Vg1 RMSE from 4.818 to
+4.801: not enough to add one (`meta.halflife_search.rising_series_check`).
 
 The 80% interval (m ± 1.2816 s) contained the published figure 80% of the time.
 
@@ -270,16 +280,16 @@ scores 0.148 against 0.181 for its base rate
 
 | predicted | observed | n |
 |---|---|---|
-| 0–10% | 5.3% | 2608 |
-| 10–20% | 19.1% | 2 215 |
-| 20–30% | 28% | 1 677 |
-| 30–40% | 38% | 1 470 |
-| 40–50% | 47% | 1 351 |
-| 50–60% | 59% | 1 510 |
-| 60–70% | 72% | 1 617 |
-| 70–80% | 81% | 1 890 |
-| 80–90% | 90% | 2 214 |
-| 90–100% | 98.9% | 14 992 |
+| 0–10% | 5.3% | 2671 |
+| 10–20% | 19.3% | 2 218 |
+| 20–30% | 28% | 1 660 |
+| 30–40% | 38% | 1 475 |
+| 40–50% | 47% | 1 342 |
+| 50–60% | 59% | 1 506 |
+| 60–70% | 72% | 1 581 |
+| 70–80% | 82% | 1 878 |
+| 80–90% | 90% | 2 183 |
+| 90–100% | 99.0% | 15 030 |
 
 Brier 0.089, against 0.156 for the rule "the last published figure is the
 cutoff", on the pairs where that rule is defined (over all pairs the model's
@@ -288,11 +298,11 @@ distribution and fill probability on the last published figure instead of
 on the forecast: that scores 0.096, so most of the gain over the bare rule
 is the uncertainty treatment, and the model's own point forecast is worth
 the last 0.007 of it. Centred on the exponentially weighted mean
-of the series' own figures the same construction scores 0.0902 against the
-model's 0.0891 (`meta.ewma_check`): the hierarchy earns its keep on series with
+of the series' own figures the same construction scores 0.0901 against the
+model's 0.0885 (`meta.ewma_check`): the hierarchy earns its keep on series with
 little history.
-Below 60% the forecast is within 4.4 points of the outcome in every bin; in the
-three lowest, predicted minus observed runs from -4.4 to +0.2 points — a 15% chance was
+Below 60% the forecast is within 4.6 points of the outcome in every bin; in the
+three lowest, predicted minus observed runs from -4.6 to +0.2 points — a 15% chance was
 really 19% — which the app's bands absorb (both are "unlikely"); from 60%
 up it is cautious — a stated 65% came true 72% of the time, the largest gap
 in any bin. The walk-forward forecasts themselves are in `data/model-backtest.csv`.
@@ -400,9 +410,9 @@ of the choices is likely the list says so.
   (`meta.halflife_search.wish_list_check`: lists drawn from the walk-forward's
   Vg1 forecasts, one county and intake, the same points for every wish). In
   the calibration years three wishes in one county were stated at 80.5% and
-  came true 78.3% of the time, five wishes at 85.1% against 82.1%, and three
-  wishes at one school at 76.6% against 72.0%. Lists stated under 50% came
-  true far less often: 34.1% against 23.1%, 34.0% against 14.4% and 33.8%
+  came true 78.2% of the time, five wishes at 85.0% against 82.0%, and three
+  wishes at one school at 76.4% against 71.8%. Lists stated under 50% came
+  true far less often: 34.0% against 23.1%, 33.7% against 15.0% and 33.8%
   against 23.9%. A copula correction closed the gap in those years and scored
   worse on the held-out ones, so the figure is left as it is and printed as
   an upper bound.

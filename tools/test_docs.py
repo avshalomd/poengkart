@@ -370,11 +370,17 @@ _ax = [_AX['factor'], _AX['rmse_two_years'], _AX['rmse_one_year'],
        100 * _AX['two_years_with_factor']['coverage80'], 100 * _AX['two_years_with_one_year_spread']['coverage80']]
 check(doc, 'ahead factor', r'\(`meta\.sigma_ahead_multiplier`\), ×([\d.]+)\. Two years ahead the held-out RMSE is ([\d.]+) against ([\d.]+) a year ahead, and the band covers ([\d.]+)% of those outcomes with the factor and ([\d.]+)% without',
       _ax, flat, [D3, D2, D2, D2 * 10, D2 * 10])
-check(doc, 'rising series', r'the backtest has been there (\d+) times: the published figure came in below the last one ([\d.]+)% of the time, the model\'s RMSE was ([\d.]+) against ([\d.]+) for persistence and ([\d.]+) for the EWMA, and it under-forecast by ([\d.]+) points on average \(95% CI \[([-\d.]+), ([-\d.]+)\]\)',
+check(doc, 'rising series', r'the backtest has been there (\d+) times: the published figure came in below the last one ([\d.]+)% of the time, the model\'s RMSE was ([\d.]+) against ([\d.]+) for persistence and ([\d.]+) for the EWMA, and its mean error \(outcome minus forecast\) was ([-\d.]+) points \(95% CI \[([-\d.]+), ([-\d.]+)\]\)',
       [_RS['flagged']['n'], 100 * _RS['flagged']['share_below_last'], _RS['flagged']['rmse'], _RS['flagged']['rmse_last_year'],
        _RS['flagged']['rmse_ewma'], _RS['flagged']['bias']] + _RS['flagged']['ci_bias'], flat, [N, D2 * 10] + [D2] * 6)
 check(doc, 'trend term', r'slope ([\d.]+) fitted on 2020–2024\) takes the held-out Vg1 RMSE from ([\d.]+) to ([\d.]+)',
       [_RS['trend_term']['beta'], _RS['trend_term']['rmse_eval'], _RS['trend_term']['rmse_eval_with']], flat, D3)
+# ---- v1.39: the forecast below both recent figures (catch_up in tools/model.py)
+_CU = META['halflife_search']['catch_up_experiment']
+_ce, _cc = _CU['eval_years'], _CU['calibration_years']
+check(doc, 'catch-up', r'the share `meta\.catch_up` = ([\d.]+) of the way up .*? both figures: RMSE from ([\d.]+) to ([\d.]+), and half a point below both figures the stated chance from ([\d.]+)% to ([\d.]+)%, where ([\d.]+)% got in',
+      [META['catch_up'], _ce['gap_3']['without']['rmse'], _ce['gap_3']['with']['rmse'], 100 * _ce['gap_3']['without']['said'],
+       100 * _ce['gap_3']['with']['said'], 100 * _ce['gap_3']['got']], flat, [D3, D2, D2] + [fit_share(_ce['gap_3']['n'])] * 3)
 # ---- v1.33: the wish list's dependence, measured (wish_list_check in tools/model.py)
 _WL = META['halflife_search']['wish_list_check']
 _wl = lambda period, part=None: [100 * (_WL[period][k][part] if part else _WL[period][k])[f]
@@ -801,7 +807,22 @@ check(doc, 'appendix D ahead factor', r'with the spread widened ×([\d.]+) as me
 check(doc, '7.5 jump factor', r'moves held-out coverage after such a step from ([\d.]+)% to ([\d.]+)%, and on the rest from ([\d.]+)% to ([\d.]+)%; the admission probability\'s Brier score goes from ([\d.]+) to ([\d.]+)',
       [_jc('without', 'jump|all'), _jc('with_jump', 'jump|all'), _jc('without', 'steady|all'), _jc('with_jump', 'steady|all'),
        _J['without']['chance_brier'], _J['with_jump']['chance_brier']], flat, [D2 * 10] * 4 + [0.00005001] * 2)
-check(doc, '7.5 rising series', r'has made (\d+) such Vg1 forecasts .* came in below the last one ([\d.]+)% of the time; the model\'s RMSE there was ([\d.]+) against ([\d.]+) for persistence, and it under-forecast by ([\d.]+) points \[([-\d.]+), ([-\d.]+)\]',
+check(doc, '6.4 catch-up share', r'\\qquad k = ([\d.]+)\. .*? positive in all seven, between ([\d.]+) and ([\d.]+)',
+      [META['catch_up'], min(y['k'] for y in _CU['k_by_year'].values()), max(y['k'] for y in _CU['k_by_year'].values())], flat, [D3, D2, D2])
+checked += 1
+if len(_CU['k_by_year']) != 7 or META['catch_up_years'] != 3:
+    failures.append(f'{doc}: 6.4 says seven test years and three years back; model.json does not')
+_cg = _ce['gap_3']
+check(doc, '7.5 catch-up', r'touches (\d+) of the ([\d,]+) held-out cells .*? the (\d+) forecasts 3 or more points below both figures missed by an RMSE of ([\d.]+) points without it and ([\d.]+) with it, and their chance Brier went from ([\d.]+) to ([\d.]+) \[(-[\d.]+), (-[\d.]+)\]; over all held-out cells it went from ([\d.]+) to ([\d.]+) \[(-[\d.]+), (-[\d.]+)\]\. In the calibration years the overall Brier went from ([\d.]+) to ([\d.]+) \[(-[\d.]+), (-[\d.]+)\]',
+      [_ce['gap_0_3']['n'] + _cg['n'], _ce['all']['n'], _cg['n'], _cg['without']['rmse'], _cg['with']['rmse'],
+       _cg['without']['chance_brier'], _cg['with']['chance_brier']] + _cg['ci_brier_with_minus_without']
+      + [_ce['all']['without']['chance_brier'], _ce['all']['with']['chance_brier']] + _ce['all']['ci_brier_with_minus_without']
+      + [_cc['all']['without']['chance_brier'], _cc['all']['with']['chance_brier']] + _cc['all']['ci_brier_with_minus_without'],
+      flat, [fit_count(_ce['gap_0_3']['n'] + _cg['n']), N, fit_count(_cg['n']), D2, D2] + [0.00005001] * 12)
+check(doc, '7.5 catch-up, stated', r'figures of those (\d+) series, the stated chance was ([\d.]+)% without the correction and ([\d.]+)% with it, and ([\d.]+)% got in',
+      [_cg['n'], 100 * _cg['without']['said'], 100 * _cg['with']['said'], 100 * _cg['got']], flat,
+      [fit_count(_cg['n'])] + [fit_share(_cg['n'])] * 3)
+check(doc, '7.5 rising series', r'has made (\d+) such Vg1 forecasts .* came in below the last one ([\d.]+)% of the time; the model\'s RMSE there was ([\d.]+) against ([\d.]+) for persistence, and its mean error, outcome minus forecast, was ([-\d.]+) points \[([-\d.]+), ([-\d.]+)\]',
       [_RS['flagged']['n'], 100 * _RS['flagged']['share_below_last'], _RS['flagged']['rmse'], _RS['flagged']['rmse_last_year'],
        _RS['flagged']['bias']] + _RS['flagged']['ci_bias'], flat, [N, D2 * 10] + [D2] * 5)
 check(doc, '7.5 trend term', r'with the slope \(([\d.]+)\) fitted on the calibration years, takes the held-out Vg1 RMSE from ([\d.]+) to ([\d.]+)',
