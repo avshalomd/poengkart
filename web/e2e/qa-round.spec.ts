@@ -32,7 +32,8 @@ test('an address with capitals or æøå lands on the page it means', async ({ p
   await expect.poll(() => new URL(page.url()).pathname).toBe('/trondelag');
 });
 
-test('Back from a second school returns to the school page the reader arrived on', async ({ page }) => {
+test('Back from a second school returns to the school page the reader arrived on', async ({ page, isMobile }) => {
+  test.skip(!!isMobile, 'on a phone the sheet covers the list, so a second school cannot be reached from the first');
   await boot(page, '/akershus/asker');
   await page.click('#view-list');
   await page.locator('#listview tbody tr .sc a').filter({ hasNotText: /^Asker$/ }).nth(3).click();

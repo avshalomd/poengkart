@@ -144,7 +144,10 @@
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-      transition-duration: .01ms !important; animation-duration: .01ms !important;
+      /* 0s, not .01ms: any duration at all makes every element carry an
+         inherited change on to its children a frame later, and in Safari the
+         school sheet stayed blank, its ✕ out of reach, for up to a second */
+      transition-duration: 0s !important; animation-duration: .01ms !important;
       scroll-behavior: auto !important;
     }
   }
@@ -1627,7 +1630,7 @@
     #searchov .ovbox, #searchov.closing .ovbox { animation: none; }
     #view-toggle .over { transition: none; }
     /* the pick keeps its crossfade and loses the turn, the blur and the spread
-       (!important outranks the .01ms every transition gets above) */
+       (!important outranks the 0s every transition gets above) */
     #s-list .prow .pick { transition: border-color 150ms ease !important; }
     :is(.prow, #listview) .pick .fill { clip-path: none; opacity: 0; transition: opacity 150ms ease !important; }
     :is(.prow, #listview) .pick.on .fill { opacity: 1; }
@@ -1970,7 +1973,7 @@
       line-height: 1.2; padding-top: 6px; padding-bottom: 6px; min-height: 38px; }
   }
   /* with less motion asked for, the covering sheet fades where it stands
-     (!important outranks the .01ms every transition gets under reduced motion) */
+     (!important outranks the 0s every transition gets under reduced motion) */
   @media (prefers-reduced-motion: reduce) and (max-width: 760px),
          (prefers-reduced-motion: reduce) and (max-width: 1023px) and (max-height: 480px) {
     #side { transform: none; opacity: 0; transition: opacity 200ms ease, visibility 0s 200ms !important; }

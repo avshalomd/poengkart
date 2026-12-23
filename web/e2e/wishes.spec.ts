@@ -19,11 +19,14 @@ test('+ on a programme adds a wish that survives a reload; pressing again remove
   await expect(page.locator('#choices')).toBeHidden();
 });
 
-test('a wish survives the round trip through localStorage in the app’s own key shape', async ({ page }) => {
+test('a wish survives the round trip through localStorage in the app’s own key shape', async ({ page, isMobile }) => {
   await boot(page);
   await openSchool(page, 'Akershus', 'Asker');
-  await page.locator('#s-list button.pick').first().click();
-  await expect(page.locator('#choices')).toBeVisible();
+  const plus = page.locator('#s-list button.pick').first();
+  await plus.click();
+  await expect(plus).toHaveAttribute('aria-pressed', 'true');
+  // on a phone the sheet covers the list: mobile-wishes.spec.ts looks for it there
+  if (!isMobile) await expect(page.locator('#choices')).toBeVisible();
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('pk-choices') || '[]'));
   expect(stored).toHaveLength(1);
   expect(stored[0]).toMatchObject({ f: 'Akershus', s: 'Asker' });

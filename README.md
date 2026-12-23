@@ -75,11 +75,12 @@ the node project runs the prerender, sitemap and share-card modules with no
 DOM at all; coverage thresholds 80 % for statements, functions and lines,
 65 % for branches), `npm run e2e` the browser suite (Playwright: boot,
 permalinks, filters, points, wishes, the list, settings, the calculator,
-feedback, routes, a phone, axe, and the figure invariants), and
+feedback, routes, a phone, axe, and the figure invariants) in Chromium,
+`npm run e2e:webkit` the same tests in Safari's engine, and
 `.venv/bin/python3 -m pytest` the dataset checks. `npm run typecheck` runs
 `tsc --noEmit`; there is no `astro check` (the project pins TypeScript 7,
 which `@astrojs/check` does not support), so the build is the check for
-`.astro` files and endpoints. GitHub Actions runs all four, plus the build,
+`.astro` files and endpoints. GitHub Actions runs all five, plus the build,
 on every push to `main` and on every pull request.
 
 Production is deployed with the Vercel CLI from `main` (`vercel deploy
