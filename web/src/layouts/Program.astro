@@ -9,7 +9,8 @@ import Figures from './Figures.astro';
 import Foot from './Foot.astro';
 import Notes from './Notes.astro';
 import { loadDataset } from '../data';
-import { countyPath } from '../helpers';
+import { countyPath, GUIDE_ONLY, HELD_OUT } from '../helpers';
+import { t } from '../i18n';
 import { countyPrograms, countyView, lowerFirst, programHead, programPages, programSummary, programView, type Lang } from '../prerender';
 import type { County } from '../types';
 
@@ -33,12 +34,15 @@ const w = en ? {
   <Top lang={lang} other={v.other} />
   <p class="up"><a href={at + countyPath(f)}>{w.up}</a></p>
   <h1>{w.h1}</h1>
-  <p class="lead">{w.lead} {programSummary(v)}</p>
+  <p class="lead">{w.lead} {programSummary(v)} <a href="#om">{w.about}</a></p>
+  {/* the county's own reservations decide how every figure below is read */}
+  {HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
+  {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
   <a class="cta" href={`/?f=${encodeURIComponent(f)}&c=${cat}#kart${en ? '-en' : ''}`}>{w.cta}</a>
   <section class="school">
     <Figures head={w.school} v={v} rows={v.rows.map(r => ({ ...r, name: r.school.name, href: r.path + app, sub: r.plain ? '' : r.prog }))} />
   </section>
-  <h2>{w.about}</h2>
+  <h2 id="om">{w.about}</h2>
   <Notes county={county} lang={lang} fcNote={v.fcYear ? v.fcNote : ''} />
   {elsewhere.length > 0 && <h2 class="label">{w.elsewhere}</h2>
     <p class="chips">{elsewhere.map(p => <><a href={at + p.path}>{p.county.fylke}</a> </>)}</p>}

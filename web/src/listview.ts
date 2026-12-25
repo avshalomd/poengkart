@@ -339,7 +339,7 @@ export function renderListView() {
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
     `<span class="t" id="list-title">${esc(t('listTitle', catLabel, allF ? '' : S.mapFylke))}</span>` +
-    `<span class="n">${esc(t(areas ? 'listCountAreas' : 'listCount', rows.length))}</span></div>` +
+    `<span class="n">${esc(areas ? t('listCountAreas', rows.length, rows.every(r => isVg1(r.p))) : t('listCount', rows.length))}</span></div>` +
     `<div class="lctl">${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +
     (rows.length === 0 ? `<div class="foot">${esc(t('listEmpty'))}</div>` : '') +

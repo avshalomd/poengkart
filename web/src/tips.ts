@@ -32,6 +32,10 @@ export function showTip(el, html) {
   tip!.classList.add('on');
 }
 
+// a tapped tip has no pointer leaving it: it stays for as long as its text takes
+// to read, about 15 characters a second
+const readTime = () => Math.max(4500, 1500 + 65 * document.getElementById('tip')!.textContent!.length);
+
 export function hideTip() {
   const tip = document.getElementById('tip');
   tip!.classList.remove('on');
@@ -46,7 +50,7 @@ export function bindTips(root) {
       ev.preventDefault(); ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
-      (showTip as any).timer = setTimeout(hideTip, 4500);
+      (showTip as any).timer = setTimeout(hideTip, readTime());
     }, { passive: false });
   };
   // The row's chips carry data-tip rather than a title, and get the same touch
@@ -66,7 +70,7 @@ export function bindTips(root) {
       ev.preventDefault(); ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
-      (showTip as any).timer = setTimeout(hideTip, 4500);
+      (showTip as any).timer = setTimeout(hideTip, readTime());
     }, { passive: false });
   });
 }
@@ -93,10 +97,12 @@ export function bindTitleTips(root) {
       }
       showTip(el, esc(txt));
       clearTimeout((showTip as any).timer);
-      (showTip as any).timer = setTimeout(hideTip, 4500);
+      (showTip as any).timer = setTimeout(hideTip, readTime());
     }, { passive: false });
   });
 }
 
 export function initTips() {
+  // the next tap anywhere puts a tapped tip away; one on another word opens that
+  document.addEventListener('touchstart', () => { if (!document.getElementById('tip')?.hidden) hideTip(); }, { capture: true, passive: true });
 }

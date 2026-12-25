@@ -102,6 +102,11 @@ describe('panel and legend', () => {
     const unknown = visibleSchools().some((s: any) => !s.round);
     expect(document.getElementById('legend-mixed')!.hidden).toBe(!(rounds.size > 1 || (rounds.size && unknown)));
     expect(document.getElementById('legend-mixed')!.textContent).toBe(t('mixedRounds'));
+    // the legend's short words explain themselves: the colour, the intakes, the private schools
+    const tips = [...document.querySelectorAll('#legend [title]')].map(e => e.getAttribute('title'));
+    expect(tips).toContain(t('legendAllTip'));
+    if (rounds.size > 1) expect(tips).toContain(t('mixedRounds'));
+    expect(tips).toContain(t('legendPrivTip'));
   });
 
   it('the zoom hint only speaks in chance mode, and lifting the controls sets the panel’s reserve', () => {

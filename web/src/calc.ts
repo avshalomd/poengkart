@@ -3,7 +3,7 @@ import { esc } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { S } from './state';
-import { say } from "./tips";
+import { bindTitleTips, say } from "./tips";
 
 /* ================= grade calculator ================= */
 // vitnemål subjects with a numeric grade at grunnskole level, official names;
@@ -60,9 +60,10 @@ export function renderCalc() {
     `<p class="note">${esc(t('calcNote'))}</p>` +
     // the answer stays in sight at the foot of the sheet while the grades scroll
     `<div class="foot"><div class="sum">` +
-    `<span class="v">${mean === null ? t('calcEmpty') : fmtN(mean)}</span> <span class="l">${esc(t('calcSnitt'))}</span></div>` +
+    `<span class="v">${mean === null ? t('calcEmpty') : fmtN(mean)}</span> <span class="l tipped" title="${esc(t('calcSnittTip'))}">${esc(t('calcSnitt'))}</span></div>` +
     `<button class="cta ghost" id="calc-reset" ${Object.keys(S.calcGrades).length ? '' : 'hidden'}>${esc(t('calcReset'))}</button>` +
     `<button class="cta" id="calc-use" ${mean === null ? 'disabled' : ''}>${esc(t('calcUse'))}</button></div>`;
+  bindTitleTips(document.getElementById('calc-body'));
   document.getElementById('calc-body')!.querySelectorAll('.grades button').forEach((b: any) => {
     b.onclick = () => {
       const f = b.dataset.f, g = b.dataset.g;

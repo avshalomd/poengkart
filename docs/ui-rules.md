@@ -11,6 +11,10 @@ at the end. The words themselves come from `CONTEXT.md`.
   level is in the hero's label, so the rows do not repeat «Vg1».
 - A field has one label. What the label does not say goes in the placeholder, or
   on the label's tooltip (`.tipped`), never on a line under it.
+- Shorter never means less exact. What a figure stands for is never deleted: it
+  goes on a tooltip under a dotted line (`.tipped`, a tap opens it on a phone), in
+  a fold, or in the help sheet's «Ord du møter». A county's own reservations
+  stand in the open, above its figures.
 - Plain, literal sentences. No slogans and no «X, ikke Y».
 - A button names its action: «Send melding», not «Send».
 - No capitals as decoration, and no `·` or `|` between words: write the sentence,

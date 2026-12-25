@@ -12,7 +12,8 @@ import Notes from './Notes.astro';
 import Page from './Page.astro';
 import Top from './Top.astro';
 import { loadDataset } from '../data';
-import { countyPath } from '../helpers';
+import { countyPath, GUIDE_ONLY, HELD_OUT } from '../helpers';
+import { t } from '../i18n';
 import { countiesByName, countyHead, countyPrograms, countyView, type Lang } from '../prerender';
 import type { County } from '../types';
 
@@ -48,8 +49,11 @@ const app = en ? '#en' : '';
 <main>
   <Top lang={lang} other={v.other} />
   <h1>{w.h1}</h1>
-  <p class="lead">{w.lead}</p>
+  <p class="lead">{w.lead} <a href="#om">{w.about}</a></p>
   {stale && <p class="lead">{w.stale}</p>}
+  {/* the county's own reservations decide how every figure below is read */}
+  {HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
+  {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
   <a class="cta" href={`/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`}>{w.cta}</a>
   {programs.length > 0 && <h2 class="label">{w.programs}</h2>
     <p class="chips programs">{programs.map(p => <><a href={p.path}>{p.name}</a> </>)}</p>}
@@ -67,7 +71,7 @@ const app = en ? '#en' : '';
       <ul>{quiet.map(s => <li><a href={s.path + app}>{s.school.name}</a>{s.newest && <> {w.newest(s.newest)}</>}</li>)}</ul>
     </section>
   )}
-  <h2>{w.about}</h2>
+  <h2 id="om">{w.about}</h2>
   <Notes county={county} lang={lang} fcNote={v.fcNote} />
   <h2 class="label">{w.others}</h2>
   <p class="chips">{others.map(c => <><a href={(en ? '/en' : '') + countyPath(c.fylke)}>{c.fylke}</a> </>)}</p>

@@ -94,7 +94,7 @@ describe('the programme-area list', () => {
       expect(['U', 'F']).not.toContain(r.p.values[ys[ys.length - 1]]);
       expect(shownPrograms(r.s)).toContain(r.p);
     }
-    expect(document.querySelector('#listview .lhead .n')!.textContent).toBe(t('listCountAreas', ar.length));
+    expect(document.querySelector('#listview .lhead .n')!.textContent).toBe(t('listCountAreas', ar.length, true));
     setListMode('schools');
     expect(rows().length).toBe(visibleSchools().length);
   });

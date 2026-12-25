@@ -561,7 +561,11 @@ export function renderPointsField() {
         if (!e.detail || !matchMedia('(pointer: coarse)').matches) refocus(field);
       };
     }
-    else note.textContent = bad ? t('ptsBad') : t('ptsBridge', fmtAvg(S.myPoints), fmt(S.myPoints));
+    else if (bad) note.textContent = t('ptsBad');
+    else {
+      note.innerHTML = `<span class="tipped" title="${esc(t('ptsBridgeTip'))}">${esc(t('ptsBridge', fmtAvg(S.myPoints), fmt(S.myPoints)))}</span>`;
+      bindTitleTips(note);
+    }
   };
   const el = (id: string) => document.getElementById(id) as HTMLElement;
   const hr = document.getElementById('home-row');
