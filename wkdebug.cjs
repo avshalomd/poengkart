@@ -9,7 +9,8 @@ const { webkit, devices } = require('@playwright/test');
     for (const e of P.querySelectorAll('*')) { const r = e.getBoundingClientRect(), d = e.style.display; e.style.setProperty('display', 'none', 'important'); const s = sw(); e.style.display = d;
       if (s < 1 || r.right > pr.right - 16) o.push(`${s < 1 ? 'FIX ' : ''}${e.tagName}#${e.id}.${e.getAttribute('class')} ${r.left.toFixed(2)} ${r.right.toFixed(2)}`); }
     const st = document.head.appendChild(document.createElement('style'));
-    for (const css of ['#panel::after{display:none!important}', '#panel::after{margin-inline:0!important}', '.brand .util .ico::after{display:none!important}', '.ptsrow button::after{display:none!important}', '#panel .vh{display:none!important}', '#panel{padding-inline:11px!important}', '#panel *::after{display:none!important}', '#panel .brand h1{font-size:15px!important}', '#panel{width:270px!important;right:auto!important}']) { st.textContent = css; o.push(`${sw()} ${css}`); }
+    P.scrollLeft = 50; o.push('scrolls to ' + P.scrollLeft); P.scrollLeft = 0;
+    for (const css of ['#panel{border:1px solid transparent!important}', '#panel{overflow-x:hidden!important}', '#panel>*{display:none!important}', '#panel>*,#panel::after{display:none!important}', '#panel{overflow:visible!important}']) { st.textContent = css; P.scrollLeft = 50; o.push(`${sw()} left ${P.scrollLeft} ${css}`); P.scrollLeft = 0; }
     return o.join('\n');
   }));
   await b.close(); process.exit(0);
