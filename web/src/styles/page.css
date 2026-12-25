@@ -1,12 +1,12 @@
 /* A county's page (layouts/Page.astro): text and tables, in the map's colours. */
 :root {
   --page: #ffffff; --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75;
-  --line: rgba(15,23,32,.09); --link: #1c5aa8; --track: #ebeef2;
+  --line: rgba(15,23,32,.09); --accent: #2876d4; --on-accent: #ffffff; --link: #1c5aa8; --track: #ebeef2;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
   :root { --page: #0e1116; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
-          --line: rgba(255,255,255,.09); --link: #7fb3f0; --track: #1e242c; }
+          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #1e242c; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink);
@@ -27,11 +27,11 @@ h2 { font-size: 20px; line-height: 1.25; letter-spacing: -.01em; margin: 44px 0 
 h2.label { font-size: 15px; letter-spacing: 0; margin: 32px 0 10px; }
 .lead { font-size: 17px; line-height: 1.5; color: var(--ink-2); margin: 0 0 8px; max-width: 60ch; text-wrap: pretty; }
 main > p { max-width: 68ch; }
-/* the one filled button of the page, in ink like the app's own */
-.cta { display: inline-block; margin: 14px 0 0; padding: 12px 20px; border-radius: 12px;
-       background: var(--ink); color: var(--page); text-decoration: none; font-weight: 650; }
+/* the one filled button of the page, as in the app */
+.cta { display: inline-block; margin: 14px 0 0; padding: 12px 22px; border-radius: 999px;
+       background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 650; }
 main > .chips { max-width: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
-.chips a { padding: 8px 14px; border-radius: 12px; background: var(--track); color: var(--ink);
+.chips a { padding: 8px 16px; border-radius: 999px; background: var(--track); color: var(--ink);
            font-size: 14px; font-weight: 550; line-height: 1.4; text-decoration: none; }
 .chips a:hover { background: color-mix(in srgb, var(--ink) 14%, var(--page)); }
 /* a school is its name in large type and its table, with air between two of them */

@@ -18,14 +18,16 @@ at the end. The words themselves come from `CONTEXT.md`.
 
 ## Colour
 
-- Ink is what is chosen and what to press: the selected half of a switch, the
-  one filled button of a sheet or a page. Blue is for thresholds, the map's dots
-  and links. Green, amber and red are for a chance and nothing else.
+- Blue is what is chosen, what to press, and the thresholds. Green, amber and
+  red are for a chance and nothing else.
 - A control lies on the grey `--track` with no border. The average is the one
   field with a border, because it is the one thing the app asks for.
 
 ## Surfaces
 
+- Buttons, menus, fields and tags have fully rounded ends, and a button with one
+  icon is a circle. Only cards and a box of several lines have a corner. (The
+  owner tried 12px corners in December 2026 and did not want them.)
 - Cards over the map are solid, not glass. Inside them nothing has a frame: air
   and one hairline separate, and a list or a county page is a flat page.
 - A pill is for what sets one thing apart (a private school, figures that
