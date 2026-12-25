@@ -16,22 +16,35 @@ at the end. The words themselves come from `CONTEXT.md`.
 - No capitals as decoration, and no `·` or `|` between words: write the sentence,
   or let the layout separate them. A test reads every string for this.
 
+## Colour
+
+- Ink is what is chosen and what to press: the selected half of a switch, the
+  one filled button of a sheet or a page. Blue is for thresholds, the map's dots
+  and links. Green, amber and red are for a chance and nothing else.
+- A control lies on the grey `--track` with no border. The average is the one
+  field with a border, because it is the one thing the app asks for.
+
 ## Surfaces
 
+- Cards over the map are solid, not glass. Inside them nothing has a frame: air
+  and one hairline separate, and a list or a county page is a flat page.
 - A pill is for what sets one thing apart (a private school, figures that
   stopped, a chance) or for a control. What every item has is plain text.
-- As few borders as possible and never one inside another. No coloured left edge.
-- No decorative icons, and nothing pulses.
+- No coloured left edge, no decorative icons, and nothing pulses.
 - A selected state never changes the font weight or moves anything.
 - A row that opens something shows a chevron, and all of it can be pressed.
-- Long notes fold behind a native `<details>`.
+
+## Order
+
+- The reader's own answer first (the chance), then the threshold, then the
+  programmes, then the background.
+- A chart opens under the row it is about. There are no tabs over it.
+- Background folds behind a native `<details>` at the foot: the notes on the
+  figures, every year in words, the sources. What makes a figure unfit to rely
+  on (a county held out of the forecast, guidance only, old figures) stays open.
 
 ## Looked at and left out
 
 - Square marks in the chart: round ones match the map's dots, and a hollow dot
   already means «no threshold».
-- No gradients: the glass over the map and the fade behind the school's name
-  carry contrast.
-- The county's notes on a school's figures stay in the open. They change how the
-  chart above them is read.
 - `fcNote`, the sentence on what the forecast is, stays on every page (ADR 0001).

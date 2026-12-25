@@ -426,8 +426,10 @@ export function renderChance(s, lensCat) {
     : `<div class="adj tipped" title="${esc(t('adjTitle'))}">`
       + `${esc(t('adjLine', (round1(e.alpha) > 0 ? '+' : '') + fmt(e.alpha), fmt(e.alpha_se)))}</div>`;
   if (!chanceMode()) {
-    box!.className = 'chance prompt';
-    box!.innerHTML = `<div>${esc(t('chancePrompt'))}</div>` + (adj ? chanceMore(adj) : '');
+    // the points field asks for it: in the panel, or above this where the
+    // sheet covers the panel
+    box!.hidden = true;
+    box!.innerHTML = '';
     return;
   }
   box!.className = 'chance';
@@ -442,7 +444,7 @@ export function renderChance(s, lensCat) {
   const head = ch.likely ? t('chanceHeadL', fmtAvg(S.myPoints), ch.likely, ch.n, noPred, ch.total)
              : ch.possible ? t('chanceHeadR', fmtAvg(S.myPoints), ch.possible, ch.n, noPred, ch.total)
              : t('chanceHeadU', fmtAvg(S.myPoints), ch.n, noPred, ch.total);
-  const bar = ['likely', 'possible', 'unlikely']
+  const bar = ['likely', 'possible', 'unlikely'].filter(b => ch[b])
     .map(b => `<span class="b-${b}" style="width:${100 * ch[b] / ch.n}%"></span>`).join('');
   // the spread range the footnote quotes: history buckets times the level
   // multipliers (model.json meta), i.e. the narrowest and widest s deployed

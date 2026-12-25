@@ -7,7 +7,7 @@ test('a submitted grade average switches the legend to chance bands and colours 
   await page.press('#my-points', 'Enter');
   // the legend's bins are the band thresholds, not their names: the words
   // «sannsynlig / mulig / lite sannsynlig» live in the title and the sheet
-  await expect(page.locator('#legend-title')).toContainText('Estimert sjanse for plass med 4,5 i snitt');
+  await expect(page.locator('#legend-title')).toContainText('Estimert sjanse med 4,5 i snitt');
   await expect(page.locator('#legend-bins')).toContainText('≥ 70 %');
   // the thresholds stay in karakterpoeng, so the field says how the two meet
   await expect(page.locator('#pts-note')).toContainText('4,5 i snitt tilsvarer 45,0');

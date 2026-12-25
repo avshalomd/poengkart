@@ -56,13 +56,12 @@ describe('the picture the page carries', () => {
     expect(own).toContain('pk-zoom-in');
     expect(() => dressShell(shell.replace('id="legend"', 'id="key"'), still(), true)).toThrow(/anchor/);
   });
-  it("a school's page carries its chart, its line on the chances and the school itself", () => {
+  it("a school's page carries its chart, its question for the average and the school itself", () => {
     const s = data.schools.find(x => x.name === 'Asker')!;
     const parts = stillSheet(shell, s, data, model, []);
     expect(Object.keys(parts)).toEqual([...SHEET_PARTS]);
     const html = dressSheet(fillShell(shell, s, data), parts);
     expect(html).toContain('id="the-chart"');
-    expect(html).toMatch(/<div class="chance prompt" id="s-chance"><div>[^<]+/);
     expect(html).toMatch(/<label id="s-pts-label"[^>]*>[^<]+/);
     // each part replaced the whole of what it stands for: nothing left over to
     // close the sheet early and put its rows outside it

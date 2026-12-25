@@ -20,13 +20,13 @@ describe('the grade calculator', () => {
     // the two exam slots come on top of the subjects, as on the vitnemål
     expect(document.querySelectorAll('#calc-body .subj').length).toBe(CALC_SUBJECTS.length + CALC_EXAMS.length);
     expect(document.querySelectorAll('#calc-body .subj.exam').length).toBe(CALC_EXAMS.length);
-    expect(document.querySelectorAll(`#calc-body .subj:first-of-type .grades button:not(.rm)`).length).toBe(6);
+    expect(document.querySelectorAll(`#calc-body .subj:first-of-type .grades button`).length).toBe(6);
     expect(calcMean()).toBeNull();
-    expect(sumCells()).toEqual([t('calcEmpty'), t('calcEmpty')]);
+    expect(sumCells()).toEqual([t('calcEmpty')]);
     expect((document.getElementById('calc-use') as any).disabled).toBe(true);
   });
 
-  it('the total is the app’s own mean, and the points figure is that mean times ten', () => {
+  it('the total is the app’s own mean', () => {
     loadFixtures(); initHelpers();
     renderCalc();
     // press 5 on the first subject and 4 on the second
@@ -35,19 +35,18 @@ describe('the grade calculator', () => {
     expect(S.calcGrades).toEqual({ [CALC_SUBJECTS[0]]: 5, [CALC_SUBJECTS[1]]: 4 });
     const m = calcMean()!;
     expect(m).toBeCloseTo(4.5, 10);
-    // the sum block prints the mean to two decimals and the points to one,
-    // with the language's own decimal separator
-    expect(sumCells()).toEqual(['4,50', '45,0']);
+    // two decimals, with the language's own separator
+    expect(sumCells()).toEqual(['4,50']);
     expect(JSON.parse(localStorage.getItem('pk-grades')!)).toEqual(S.calcGrades);
     expect((document.getElementById('calc-use') as any).disabled).toBe(false);
   });
 
-  it('the ✕ on a row clears that subject, and Tøm clears them all', () => {
+  it('a second press on a grade clears that subject, and Tøm clears them all', () => {
     loadFixtures(); initHelpers();
     renderCalc();
     (document.querySelector(`#calc-body button[data-f="${CSS.escape(CALC_SUBJECTS[0])}"][data-g="3"]`) as any).click();
     (document.querySelector(`#calc-body button[data-f="${CSS.escape(CALC_SUBJECTS[1])}"][data-g="6"]`) as any).click();
-    (document.querySelector(`#calc-body .rm[data-f="${CSS.escape(CALC_SUBJECTS[0])}"]`) as any).click();
+    (document.querySelector(`#calc-body button[data-f="${CSS.escape(CALC_SUBJECTS[0])}"][data-g="3"]`) as any).click();
     expect(S.calcGrades).toEqual({ [CALC_SUBJECTS[1]]: 6 });
     (document.getElementById('calc-reset') as any).click();
     expect(S.calcGrades).toEqual({});

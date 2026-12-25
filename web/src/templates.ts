@@ -43,28 +43,30 @@ export function photoHtml(s: School): string {
                  + ` alt="" loading="lazy"${pos}>`
                  : `<div id="s-minimap"></div>`) +
     `<div class="veil"></div>` +
-    `<div class="name"><h2>${esc(s.name)}</h2>${credit}</div>`;
+    `<div class="name"><h2>${esc(s.name)}</h2><p class="where">${esc([...new Set([s.sted || s.kommune, s.fylke].filter(Boolean))].join(', '))}</p></div>${credit}`;
 }
 // meta links
 export function metaHtml(s: School): string {
   const meta: string[] = [];
   if (s.url) meta.push(`<a href="${esc(s.url.startsWith('http') ? s.url : 'https://' + s.url)}" target="_blank" rel="noopener">${t('website')} ↗</a>`);
   if (web(s.wiki_url)) meta.push(`<a href="${esc(s.wiki_url)}" target="_blank" rel="noopener">${t('wiki')} ↗</a>`);
-  if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
   // the county's own page lists every school in it: a link a crawler can follow
   // out of the sheet, and a reader can too
-  if (s.fylke) meta.push(`<a href="${S.lang === 'en' ? '/en' : ''}${countyPath(s.fylke)}">${esc(s.fylke)}</a>`);
-  meta.push(s.round
-    ? `<span class="round" title="${esc(t('roundTitle'))}">${t('roundChip', s.round)}</span>`
-    : `<span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>`);
-  // the map shows this school as "no data"; say why, where the history is
-  const newest = [...new Set(s.programs.flatMap(p => Object.keys(p.values)))].sort().pop();
-  if (newest && +newest < staleBefore()) {
-    meta.push(`<span class="round stale" title="${esc(t('staleTitle'))}">`
-            + `${t('staleChip', newest)}</span>`);
-  }
+  if (s.fylke) meta.push(`<a href="${S.lang === 'en' ? '/en' : ''}${countyPath(s.fylke)}">${esc(t('countyLink', s.fylke))}</a>`);
+  if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
   return meta.join('');
 }
+// which intake the figures are from, and whether they stop years back: what the
+// headline figure rests on, so it stands under it
+const heroTags = (s: School): string => {
+  const newest = [...new Set(s.programs.flatMap(p => Object.keys(p.values)))].sort().pop();
+  return (s.round
+    ? `<span class="round" title="${esc(t('roundTitle'))}">${capFirst(t('roundChip', s.round))}</span>`
+    : `<span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${capFirst(t('roundUnknown'))}</span>`) +
+    // the map shows this school as "no data"; say why, where the history is
+    (newest && +newest < staleBefore()
+      ? `<span class="round stale" title="${esc(t('staleTitle'))}">${t('staleChip', newest)}</span>` : '');
+};
 // 2012, 2013, 2014 and 2016 -> "2012–2014 og 2016": a run of three or more
 // years reads as a span
 const yearList = (ys: string[]): string => {
@@ -117,10 +119,12 @@ export function notesHtml(s: School): string {
   if (shown.some(p => Object.values(p.values).some(belowFullRecord))) notes.push(t('partialRecordNote'));
   // where the county's figures are not comparable and it is outside the
   // model, say so on every school
-  if (HELD_OUT.has(s.fylke)) notes.push(t('heldOutNote', s.fylke));
-  if (GUIDE_ONLY.has(s.fylke)) notes.push(t('guideOnlyNote', s.fylke));
-  if (HISTORY_ONLY.has(s.fylke)) notes.push(t('historyOnlyNote', s.fylke));
-  return notes.map(n => `<p>${esc(n)}</p>`).join('');
+  const open: string[] = [];
+  if (HELD_OUT.has(s.fylke)) open.push(t('heldOutNote', s.fylke));
+  if (GUIDE_ONLY.has(s.fylke)) open.push(t('guideOnlyNote', s.fylke));
+  if (HISTORY_ONLY.has(s.fylke)) open.push(t('historyOnlyNote', s.fylke));
+  const ps = (ns: string[]) => ns.map(n => `<p>${esc(n)}</p>`).join('');
+  return ps(open) + (notes.length ? `<details class="fold"><summary>${esc(t('notesTitle'))}</summary>${ps(notes)}</details>` : '');
 }
 // the hero figure and the mix warning under it describe one scope: the rows
 // the lens leaves, and the step between the last two years of their mean
@@ -188,7 +192,8 @@ export function heroHtml(s: School, lensCat: string | null): { hero: string; mix
   const { latest, mean }: any = step;
   const hero =
     cells.map(c => `<div class="cell${c.mixed ? ' mixed' : ''}"${c.ti ? ` title="${esc(c.ti)}"` : ''}>` +
-                   `<div class="v ${c.cls || ''}">${c.v}</div><div class="l">${capFirst(c.l)}</div></div>`).join('');
+                   `<div class="v ${c.cls || ''}">${c.v}</div><div class="l">${capFirst(c.l)}</div></div>`).join('') +
+    `<div class="tags">${heroTags(s)}</div>`;
   const mix = openMix(scopePrograms, latest);
   const warn = !(mix.mostly && mean !== null) ? ''
     : `<span class="sign" aria-hidden="true">⚠</span><span>` +
@@ -239,11 +244,11 @@ export function recordHtml(s: School): string {
     return `<dt>${esc(progName(p))} <small>${p.level}</small></dt>` + (fc ? `<dd>${esc(fc)}</dd>` : '') +
       `<dd class="ys">${ys.map(y => `<span>${y}: ${esc(cellText(s.fylke, y, p.values[y]))}</span>`).join(' ')}</dd>`;
   }).join('');
-  return `<details class="record"><summary>${esc(t('recordTitle'))}</summary><dl>${rows}</dl></details>`;
+  return `<details class="record fold"><summary>${esc(t('recordTitle'))}</summary><dl>${rows}</dl></details>`;
 }
 export function srcNoteHtml(): string {
-  return `<p>${esc(t('srcShort'))} <button class="lnk" onclick="contactOpener = this; openContact('tall')">${esc(t('srcNoteLink'))}</button></p>` +
-    `<details class="src"><summary>${esc(t('srcTitle'))}</summary><p>${esc(t('srcNote'))}</p></details>`;
+  return `<details class="src fold"><summary>${esc(t('srcTitle'))}</summary><p>${esc(t('srcNote'))}</p></details>` +
+    `<p>${esc(t('srcShort'))} <button class="lnk" onclick="contactOpener = this; openContact('tall')">${esc(t('srcNoteLink'))}</button></p>`;
 }
 // The pick's face: a fill, a + and a ✓, all present in both states. .on
 // spreads the fill from the centre and turns the + into the ✓, as transitions,
@@ -384,7 +389,7 @@ export function listHtml(s: School, scope: string | null): string {
       const desc = [chipTxt || fcTxt, lvl ? `${p.level}: ${lvl[1]}` : p.level, valTxt, jumpTxt]
         .filter(Boolean).map(x => String(x).trim().replace(/\.$/, '')).join('. ') + '.';
       html += `<div class="prow${sel}${orphan ? ' muted' : ''}${solo && rowsSoFar ? ' solo' : ''}" data-cat="${c}" data-idx="${idx}">` +
-              `<button type="button" class="nm" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(progName(p))}${badge}</button>` +
+              `<button type="button" class="nm" aria-expanded="${S.chart.prog === p}" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(progName(p))}${badge}</button>` +
               `${chip}${lvChip}<span class="end">${jump}<span class="val">${val}</span>${pick}</span>` +
               fc + `<span id="pd-${idx}" hidden>${esc(desc)}</span></div>`;
       rowsSoFar++;

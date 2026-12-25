@@ -13,7 +13,7 @@ const en = lang === 'en', f = county.fylke, date = loadDataset().updated?.date;
 const round = county.round ? (en ? `The figures are from the ${ordEn(county.round)} intake` : `Tallene er fra ${county.round}. inntak`)
   : en ? 'The county does not say which intake the figures are from' : 'Fylket oppgir ikke hvilket inntak tallene er fra';
 ---
-{fcNote && <p class="lead">{fcNote}</p>}
-{HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
-{GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
-<p class="lead">{round}. <a href={county.source} rel="nofollow noopener">{en ? 'The source of the figures' : 'Kilden for tallene'}</a>. {date && t('introUpdated', date)}</p>
+{fcNote && <p>{fcNote}</p>}
+{HELD_OUT.has(f) && <p>{t('heldOutNote', f)}</p>}
+{GUIDE_ONLY.has(f) && <p>{t('guideOnlyNote', f)}</p>}
+<p>{round}. <a href={county.source} rel="nofollow noopener">{en ? 'The source of the figures' : 'Kilden for tallene'}</a>. {date && t('introUpdated', date)}</p>

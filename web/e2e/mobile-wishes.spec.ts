@@ -50,16 +50,17 @@ test('an opened wish list folds back to its line when the card folds', async ({ 
   await expect(page.locator('#choices .list')).toBeHidden();
 });
 
-// 360×600 is a 360×800 Android screen under Samsung Internet's top and bottom
-// bars: the unfolded card was capped above its last row, and the wishes sat
+// a 360px Android phone under Samsung Internet's top and bottom bars: the
+// unfolded card was capped above its last row, and the wishes sat
 // scrolled out of it with nothing to say they were there
-test('on a short phone the card starts folded with the wish line in sight', async ({ page }) => {
-  await page.setViewportSize({ width: 360, height: 600 });
+for (const height of [600, 540]) test(`on a ${height}px tall phone the wish line and the points field are in sight from the start`, async ({ page }) => {
+  await page.setViewportSize({ width: 360, height });
   await boot(page);
   await seedWishes(page, 'Akershus', 'Asker', 1);
   await page.reload();
   await page.waitForFunction(() => performance.getEntriesByName('pk:boot-done').length > 0);
-  await expect(page.locator('body')).toHaveClass(/panel-folded/);
+  // the whole card fits at 600; at 540 it starts folded
+  if (height < 600) await expect(page.locator('body')).toHaveClass(/panel-folded/);
   await expect.poll(() => wishRowInSight(page)).toBe('ok');
   // and the points field, the card's other control, is whole
   const inCard = await page.evaluate(() => {

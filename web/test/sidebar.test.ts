@@ -80,9 +80,11 @@ describe('the school sheet', () => {
     pushes.mockRestore();
     closeSide(true);
   });
-  it('the chance block asks for points when there are none and counts the programmes in reach when there are', () => {
+  it('the sheet asks for the average when there is none and counts the programmes in reach when there are', () => {
     loadFixtures(); initHelpers(); stubMap(); openSide(asker());
-    expect(document.getElementById('s-chance')!.textContent).toMatch(/karaktersnitt/i);
+    expect(document.getElementById('s-chance')!.hidden).toBe(true);
+    renderPointsField();
+    expect(document.getElementById('s-pts-label')!.textContent).toMatch(/karaktersnitt/i);
     S.myPoints = 45; renderChance(asker(), 'all');   // renderChance(s, lensCat): the lens is not optional
     const ch = schoolChance(asker(), 'all', 45)!;
     expect(ch).toBeTruthy();
@@ -94,7 +96,8 @@ describe('the school sheet', () => {
                : t('chanceHeadU', '4,5', ch.n, noPred, ch.total);
     expect(box.querySelector('.h')!.textContent).toBe(head);
     expect(box.textContent).toMatch(/%/);
-    expect(box.querySelectorAll('.bar span').length).toBe(3);
+    // one stretch per band with a programme in it
+    expect(box.querySelectorAll('.bar span').length).toBe([ch.likely, ch.possible, ch.unlikely].filter(Boolean).length);
   });
   it('renders in English when asked', () => {
     loadFixtures(); initHelpers(); stubMap(); S.lang = 'en'; openSide(asker());
@@ -117,13 +120,13 @@ describe('the school sheet', () => {
     expect(document.querySelector('#s-photo .credit')).toBeNull();
     expect(document.getElementById('s-minimap')).toBeTruthy();
   });
-  it('the meta line names the county and the intake round the dataset gives', () => {
+  it('the meta line links to the county, and the threshold carries the intake round the dataset gives', () => {
     loadFixtures(); initHelpers(); stubMap();
     const s = asker();
     openSide(s);
     const meta = document.getElementById('s-meta')!.textContent!;
     expect(meta).toContain(s.fylke);
-    expect(document.querySelector('#s-meta .round')).toBeTruthy();
+    expect(document.querySelector('#s-hero .round')).toBeTruthy();
   });
   it('widenFor drops a filter that hides the school the sheet is about', () => {
     loadFixtures(); initHelpers(); stubMap();
@@ -188,14 +191,14 @@ describe('the sheet keeps its own controls', () => {
     shownPrograms(x).forEach((p: any) => (by[p.category] = (by[p.category] || 0) + 1));
     return Object.keys(by).length > 2 && Object.values(by).some((n: any) => n > 1);
   });
-  it('its tabs, its headings and «Vis alle» change the sheet, never the map’s programme filter', () => {
+  it('its headings and «Vis alle» change the sheet, never the map’s programme filter', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     const s = multiCat();
     const cat = shownPrograms(s)[0].category;
     setLens(cat);
     openSide(s);
     expect(chartMode()).toBe('cat');
-    (document.querySelector('#tabs button[data-mode="all"]') as HTMLElement).click();
+    (document.querySelector('#s-list .scope-all') as HTMLElement).click();
     expect(S.mapCat).toBe(cat);
     expect(chartMode()).toBe('all');
     expect(document.querySelectorAll('#s-list .prow').length).toBe(visibleIn(shownPrograms(s)));

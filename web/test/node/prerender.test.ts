@@ -73,7 +73,7 @@ describe('what a crawler that runs no script reads', () => {
     expect(html).toContain(recordHtml(s));
     for (const p of s.programs) for (const y of Object.keys(p.values)) expect(recordHtml(s)).toContain(`${y}: `);
     // the county is a link to the county's page
-    expect(html).toContain('<a href="/akershus">Akershus</a>');
+    expect(html).toContain('<a href="/akershus">Alle skoler i Akershus</a>');
   });
   it("a school's page says what the forecast expects, in its rows and in its record, and what that is", () => {
     const data = loadDataset();

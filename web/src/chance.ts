@@ -518,7 +518,7 @@ export function renderPointsField() {
   if (!ptsDraft) ptsText = S.myPoints !== null ? fmtAvg(S.myPoints) : S.ptsBad ? ptsText : '';
   const bad = S.ptsBad && !ptsDraft;
   const draw = (inp: any, act: HTMLElement, note: HTMLElement, label: HTMLElement, field: string) => {
-    label.textContent = t('ptsLabel');
+    label.textContent = t(inp.id === 's-points' && !ptsText ? 'ptsAsk' : 'ptsLabel');
     inp.placeholder = t('ptsPh');
     // the field being typed in is never rewritten under the reader's finger
     if (!(ptsDraft && document.activeElement === inp) && inp.value !== ptsText) inp.value = ptsText;

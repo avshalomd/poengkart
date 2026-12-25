@@ -14,6 +14,7 @@ test('the unfolded legend keeps each scale label on one line', async ({ page }) 
 
 test('the held-out key is drawn with the dashed edge the map gives the marker', async ({ page }) => {
   await boot(page);
+  await page.locator('#legend-more > summary').click();
   const edge = await page.locator('#legend .dot.held-dot').evaluate(e => {
     const c = getComputedStyle(e);
     return { style: c.borderTopStyle, width: parseFloat(c.borderTopWidth), box: parseFloat(c.width) };

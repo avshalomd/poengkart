@@ -1,0 +1,10 @@
+---
+// The line above every page of text: the mark and the way back to the map, and
+// the same page in the other language.
+const { lang, other } = Astro.props as { lang: 'no' | 'en'; other: string };
+const en = lang === 'en';
+---
+<header class="top">
+  <a class="home" href={en ? '/#en' : '/'}><img src="/favicon.svg?v=2" alt="" width="28" height="28">Poengkart</a>
+  <a class="other" href={other} hreflang={en ? 'nb' : 'en'} lang={en ? 'nb' : 'en'}>{en ? 'Norsk' : 'English'}</a>
+</header>

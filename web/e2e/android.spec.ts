@@ -65,11 +65,11 @@ test('Chrome’s auto dark theme leaves the app’s own dark theme as drawn', as
   const cdp = await context.newCDPSession(page);
   await cdp.send('Emulation.setAutoDarkModeOverride', { enabled: true });
   await boot(page);
-  // the county select's field is --surface-solid; Chrome repaints a page it
+  // the county select's field is --track; Chrome repaints a page it
   // darkens (a light root) and leaves one whose root says color-scheme: dark
   const box = (await page.locator('#map-fylke').boundingBox())!;
   const painted = await pixel(page, Math.round(box.x + box.width - 30), Math.round(box.y + box.height / 2));
-  const own = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--surface-solid').trim());
+  const own = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--track').trim());
   const want = [1, 3, 5].map(i => parseInt(own.slice(i, i + 2), 16));
   painted.forEach((v, i) => expect(Math.abs(v - want[i]), `channel ${i}: ${painted} vs ${own}`).toBeLessThanOrEqual(3));
 });

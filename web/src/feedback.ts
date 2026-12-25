@@ -101,9 +101,9 @@ export function contactField(name) {
   const type = name === 'photo' ? 'url' : name === 'year' ? 'number' : 'text';
   const extra = name === 'year'
     ? ` min="${S.DATA!.years[0]}" max="${S.DATA!.years[S.DATA!.years.length - 1]}"` : '';
-  return `<label for="c-${name}">${esc(t(key))}</label>
+  return `<div><label for="c-${name}">${esc(t(key))}</label>
     <input id="c-${name}" data-f="${name}" type="${type}"${extra}
-           autocomplete="off" value="${esc(value)}">`;
+           autocomplete="off" value="${esc(value)}"></div>`;
 }
 
 export function renderContactFields() {

@@ -3,7 +3,7 @@ import { loadFixtures, DATA } from './fixtures';
 import { stubMap } from './mapstub';
 import { renderChartCard, drawChart, seriesFor } from '../src/chart';
 import { openSide } from '../src/sidebar';
-import { initHelpers, levelScope, shownPrograms, isPoints, meanOf, fmt, chartMode, numericLatest } from '../src/helpers';
+import { initHelpers, shownPrograms, isPoints, meanOf, fmt, chartMode, numericLatest } from '../src/helpers';
 import { initListview } from '../src/listview';
 import { t, CATS } from '../src/i18n';
 import { S } from '../src/state';
@@ -14,15 +14,6 @@ const plotted = () => [...document.querySelectorAll('#chart-svg svg polyline')];
 const xLabels = () => [...document.querySelectorAll('#chart-svg svg text[text-anchor="middle"]')];
 
 describe('the school chart', () => {
-  it('the tabs name the three resolutions and mark the one in force', () => {
-    loadFixtures(); initHelpers(); initListview(); stubMap();
-    openSide(DATA.schools.find((s: any) => years(s).length > 5));
-    const tabs = [...document.querySelectorAll('#tabs button')] as any[];
-    expect(tabs.map(b => b.textContent)).toEqual([t('tabAll'), t('tabCat'), t('tabProg')]);
-    expect(tabs.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.mode)).toEqual([chartMode()]);
-    expect(document.getElementById('chart-cat')!.hidden).toBe(true);
-  });
-
   it('the figures behind the line reach a keyboard and a screen reader: a table of every year, and arrow keys on the chart', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     const s = DATA.schools.find((x: any) => years(x).length > 5);
@@ -100,35 +91,25 @@ describe('the school chart', () => {
     S.mapCat = shownPrograms(s)[0].category;
     renderChartCard();
     expect(chartMode()).toBe('cat');
-    const cs = document.getElementById('chart-cat') as HTMLSelectElement;
-    expect(cs.hidden).toBe(false);
-    expect(cs.value).toBe(S.mapCat);
-    expect([...cs.options].map(o => o.textContent)).toContain(CATS[S.mapCat][S.lang]);
     expect(document.getElementById('chart-sub')!.textContent)
       .toContain(String(seriesFor('cat', S.mapCat, null).length));
   });
 
-  it('the programme tab and the category menu choose from the rows the list shows, not from hidden history', () => {
+  it('a press on a row opens that programme’s chart under it, a second press closes it', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
-    // a school whose first row with a figure is one the default view hides
-    const hidden = (x: any) => levelScope(x.programs).filter((p: any) => !shownPrograms(x).includes(p));
-    const s = DATA.schools.find((x: any) => years(x).length > 2 && shownPrograms(x).some((p: any) => numericLatest(p.values))
-      && levelScope(x.programs).find((p: any) => numericLatest(p.values)) !== shownPrograms(x).find((p: any) => numericLatest(p.values)));
-    expect(s).toBeTruthy();
-    openSide(s);
-    (document.querySelector('#tabs button[data-mode="prog"]') as HTMLElement).click();
-    expect(shownPrograms(s)).toContain(S.chart.prog);
-    // and one with a category that only hidden rows carry
-    const c = DATA.schools.find((x: any) => years(x).length > 2
-      && hidden(x).some((p: any) => !shownPrograms(x).some((q: any) => q.category === p.category)));
-    expect(c).toBeTruthy();
-    S.chart.prog = null;
-    openSide(c);
-    S.mapCat = shownPrograms(c)[0].category;
-    renderChartCard();
-    const cs = document.getElementById('chart-cat') as HTMLSelectElement;
-    expect(cs.hidden).toBe(false);
-    expect([...cs.options].map(o => o.value).sort()).toEqual([...new Set(shownPrograms(c).map((p: any) => p.category))].sort());
+    openSide(DATA.schools.find((x: any) => years(x).length > 5));
+    const card = () => document.querySelector('#side .chart-card')!;
+    const home = card().previousElementSibling;
+    const btn = () => document.querySelector('#s-list .prow button[aria-expanded]') as HTMLElement;
+    btn().click();
+    expect(chartMode()).toBe('prog');
+    expect(btn().getAttribute('aria-expanded')).toBe('true');
+    expect(card().previousElementSibling!.matches('#s-list .prow.sel')).toBe(true);
+    btn().click();
+    expect(chartMode()).toBe('all');
+    expect(btn().getAttribute('aria-expanded')).toBe('false');
+    expect(card().previousElementSibling).toBe(home);
+    expect(document.querySelectorAll('.chart-card').length).toBe(1);
   });
 
   it('a single year is said in words instead of drawn as a chart', () => {

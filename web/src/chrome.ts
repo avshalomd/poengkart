@@ -1,5 +1,5 @@
 import { bucketColor, chanceMode, renderPointsField } from "./chance";
-import { BIN_EDGES, BINS, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
+import { BIN_EDGES, BINS, cssVar, esc, fmtAvg, HELD_OUT, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
 import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
@@ -15,6 +15,7 @@ export function renderPanel() {
   document.getElementById('view-map')!.textContent = t('viewMap');
   document.getElementById('view-list')!.textContent = t('viewList');
   const over = document.querySelectorAll('#view-toggle .over span');
+  document.getElementById('searchov-t')!.textContent = t('searchPh');
   over[0].textContent = t('viewMap'); over[1].textContent = t('viewList');
   document.getElementById('view-toggle')!.setAttribute('aria-label', t('viewLabel'));
   const co = document.getElementById('calc-open');
@@ -107,7 +108,7 @@ export function renderLegend() {
       ? ` <span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>` : '') +
     levelChip() + `</span>`;
   const mix = document.getElementById('legend-mixed');
-  mix!.hidden = !(rounds.length > 1 || (rounds.length && anyUnknown));
+  mix!.hidden = !(rounds.length > 1 || (rounds.length && anyUnknown));   // said among the keys, one press away
   legendZoomHint();
   mix!.textContent = t('mixedRounds');
   document.getElementById('legend-more-t')!.textContent = t('moreLabel');

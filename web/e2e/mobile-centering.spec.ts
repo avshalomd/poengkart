@@ -76,11 +76,11 @@ function measure(page: import('@playwright/test').Page, state: string): Promise<
       if (el.closest('[hidden]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width < 8 || r.height < 8) continue;
-      // round: the radius takes the whole of the shorter side. A pill of text
-      // is left- or right-aligned as often as centred and is not this test's
-      // business; a circle always centres what is in it.
+      // a circle, or a square with rounded corners: both hold one icon and
+      // centre it. A wider button of text is left- or right-aligned as often
+      // as centred and is not this test's business.
       const radius = parseFloat(cs.borderTopLeftRadius);
-      if (!(radius >= Math.min(r.width, r.height) / 2 - 1)) continue;
+      if (!(radius >= Math.min(r.width, r.height, 20) / 2 - 1)) continue;
       if (Math.abs(r.width - r.height) > 2) continue;
       const i = ink(el);
       if (!i) continue;

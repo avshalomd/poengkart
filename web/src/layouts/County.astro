@@ -10,6 +10,7 @@ import Figures from './Figures.astro';
 import Foot from './Foot.astro';
 import Notes from './Notes.astro';
 import Page from './Page.astro';
+import Top from './Top.astro';
 import { loadDataset } from '../data';
 import { countyPath } from '../helpers';
 import { countiesByName, countyHead, countyPrograms, countyView, type Lang } from '../prerender';
@@ -25,34 +26,33 @@ const stale = +v.year < data.years[data.years.length - 1] - 1;
 const listed = v.schools.filter(s => s.rows.length), quiet = v.schools.filter(s => !s.rows.length);
 const en = lang === 'en', f = county.fylke, n = listed.length;
 const w = en ? {
-  crumbs: 'Breadcrumb', other: 'På norsk', h1: `Admission thresholds in ${f} ${v.year}`,
-  lead: `What did it take to get into upper secondary school (videregående skole) in ${f}? Here are the admission thresholds (poenggrenser) for ${n} schools, per programme area, for ${v.year} and ${v.prev}. A threshold is the points of the last applicant who got a place: the grade average times ten. Each school has a page of its own with every published figure, year by year.`,
+  h1: `Admission thresholds in ${f} ${v.year}`,
+  lead: `The points of the last applicant who got a place at ${n} upper secondary schools, per programme area. Your points are your grade average times ten.`,
   stale: `${f} has not published thresholds after ${v.year}, so these are the latest figures there are.`,
-  cta: `See the schools in ${f} on the map`, area: 'Programme area',
+  cta: 'Show on the map', area: 'Programme area',
   quiet: `Schools without figures for ${v.year} and ${v.prev}`,
   quietSub: 'Closed and merged schools, and schools the county no longer publishes figures for. Their pages have the figures there are.',
-  newest: (y: string) => `(latest figures ${y})`, others: 'Other counties', programs: 'Compare the schools by programme',
+  newest: (y: string) => `(latest figures ${y})`, others: 'Other counties', programs: 'Compare by programme', about: 'About the figures',
 } : {
-  crumbs: 'Brødsmuler', other: 'In English', h1: `Poenggrenser i ${f} ${v.year}`,
-  lead: `Hva krevdes for å komme inn på videregående i ${f}? Her er poenggrensene for ${n} skoler, per programområde, for ${v.year} og ${v.prev}. Hver skole har sin egen side med alle publiserte tall, år for år.`,
+  h1: `Poenggrenser i ${f} ${v.year}`,
+  lead: `Poengene til den siste som fikk plass på ${n} videregående skoler, per programområde. Poengene dine er karaktersnittet ganger ti.`,
   stale: `${f} har ikke publisert poenggrenser etter ${v.year}, så tallene her er de siste som finnes.`,
-  cta: `Se skolene i ${f} på kartet`, area: 'Programområde',
+  cta: 'Vis på kartet', area: 'Programområde',
   quiet: `Skoler uten tall for ${v.year} og ${v.prev}`,
   quietSub: 'Nedlagte og sammenslåtte skoler, og skoler fylket ikke lenger publiserer tall for. Sidene deres har tallene som finnes.',
-  newest: (y: string) => `(siste tall ${y})`, others: 'Andre fylker', programs: 'Sammenlign skolene per utdanningsprogram',
+  newest: (y: string) => `(siste tall ${y})`, others: 'Andre fylker', programs: 'Sammenlign per utdanningsprogram', about: 'Om tallene',
 };
 const app = en ? '#en' : '';
 ---
 <Page {...countyHead(v)}>
 <main>
-  <nav class="crumbs" aria-label={w.crumbs}><a href={'/' + app}>Poengkart</a> › {f}
-    <a class="other" href={v.other} hreflang={en ? 'nb' : 'en'} lang={en ? 'nb' : 'en'}>{w.other}</a></nav>
+  <Top lang={lang} other={v.other} />
   <h1>{w.h1}</h1>
   <p class="lead">{w.lead}</p>
   {stale && <p class="lead">{w.stale}</p>}
-  <Notes county={county} lang={lang} fcNote={v.fcNote} />
   <a class="cta" href={`/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`}>{w.cta}</a>
-  {programs.length > 0 && <p class="others programs">{w.programs}: {programs.map((p, i) => <>{i ? ', ' : ''}<a href={p.path}>{p.name}</a></>)}.</p>}
+  {programs.length > 0 && <h2 class="label">{w.programs}</h2>
+    <p class="chips programs">{programs.map(p => <><a href={p.path}>{p.name}</a> </>)}</p>}
   {listed.map(s => (
     <section class="school">
       <h2><a href={s.path + app}>{s.school.name}</a></h2>
@@ -67,7 +67,10 @@ const app = en ? '#en' : '';
       <ul>{quiet.map(s => <li><a href={s.path + app}>{s.school.name}</a>{s.newest && <> {w.newest(s.newest)}</>}</li>)}</ul>
     </section>
   )}
-  <p class="others">{w.others}: {others.map((c, i) => <>{i ? ', ' : ''}<a href={(en ? '/en' : '') + countyPath(c.fylke)}>{c.fylke}</a></>)}.</p>
+  <h2>{w.about}</h2>
+  <Notes county={county} lang={lang} fcNote={v.fcNote} />
+  <h2 class="label">{w.others}</h2>
+  <p class="chips">{others.map(c => <><a href={(en ? '/en' : '') + countyPath(c.fylke)}>{c.fylke}</a> </>)}</p>
   <Foot lang={lang} />
 </main>
 </Page>
