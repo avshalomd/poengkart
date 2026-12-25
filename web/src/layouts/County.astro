@@ -56,7 +56,7 @@ const app = en ? '#en' : '';
   {listed.map(s => (
     <section class="school">
       <h2><a href={s.path + app}>{s.school.name}</a></h2>
-      <p class="sub">{[s.school.kommune, s.school.address].filter(Boolean).join(' · ')}</p>
+      <p class="sub">{[s.school.kommune, s.school.address].filter(Boolean).join(', ')}</p>
       <Figures head={w.area} v={v} rows={s.rows.map(r => ({ ...r, name: r.prog, sub: r.level }))} />
     </section>
   ))}

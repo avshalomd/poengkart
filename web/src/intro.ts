@@ -58,19 +58,16 @@ export function renderIntro() {
     `<circle cx="${r + 2}" cy="${r + 2}" r="${r}" fill="${fill}" ${extra}/></svg>`;
   const steps = t('introSteps').map(([h, b], i) => `
     <div class="step">
-      <div class="n">${i + 1}</div>
-      <div>
-        <h3>${esc(h)}</h3>
-        <p>${esc(b)}</p>
-        ${i === 0 ? `<div class="calc"><b>${esc(avg)}</b><span>=</span><b>${esc(pts)}</b></div>` : ''}
-        ${i === 1 ? `<div class="keyrow">
-          <span class="key">${dot(6, cssVar('--seq-250'))}${esc(keys[0])}</span>
-          <span class="key">${dot(6, cssVar('--seq-700'))}${esc(keys[1])}</span>
-          <span class="key">${dot(6, 'none', `stroke="${cssVar('--accent')}" stroke-width="1.6" stroke-dasharray="3 2"`)}${esc(keys[2])}</span>
-          <span class="key">${dot(6, cssVar('--accent'), `fill-opacity="0.35" stroke="${cssVar('--accent')}" stroke-width="1.6"`)}${esc(t('noPointsShort').toLocaleLowerCase())}</span>
-          <span class="key">${dot(6, cssVar('--context'))}${esc(keys[3])}</span>
-        </div>` : ''}
-      </div>
+      <h3>${esc(h)}</h3>
+      <p>${esc(b)}</p>
+      ${i === 0 ? `<div class="calc"><b>${esc(avg)}</b><span>=</span><b>${esc(pts)}</b></div>` : ''}
+      ${i === 1 ? `<div class="keyrow">
+        <span class="key">${dot(6, cssVar('--seq-250'))}${esc(keys[0])}</span>
+        <span class="key">${dot(6, cssVar('--seq-700'))}${esc(keys[1])}</span>
+        <span class="key">${dot(6, 'none', `stroke="${cssVar('--accent')}" stroke-width="1.6" stroke-dasharray="3 2"`)}${esc(keys[2])}</span>
+        <span class="key">${dot(6, cssVar('--accent'), `fill-opacity="0.35" stroke="${cssVar('--accent')}" stroke-width="1.6"`)}${esc(t('noPointsShort').toLocaleLowerCase())}</span>
+        <span class="key">${dot(6, cssVar('--context'))}${esc(keys[3])}</span>
+      </div>` : ''}
     </div>`).join('');
   document.getElementById('intro-body')!.innerHTML =
     `<p class="lede">${esc(t('introLede'))} ${esc(t('introScope', S.DATA!.schools.length, S.DATA!.counties.length,

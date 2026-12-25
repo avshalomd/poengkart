@@ -18,6 +18,9 @@ const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
   ' stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/>' +
   '<circle cx="12" cy="10" r="2.3"/></svg>';
 
+// the row opens the school: said before the pointer is on it
+const GO_ICON = '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
+
 /* ================= list view ================= */
 export function setView(v) {
   if (v !== 'map' && v !== 'list') return;
@@ -241,7 +244,6 @@ export function renderListView() {
     `<button type="button" onclick="sortList('${k}')"${tip ? ` aria-describedby="thd-${k}"` : ''}>${esc(label)}${arrow(k)}</button>` +
     `${tip ? `<span id="thd-${k}" hidden>${esc(tip)}</span>` : ''}</th>`;
   const catLabel = S.mapCat === 'all' ? t('allCats') : (CATS[S.mapCat] || {})[S.lang] || S.mapCat;
-  const fyLabel = allF ? t('allFylker') : S.mapFylke;
   // admission by documentation is a published fact, not a hole in the data
   const docCell = `<span class="none-v" title="${esc(t('docAdm'))} – ${esc(t('docTitle'))}">${esc(t('docAdmShort'))}</span>`;
   const chip = r => {
@@ -276,7 +278,7 @@ export function renderListView() {
   };
   const chanceCell = r => !r.sc ? `<span class="none-v">—</span>`
     : `<span class="k" style="background:${bucketColor(bucketOf(r.sc.best))}"></span>` +
-      esc(t('listChanceCell', bucketOf(r.sc.best), pctS(r.sc.best), r.sc.n));
+      `${esc(t('bandWord', bucketOf(r.sc.best)))} <span class="of">${esc(t('listChanceOf', pctS(r.sc.best), r.sc.n)).replace(/(?<!,) /g, '\u00a0')}</span>`;
   const areaChance = r => r.c === null ? `<span class="none-v">—</span>`
     // the Grense cell beside it already says «Ingen venteliste»
     : r.open ? `<span class="ch b-likely tipped" title="${esc(t('openNearTitle'))}">${esc(pctS(r.c))}</span>`
@@ -287,11 +289,11 @@ export function renderListView() {
   const onePlace = !allF && rows.length > 1 && rows.every(r => placeLabel(r.s) === S.mapFylke);
   // under the name on a phone, where the place and distance columns are gone
   const sub = r => {
-    const bits = [onePlace ? '' : placeLabel(r.s), S.near ? distTxt(r) : ''].filter(Boolean).join(' · ');
+    const bits = [onePlace ? '' : placeLabel(r.s), S.near ? distTxt(r) : ''].filter(Boolean).join(', ');
     return bits ? `<span class="pl">${esc(bits)}</span>` : '';
   };
   const nameCell = r => `<td class="sc"><a href="${schoolUrl(r.s)}" aria-label="${esc(t('listRowAria', r.s.name))}">${esc(r.s.name)}</a>` +
-    (areas ? `<span class="pa">${esc(progName(r.p))} · ${esc(r.p.level)}<span class="gr"> · ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
+    (areas ? `<span class="pa">${esc(progName(r.p))}${S.allLevels || !isVg1(r.p) ? `, ${esc(r.p.level)}` : ''}<span class="gr">, ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
   const placeCells = r => (onePlace ? '' : `<td class="pc">${esc(placeLabel(r.s))}</td>`) +
     (allF ? `<td class="fy">${esc(r.s.fylke)}</td>` : '') +
     (S.near ? `<td class="num dist">${esc(distTxt(r))}</td>` : '');
@@ -321,7 +323,7 @@ export function renderListView() {
       : th('value', t('listColVal'), true, t('listColValTip')) +
         th('delta', t('listColDelta'), true, t('listColDeltaTip')) +
         (chance ? th('chance', t('listColChance'), false, t('listColChanceTip', fmtAvg(S.myPoints), yrs)) : '')) +
-    `</tr>`;
+    `<td class="go"></td></tr>`;
   const rowHtml = (r, i) => `<tr data-i="${i}" aria-rowindex="${i + 2}">` + nameCell(r) + placeCells(r) +
     (areas
       ? `<td class="num cut">${areaChip(r)}</td>` +
@@ -331,7 +333,7 @@ export function renderListView() {
       : `<td class="num">${chip(r)}</td>` +
         `<td class="num dl">${deltaCell(r)}</td>` +
         (chance ? `<td class="ch-cell">${chanceCell(r)}</td>` : '')) +
-    `</tr>`;
+    `<td class="go" aria-hidden="true">${GO_ICON}</td></tr>`;
   // The columns are as wide as their widest cells, which may be in rows not
   // drawn yet: those rows stand in a collapsed footer, so that no column moves
   // as the reader scrolls. Longest by letters is widest by pixels, near enough.
@@ -342,7 +344,7 @@ export function renderListView() {
   ])].map(i => rowHtml(rows[i], i).replace('<tr ', '<tr class="sizer" ')).join('');
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
-    `<span class="t" id="list-title">${esc(catLabel)} · ${esc(fyLabel)}</span>` +
+    `<span class="t" id="list-title">${esc(t('listTitle', catLabel, allF ? '' : S.mapFylke))}</span>` +
     `<span class="n">${esc(t(areas ? 'listCountAreas' : 'listCount', rows.length))}</span></div>` +
     `<div class="lctl">${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +

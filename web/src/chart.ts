@@ -92,7 +92,7 @@ export function drawChart() {
     // not "everyone who applied got in"
     const lens = sheetLens();
     const offered = lens === 'all' || shownPrograms(S.current).some(p => p.category === lens);
-    document.getElementById('chart-sub')!.textContent = offered ? t('chartNoPoints') : `${CATS[lens][S.lang]} · ${t('notOffered')}`;
+    document.getElementById('chart-sub')!.textContent = offered ? t('chartNoPoints') : `${CATS[lens][S.lang]} ${t('notOffered')}`;
     svgHost!.innerHTML = '';
     return;
   }
@@ -123,15 +123,12 @@ export function drawChart() {
   // a held-out county's numbers are not poenggrenser, and the note right above
   // this caption says so: the caption must not assert one either
   const held = HELD_OUT.has(S.current!.fylke);
+  // hollow dots are explained only where one is drawn
+  const hollow = S.chart.prog && Object.values(S.chart.prog.values).some(v => v === 'open' || v === 0);
   sub!.textContent = chartMode() === 'prog'
-    ? `${S.chart.prog ? progName(S.chart.prog) + ' · ' : ''}${t('chartSubProg')}`
+    ? [S.chart.prog && progName(S.chart.prog), hollow && t('chartSubProg')].filter(Boolean).join('. ')
     : chartMode() === 'cat' ? t(held ? 'chartSubCatHeld' : 'chartSubCat', series.length, scopeN, span)
                             : t(held ? 'chartSubAllHeld' : 'chartSubAll', series.length, scopeN, span);
-  if (chartMode() !== 'prog') {
-    const cy = [...new Set(series.flatMap(p => Object.keys(p.values)))].sort().pop();
-    const cm = openMix(chartScope, cy);
-    if (cm.mostly) sub!.textContent += ` · ⚠ ${t('mostlyOpenShort')}`;
-  }
 
   // The mean of the same cells the dot and the headline use, so the figure
   // above the chart sits exactly on this line's last point and the change is
@@ -207,7 +204,7 @@ export function drawChart() {
         : v === 'open' ? t('allIn') : v === 'F' ? t('priority')
         : v === 'D' ? t('docAdm') : t('gone');
     }
-    return mid[yr] != null ? `${t('midLabel')} ${fmt(mid[yr])} · ${cnt[yr]} ${t('series', cnt[yr])}` : '–';
+    return mid[yr] != null ? `${t('midLabel')} ${fmt(mid[yr])} (${cnt[yr]} ${t('series', cnt[yr])})` : '–';
   };
   let at = -1;                          // the year the crosshair stands on
   const readAt = ev => {

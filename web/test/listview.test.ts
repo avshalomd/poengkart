@@ -117,7 +117,7 @@ describe('list view', () => {
     const cells = [...document.querySelectorAll('#listview tbody .ch-cell')]
       .filter(c => c.querySelector('.k'))
       .map(c => {
-        // «Mulig · 62 %» or «Mulig · 62 %, best av 3»
+        // «Mulig 62 %» or «Mulig 62 %, best av 3»
         const [p, n = 1] = c.textContent!.match(/\d+/g)!.map(Number);
         const bg = (c.querySelector('.k') as HTMLElement).getAttribute('style')!;
         return [bands.findIndex(b => bg.includes(b)), p, n];

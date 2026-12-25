@@ -66,7 +66,8 @@ const TIP = '#tip';
 test('Escape closes the sheet and takes an open tooltip with it', async ({ page, isMobile }) => {
   test.skip(!!isMobile, 'hover is a pointer gesture; a touch tip is its own path, with a 4.5s timer');
   await boot(page);
-  await openSchool(page, 'Akershus', 'Asker');
+  await openSchool(page, 'Vestland', 'Førde vidaregåande skule');
+  await page.locator('#s-list .lvnote').click();      // the chips are there once more than Vg1 is
   const lv = page.locator('#s-list .lv.tipped').first();
   await expect(lv).toBeVisible();
   await lv.hover();
@@ -83,7 +84,9 @@ test('Escape closes the sheet and takes an open tooltip with it', async ({ page,
 test('a keyboard reader’s first Escape closes the tooltip, the second the sheet', async ({ page, isMobile }) => {
   test.skip(!!isMobile, 'no Tab order to walk on a phone');
   await boot(page);
-  await openSchool(page, 'Akershus', 'Asker');
+  await openSchool(page, 'Vestland', 'Førde vidaregåande skule');
+  await page.locator('#s-list .lvnote').click();      // rows on Vg1 alone have nothing to explain
+  await page.locator('#s-photo .close').first().focus();
   // Tab all the way in rather than calling focus(): the tip only opens on
   // :focus-visible, which is the browser's own keyboard-modality judgement.
   const onName = () => page.evaluate(() => !!document.activeElement?.matches('#s-list .prow button.nm'));

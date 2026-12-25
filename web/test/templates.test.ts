@@ -82,7 +82,13 @@ describe('the sheet renders what the templates say', () => {
   it('the level chip is marked .tipped in the string, not by the script', () => {
     // bindTips() marks it on the same condition after the render; the build has
     // no script, so the prerendered page must carry the mark itself
+    S.allLevels = true;
     expect(listHtml(asker(), null)).toContain('class="lv tipped"');
+    S.allLevels = false;
+  });
+  it('says Vg1 once, in the hero, while every row is Vg1', () => {
+    expect(listHtml(asker(), null)).not.toContain('class="lv');
+    expect(heroHtml(asker(), null).hero).toMatch(/på Vg1 i \d{4}/);
   });
   it('the lens narrows the hero and the list the same way it does on screen', () => {
     const s = asker();

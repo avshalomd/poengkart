@@ -235,7 +235,7 @@ export function countyView(c: County, data: Dataset, lang: Lang = 'no'): CountyV
     const f = forecastOf(s, p);
     if (f) fcYear = f.year;
     else if (openChance(s, p, OPEN_LOW_BELOW) !== null) { fcYear ??= targetYear(s.fylke); return { v: t('fcNoQueue'), extra: '' }; }
-    return f && { v: f.v, extra: f.extra.join(' · ') };
+    return f && { v: f.v, extra: f.extra.join(', ') };
   };
   const schools = inCounty.map(s => {
     const progs = levelScope(s.programs).filter(p => p.values[year] !== undefined || p.values[prev] !== undefined)

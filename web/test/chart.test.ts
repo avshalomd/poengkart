@@ -161,7 +161,7 @@ describe('the school chart', () => {
     S.mapCat = 'NA';
     drawChart();
     expect(document.getElementById('chart-svg')!.innerHTML).toBe('');
-    expect(document.getElementById('chart-sub')!.textContent).toBe(`${CATS.NA[S.lang]} · ${t('notOffered')}`);
+    expect(document.getElementById('chart-sub')!.textContent).toBe(`${CATS.NA[S.lang]} ${t('notOffered')}`);
   });
 
   it('reading along the line shows the year and the figure under the pointer', () => {

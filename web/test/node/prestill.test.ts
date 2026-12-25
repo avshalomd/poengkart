@@ -62,7 +62,7 @@ describe('the picture the page carries', () => {
     expect(Object.keys(parts)).toEqual([...SHEET_PARTS]);
     const html = dressSheet(fillShell(shell, s, data), parts);
     expect(html).toContain('id="the-chart"');
-    expect(html).toMatch(/<div class="chance prompt" id="s-chance"><div data-here="[^"]+">[^<]+/);
+    expect(html).toMatch(/<div class="chance prompt" id="s-chance"><div>[^<]+/);
     expect(html).toMatch(/<label id="s-pts-label"[^>]*>[^<]+/);
     // each part replaced the whole of what it stands for: nothing left over to
     // close the sheet early and put its rows outside it

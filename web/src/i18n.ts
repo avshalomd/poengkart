@@ -89,8 +89,8 @@ export const T = {
     en: ['low threshold', 'high threshold', 'no waiting list', 'no data'],
   },
   introCaveat: {
-    no: 'Tallene er historiske og endrer seg hvert år – de er en pekepinn, ikke et løfte. Fylkene publiserer tall fra ulike inntak, så to fylker kan ikke alltid sammenlignes direkte. Uoffisiell tjeneste: sjekk alltid vilbli.no og fylket ditt før du søker.',
-    en: 'These are historical figures and they move every year – a guide, not a promise. Counties publish different intakes, so two counties are not always directly comparable. Unofficial: always check vilbli.no and your own county before applying.',
+    no: 'Tallene er historiske og endrer seg hvert år. Fylkene publiserer tall fra ulike inntak, så to fylker kan ikke alltid sammenlignes direkte. Uoffisiell tjeneste: sjekk alltid vilbli.no og fylket ditt før du søker.',
+    en: 'These are historical figures and they change every year. Counties publish different intakes, so two counties are not always directly comparable. Unofficial: always check vilbli.no and your own county before applying.',
   },
   introWordsH: { no: 'Ord du møter', en: 'Words you will meet' },
   introWords: {
@@ -152,8 +152,6 @@ export const T = {
     en: (n, y, f) => `${n} schools have no figures from ${y} or later` +
       (f ? `, among them every school in ${f}, counties that no longer publish thresholds.` : '.'),
   },
-  setNote: { no: 'Valgene lagres bare i denne nettleseren.',
-             en: 'Choices are saved only in this browser.' },
   locBtn:    { no: 'Vis posisjonen min', en: 'Show my position' },
   zoomIn:    { no: 'Zoom inn', en: 'Zoom in' },
   zoomOut:   { no: 'Zoom ut', en: 'Zoom out' },
@@ -161,8 +159,10 @@ export const T = {
   viewList: { no: 'Liste', en: 'List' },
   noMapWebGL: { no: 'Kartet trenger WebGL, som denne nettleseren ikke har. Skolene vises som liste.',
                 en: 'The map needs WebGL, which this browser does not have. Schools are shown as a list.' },
-  listCount: { no: n => `${n} ${n === 1 ? 'skole' : 'skoler'} · siste publiserte år per skole`,
-               en: n => `${n} ${n === 1 ? 'school' : 'schools'} · each school's latest published year` },
+  // what the figures are from is said once, on the Grense column's tip
+  listCount: { no: n => `${n} ${n === 1 ? 'skole' : 'skoler'}`,
+               en: n => `${n} ${n === 1 ? 'school' : 'schools'}` },
+  listTitle: { no: (c, f) => `${c} i ${f || 'hele landet'}`, en: (c, f) => `${c} in ${f || 'all of Norway'}` },
   listColSchool: { no: 'Skole', en: 'School' },
   listColFylke:  { no: 'Fylke', en: 'County' },
   listColVal:    { no: 'Grense', en: 'Threshold' },
@@ -181,8 +181,7 @@ export const T = {
   listOpenTitle: { no: 'Alle kvalifiserte søkere fikk plass siste år – ikke en poenggrense på null.',
                    en: 'Every qualified applicant got a place in the latest year – not a threshold of zero.' },
   listNoData: { no: 'Ingen data', en: 'No data' },
-  listChanceCell: { no: (b, p, n) => `${T.bandWord.no(b)} · ${p}${n > 1 ? `, best av ${n}` : ''}`,
-                    en: (b, p, n) => `${T.bandWord.en(b)} · ${p}${n > 1 ? `, best of ${n}` : ''}` },
+  listChanceOf: { no: (p, n) => `${p}${n > 1 ? `, best av ${n}` : ''}`, en: (p, n) => `${p}${n > 1 ? `, best of ${n}` : ''}` },
   bandWord: { no: b => ({ likely: 'Sannsynlig', possible: 'Mulig', unlikely: 'Lite sannsynlig' })[b],
               en: b => ({ likely: 'Likely', possible: 'Possible', unlikely: 'Unlikely' })[b] },
   listRowAria: { no: s => `Åpne ${s}`, en: s => `Open ${s}` },
@@ -196,16 +195,15 @@ export const T = {
                 en: 'Counties publish different intakes – figures are not directly comparable across counties.' },
   calcOpen:  { no: 'Regn ut snittet fra karakterene dine', en: 'Work out the average from your grades' },
   calcTitle: { no: 'Fra karakterer til snitt', en: 'From grades to an average' },
-  calcLede:  { no: 'Karakterpoengene er gjennomsnittet av alle tallkarakterene på vitnemålet ganget med 10. Standpunkt og eksamen teller likt; fag uten karakter regnes ikke med. Går du på 10. trinn og har ikke standpunkt ennå, bruk karakterene fra siste halvår. Trykk på karakterene dine:',
-               en: 'Your grade points (karakterpoeng) are the average of every numeric grade on your vitnemål (leaving certificate), times ten. The subjects below are named as they are printed on it. Standpunkt (teacher-assessed) and eksamen (exam) grades count equally; subjects without a grade are left out. In 10. trinn (the last year of lower secondary school) without final grades yet, use your latest term grades. Tap your grades:' },
+  calcLede:  { no: 'Trykk på karakterene dine. Har du ikke standpunktkarakterer ennå, bruk karakterene fra siste halvår. Fag uten karakter regnes ikke med.',
+               en: 'Tap your grades. The subjects are named as on your vitnemål (leaving certificate). Without final grades yet, use your latest term grades. Subjects without a grade are left out.' },
   calcExamHead: { no: 'Eksamen – hopp over hvis du ikke har hatt den ennå', en: 'Exams – skip these if you have not had them yet' },
   calcSnitt: { no: 'snitt', en: 'average' },
   calcPoeng: { no: 'karakterpoeng', en: 'grade points' },
   calcEmpty: { no: '–', en: '–' },
   calcUse:   { no: 'Bruk snittet på kartet', en: 'Use the average on the map' },
   calcReset: { no: 'Tøm', en: 'Clear' },
-  calcNote:  { no: 'Karakterene lagres bare i denne nettleseren. Eksamenskarakterene kommer i tillegg til standpunkt i samme fag – begge teller.',
-               en: 'Grades are saved only in this browser. Eksamen grades count in addition to the standpunkt grade in the same subject – both are included.' },
+  calcNote:  { no: 'Karakterene lagres bare i denne nettleseren.', en: 'Grades are saved only in this browser.' },
   calcClearAria: { no: (f) => `Fjern karakteren i ${f}`, en: (f) => `Clear the grade in ${f}` },
   calcGradeAria: { no: (g, f) => `${g} i ${f}`, en: (g, f) => `${g} in ${f}` },
   locDenied: { no: 'Nettleseren har ikke tilgang til posisjonen din.',
@@ -245,10 +243,6 @@ export const T = {
     },
   },
   contactTitle: { no: 'Send tilbakemelding', en: 'Send feedback' },
-  contactLede: {
-    no: 'Har du funnet en feil, eller savner du noe? Si fra – det er sånn kartet blir bedre.',
-    en: 'Found a mistake, or missing something? Say so – that is how the map gets better.',
-  },
   contactKind: { no: 'Hva gjelder det?', en: 'What is it about?' },
   contactKinds: {
     no: { tall: 'Et tall ser feil ut', bilde: 'Feil eller manglende bilde',
@@ -267,8 +261,8 @@ export const T = {
   contactFylke:   { no: 'Fylke', en: 'County' },
   contactMsg:     { no: 'Melding *', en: 'Message *' },
   contactRequired:{ no: '* må fylles ut', en: '* must be filled in' },
-  contactPlaceholder: { no: 'Skriv her…', en: 'Write here…' },
   contactEmail:   { no: 'E-postadresse (valgfritt)', en: 'E-mail address (optional)' },
+  // the message box's placeholder, by kind
   contactHints: {
     no: {
       tall: 'Skriv gjerne hvilket tall du så og hva du mener det skulle vært.',
@@ -288,10 +282,10 @@ export const T = {
     },
   },
   contactPrivacy: {
-    no: 'Meldingen sendes som e-post til den som lager kartet. Ingenting lagres i nettleseren din, og e-postadressen er valgfri – uten den kan du ikke få svar.',
-    en: 'Your message is e-mailed to the person who maintains the map. Nothing is stored in your browser, and your e-mail address is optional – without it you cannot get a reply.',
+    no: 'Meldingen sendes som e-post til den som lager kartet. Uten e-postadresse kan du ikke få svar.',
+    en: 'Your message is e-mailed to the person who maintains the map. Without an e-mail address you cannot get a reply.',
   },
-  contactSend:    { no: 'Send', en: 'Send' },
+  contactSend:    { no: 'Send melding', en: 'Send message' },
   // the bug report's disclosure: what travels with it, listed in the open
   contactCtx:     { no: 'Dette sendes med', en: 'Sent with the report' },
   contactCtxHint: { no: 'Visningen og valgene dine akkurat nå, så feilen kan gjenskapes. Ikke noe bilde.',
@@ -322,22 +316,26 @@ export const T = {
   legendAll:  { no: 'Snittgrense (siste år)', en: 'Average threshold (latest year)' },
   legendSize: { no: 'Størrelsen viser hvor stor andel av programområdene som ble fylt opp',
                 en: 'Marker size shows what share of the programme areas filled up' },
-  tipMedian:  { no: (v, n, tot) => `Snitt <b>${v}</b> poeng · ${n} av ${tot} programområde${tot === 1 ? '' : 'r'} ble fylt opp`,
-                en: (v, n, tot) => `Average <b>${v}</b> points · ${n} of ${tot} programme area${tot === 1 ? '' : 's'} filled up` },
+  tipMedian:  { no: (v, n, tot) => `Snitt <b>${v}</b> poeng<br>${n} av ${tot} programområde${tot === 1 ? '' : 'r'} ble fylt opp`,
+                en: (v, n, tot) => `Average <b>${v}</b> points<br>${n} of ${tot} programme area${tot === 1 ? '' : 's'} filled up` },
   // the same line where the county does not say which programmes filled (HELD_OUT)
-  tipMeanOnly: { no: (v, tot) => `Snitt <b>${v}</b> poeng · ${tot} programområde${tot === 1 ? '' : 'r'}`,
-                 en: (v, tot) => `Average <b>${v}</b> points · ${tot} programme area${tot === 1 ? '' : 's'}` },
+  tipMeanOnly: { no: (v, tot) => `Snitt <b>${v}</b> poeng for ${tot} programområde${tot === 1 ? '' : 'r'}`,
+                 en: (v, tot) => `Average <b>${v}</b> points over ${tot} programme area${tot === 1 ? '' : 's'}` },
   tipMostlyOpen: { no: 'Men de fleste programområdene hadde ingen venteliste',
                    en: 'But most programme areas had no waiting list' },
-  mostlyOpenShort: { no: 'de fleste hadde ingen venteliste', en: 'most had no waiting list' },
   tipTop:     { no: 'Høyest:', en: 'Highest:' },
   scopeAll:   { no: 'Vis alle utdanningsprogram', en: 'Show all education programmes' },
   heroTypical:{ no: 'Poenggrense', en: 'Threshold' },
+  // what a hero figure covers: «alle programområder på Vg1 i 2026». The level is
+  // said here once rather than on every row under it; vg1: only Vg1 is shown
+  heroScope: { no: (scope, y, vg1) => `${scope}${vg1 ? ' på Vg1' : ''}${y ? ` i ${y}` : ''}`,
+               en: (scope, y, vg1) => `${scope}${vg1 ? ' at Vg1' : ''}${y ? ` in ${y}` : ''}` },
+  heroFor: { no: (what, scope) => `${what} for ${scope}`, en: (what, scope) => `${what} for ${scope}` },
   heroMeanOf: { no: (lo, hi) => `Snitt av grensene ${lo}–${hi}`, en: (lo, hi) => `Average of thresholds ${lo}–${hi}` },
   heroTypicalAll: { no: 'alle programområder', en: 'all programme areas' },
   // the figure covers some of the areas only: the others had no poenggrense
   heroTypicalSome: { no: (k, n) => `${k} av ${n} programområder`, en: (k, n) => `${k} of ${n} programme areas` },
-  legendCat:  { no: c => `${CATS[c].no} · siste år`, en: c => `${CATS[c].en} · latest year` },
+  legendCat:  { no: c => `${CATS[c].no} (siste år)`, en: c => `${CATS[c].en} (latest year)` },
   // a held-out county publishes no fill state, so its dots cannot carry the
   // share the size legend describes: they take a dashed ring and this line
   legendHeldOut: { no: f => `Stiplet ring: ${f} oppgir ikke om programområdene ble fylt opp`,
@@ -349,7 +347,7 @@ export const T = {
     no: n => `${n} private skoler har eget inntak. De vises med informasjon om skolen, uten poenggrenser.`,
     en: n => `${n} private schools run their own intake. They are shown with information about the school, without thresholds.` },
   privChip: { no: 'Privat skole', en: 'Private school' },
-  privTip: { no: 'Privat skole · eget inntak', en: 'Private school · own intake' },
+  privTip: { no: 'Privat skole med eget inntak', en: 'Private school with its own intake' },
   privTipProgs: {
     no: n => `${n} utdanningsprogram`,
     en: n => `${n} education programme${n === 1 ? '' : 's'}` },
@@ -424,10 +422,8 @@ export const T = {
   noPoints:   { no: 'Fullt – siste inntatte uten poeng', en: 'Filled – last admitted had no points' },
   // the 68px value column and the list chip: the full phrase rides in the title
   noPointsShort: { no: 'Fullt', en: 'Filled' },
-  // the no-break space keeps the separator on the first half: at 375px the
-  // headline wrapped to a line that began "· 2 ingen venteliste"
-  zeroMix:    { no: (z, o) => `${z} fullt uten poeng · ${o} ingen venteliste`,
-                en: (z, o) => `${z} filled without points · ${o} no waiting list` },
+  zeroMix:    { no: (z, o) => `${z} fullt uten poeng, ${o} ingen venteliste`,
+                en: (z, o) => `${z} filled without points, ${o} no waiting list` },
   // Buskerud's three footnotes, in the county's words; n is the number of
   // asterisks on the cell (1 YSK, 2 musikk, dans og drama, 3 toppidrett)
   // fig: the row prints a figure this year; a row that reads «Ingen venteliste»
@@ -479,8 +475,8 @@ export const T = {
   introReport:{ no: a => `Metoden, modellen og valideringen er beskrevet i ${a}.`,
                 en: a => `The method, the model and the validation are written up in ${a}.` },
   introReportLink: { no: 'den tekniske rapporten (på engelsk)', en: 'the technical report' },
-  introCredit:{ no: 'Uoffisiell tjeneste laget av Abshalom Dayan · kode MIT, data NLOD 2.0',
-                en: 'Unofficial service by Abshalom Dayan · code MIT, data NLOD 2.0' },
+  introCredit:{ no: 'Uoffisiell tjeneste laget av Abshalom Dayan. Koden har lisensen MIT, dataene NLOD 2.0.',
+                en: 'Unofficial service by Abshalom Dayan. The code is licensed MIT, the data NLOD 2.0.' },
   introPrivacy: { no: 'Personvern: karaktersnittet ditt og hvor du bor, lagres bare i nettleseren din. Posisjonen brukes én gang og sendes ikke videre. Besøk telles uten informasjonskapsler (Vercel Web Analytics).',
                   en: 'Privacy: your grade average and where you live are stored only in your browser. Your position is used once and never sent. Visits are counted without cookies (Vercel Web Analytics).' },
   fylkeNoData: { no: '(ingen data)', en: '(no data)' },
@@ -514,8 +510,8 @@ export const T = {
                         en: ys => `The figures for ${ys} are the lowest points among those admitted. The county does not say whether every applicant got a place, so a low figure may mean everyone got in.` },
   closeAria:  { no: 'Lukk skoledetaljer', en: 'Close school details' },
   // x: the cluster's mix when points are entered, so the label says what the ring shows
-  clusterAria: { no: (n, x, place, also = '') => `${n} skole${n === 1 ? '' : 'r'}${place ? ` i ${place}` : ' i dette området'}.` + (also && ` ${also}`) + (x ? ` Best sjanse: ${x.likely} sannsynlig · ${x.possible} mulig · ${x.unlikely} lite sannsynlig${x.none ? ` · ${x.none} uten prognose` : ''}.` : '') + ' Trykk for å zoome inn.',
-                 en: (n, x, place, also = '') => `${n} school${n === 1 ? '' : 's'}${place ? ` in ${place}` : ' in this area'}.` + (also && ` ${also}`) + (x ? ` Best chance: ${x.likely} likely · ${x.possible} possible · ${x.unlikely} unlikely${x.none ? ` · ${x.none} without a forecast` : ''}.` : '') + ' Press to zoom in.' },
+  clusterAria: { no: (n, x, place, also = '') => `${n} skole${n === 1 ? '' : 'r'}${place ? ` i ${place}` : ' i dette området'}.` + (also && ` ${also}`) + (x ? ` Best sjanse: ${x.likely} sannsynlig, ${x.possible} mulig, ${x.unlikely} lite sannsynlig${x.none ? `, ${x.none} uten prognose` : ''}.` : '') + ' Trykk for å zoome inn.',
+                 en: (n, x, place, also = '') => `${n} school${n === 1 ? '' : 's'}${place ? ` in ${place}` : ' in this area'}.` + (also && ` ${also}`) + (x ? ` Best chance: ${x.likely} likely, ${x.possible} possible, ${x.unlikely} unlikely${x.none ? `, ${x.none} without a forecast` : ''}.` : '') + ' Press to zoom in.' },
   clusterMore:   { no: k => `${k} m.fl.`, en: k => `${k} and more` },
   // how many of a cluster's schools are private; said straight after its number (clusterAria's `also`)
   clusterAlsoPriv: { no: n => n === 1 ? 'Én av dem er en privat skole.' : `${n} av dem er private skoler.`, en: n => n === 1 ? 'One of them is a private school.' : `${n} of them are private schools.` },
@@ -523,7 +519,7 @@ export const T = {
                      en: (n, place) => `${n} private schools${place ? ` in ${place}` : ' in this area'}. Press to zoom in.` },
   markerAria: { no: (n, v) => `${n}. ${v}. Trykk for å se detaljer.`, en: (n, v) => `${n}. ${v}. Press to open details.` },
   gone:       { no: 'Utgått', en: 'Discontinued' },
-  tipPrograms:{ no: (n, span) => `${n} programområde${n === 1 ? '' : 'r'} · ${span}`, en: (n, span) => `${n} programme area${n === 1 ? '' : 's'} · ${span}` },
+  tipPrograms:{ no: (n, span) => `${n} programområde${n === 1 ? '' : 'r'}, ${span}`, en: (n, span) => `${n} programme area${n === 1 ? '' : 's'}, ${span}` },
   roundUnknown: { no: 'inntak ikke oppgitt', en: 'intake not stated' },
   roundUnknownTitle: { no: 'Fylket oppgir ikke hvilket inntak tallene er fra. Grensen faller mellom inntakene, så tallene kan ikke sammenlignes direkte med fylker som oppgir inntaket.',
                        en: 'This county does not state which intake the figures are from. Thresholds fall between intakes, so they cannot be compared directly with counties that do state it.' },
@@ -563,7 +559,6 @@ export const T = {
   },
   linkNotFound: { no: n => `Fant ikke «${n}» i kartet.`, en: n => `Could not find “${n}” on the map.` },
   photoCredit: { no: c => `Foto: ${c}`, en: c => `Photo: ${c}` },
-  heroProgs:  { no: n => n === 1 ? 'Programområde' : 'Programområder', en: n => n === 1 ? 'Programme area' : 'Programme areas' },
   searchCounty: { no: f => `Vis ${f} på kartet`, en: f => `Show ${f} on the map` },
   tabAll:     { no: 'Alle', en: 'All' },
   tabCat:     { no: 'Utdanningsprogram', en: 'Education programme' },
@@ -573,26 +568,26 @@ export const T = {
   // the denominator instead of printing a bare, contradicting number.
   // "har hatt … i 2020–2026": the count is over the chart's whole window, and
   // the present tense read as this year's count beside the hero's caveat
-  chartSubAll:  { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} har hatt poenggrense i ${span} · snittlinje i blått`
-                                                   : `${n} av ${tot} programområder har hatt poenggrense i ${span} · snittlinje i blått`),
-                  en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} had a threshold in ${span} · mean line in blue`
-                                                   : `${n} of ${tot} programme areas ${n === 1 ? 'has' : 'have'} had a threshold in ${span} · mean line in blue`) },
-  chartSubCat:  { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} i utdanningsprogrammet har hatt poenggrense i ${span} · snitt i blått`
-                                                   : `${n} av ${tot} programområder i utdanningsprogrammet har hatt poenggrense i ${span} · snitt i blått`),
-                  en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} had a threshold in this programme in ${span} · mean line in blue`
-                                                   : `${n} of ${tot} programme areas in this programme ${n === 1 ? 'has' : 'have'} had a threshold in ${span} · mean line in blue`) },
+  chartSubAll:  { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} har hatt poenggrense i ${span}. Blå linje er snittet.`
+                                                   : `${n} av ${tot} programområder har hatt poenggrense i ${span}. Blå linje er snittet.`),
+                  en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} had a threshold in ${span}. The blue line is the average.`
+                                                   : `${n} of ${tot} programme areas ${n === 1 ? 'has' : 'have'} had a threshold in ${span}. The blue line is the average.`) },
+  chartSubCat:  { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} i utdanningsprogrammet har hatt poenggrense i ${span}. Blå linje er snittet.`
+                                                   : `${n} av ${tot} programområder i utdanningsprogrammet har hatt poenggrense i ${span}. Blå linje er snittet.`),
+                  en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} had a threshold in this programme in ${span}. The blue line is the average.`
+                                                   : `${n} of ${tot} programme areas in this programme ${n === 1 ? 'has' : 'have'} had a threshold in ${span}. The blue line is the average.`) },
   // a held-out county's figures are not poenggrenser (its source never says
   // whether a programme area filled up), so the caption says "tall", not
   // "poenggrense" — the note above the chart explains why
-  chartSubAllHeld: { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} har tall i ${span} · snittlinje i blått`
-                                                      : `${n} av ${tot} programområder har tall i ${span} · snittlinje i blått`),
-                     en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} figures in ${span} · mean line in blue`
-                                                      : `${n} of ${tot} programme areas have figures in ${span} · mean line in blue`) },
-  chartSubCatHeld: { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} i utdanningsprogrammet har tall i ${span} · snitt i blått`
-                                                      : `${n} av ${tot} programområder i utdanningsprogrammet har tall i ${span} · snitt i blått`),
-                     en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} figures in this programme in ${span} · mean line in blue`
-                                                      : `${n} of ${tot} programme areas in this programme have figures in ${span} · mean line in blue`) },
-  chartSubProg: { no: 'Ett programområde · hule punkter = ingen poenggrense', en: 'One programme area · hollow dots = no threshold' },
+  chartSubAllHeld: { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} har tall i ${span}. Blå linje er snittet.`
+                                                      : `${n} av ${tot} programområder har tall i ${span}. Blå linje er snittet.`),
+                     en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} figures in ${span}. The blue line is the average.`
+                                                      : `${n} of ${tot} programme areas have figures in ${span}. The blue line is the average.`) },
+  chartSubCatHeld: { no: (n, tot, span) => (n === tot ? `${n} ${n === 1 ? 'programområde' : 'programområder'} i utdanningsprogrammet har tall i ${span}. Blå linje er snittet.`
+                                                      : `${n} av ${tot} programområder i utdanningsprogrammet har tall i ${span}. Blå linje er snittet.`),
+                     en: (n, tot, span) => (n === tot ? `${n} programme area${n === 1 ? ' has' : 's have'} figures in this programme in ${span}. The blue line is the average.`
+                                                      : `${n} of ${tot} programme areas in this programme have figures in ${span}. The blue line is the average.`) },
+  chartSubProg: { no: 'Hule punkter betyr at det ikke var noen poenggrense.', en: 'Hollow dots mean there was no threshold.' },
   chartNoPoints: { no: 'Ingen poenggrense å tegne for dette utvalget – alle som søkte, fikk plass, eller inntaket gikk på fortrinnsrett eller dokumentasjon.',
                    en: 'No threshold to plot for this selection – everyone who applied got a place, or admission went by priority right or documentation.' },
   officialName: { no: n => `Offisielt navn (Udir): ${n}`, en: n => `Official register name: ${n}` },
@@ -634,10 +629,12 @@ export const T = {
   website:    { no: 'Nettside', en: 'Website' },
   recordTitle:{ no: 'Alle tall, år for år', en: 'Every figure, year by year' },
   wiki:       { no: 'Wikipedia', en: 'Wikipedia' },
-  srcNoteLink: { no: 'Meld fra via tilbakemelding', en: 'Report an error via feedback' },
+  srcTitle: { no: 'Kilder', en: 'Sources' },
+  srcNoteLink: { no: 'Meld fra om feil', en: 'Report an error' },
+  srcShort: { no: 'Uoffisiell tjeneste. Tallene kan inneholde feil.', en: 'Unofficial service. The figures may contain errors.' },
   srcNote: {
-    no: 'Kilder: fylkeskommunene i Agder, Akershus, Buskerud, Innlandet, Møre og Romsdal, Nordland, Rogaland, Telemark, Trøndelag, Vestfold og Vestland, Oslo kommune og vilbli.no (poenggrenser; for noen eldre år aviser og arkiver som gjenga fylkets tabell), NSR/Udir (skoler), Kartverket (geokoding), Wikimedia Commons og skolenes egne nettsider (bilder). Inntaket varierer mellom fylkene og er merket på hver skole. Uoffisiell tjeneste, laget av Abshalom Dayan. Tallene er lest maskinelt fra fylkenes publikasjoner, eller skrevet av for hånd der tabellen bare finnes som bilde eller kopi, og kan inneholde feil.',
-    en: 'Sources: the county authorities of Agder, Akershus, Buskerud, Innlandet, Møre og Romsdal, Nordland, Rogaland, Telemark, Trøndelag, Vestfold and Vestland, the City of Oslo and vilbli.no (thresholds; for some older years, newspapers and archives that reprinted the county’s table), NSR/Udir (schools), Kartverket (geocoding), Wikimedia Commons and school websites (photos). The intake differs by county and is labelled on every school. Unofficial service, built by Abshalom Dayan. The figures are read by machine from the county publications, or typed by hand where the table survives only as an image or a copy, and may contain errors.',
+    no: 'Kilder: fylkeskommunene i Agder, Akershus, Buskerud, Innlandet, Møre og Romsdal, Nordland, Rogaland, Telemark, Trøndelag, Vestfold og Vestland, Oslo kommune og vilbli.no (poenggrenser; for noen eldre år aviser og arkiver som gjenga fylkets tabell), NSR/Udir (skoler), Kartverket (geokoding), Wikimedia Commons og skolenes egne nettsider (bilder). Inntaket varierer mellom fylkene og er merket på hver skole. Tallene er lest maskinelt fra fylkenes publikasjoner, eller skrevet av for hånd der tabellen bare finnes som bilde eller kopi.',
+    en: 'Sources: the county authorities of Agder, Akershus, Buskerud, Innlandet, Møre og Romsdal, Nordland, Rogaland, Telemark, Trøndelag, Vestfold and Vestland, the City of Oslo and vilbli.no (thresholds; for some older years, newspapers and archives that reprinted the county’s table), NSR/Udir (schools), Kartverket (geocoding), Wikimedia Commons and school websites (photos). The intake differs by county and is labelled on every school. The figures are read by machine from the county publications, or typed by hand where the table survives only as an image or a copy.',
   },
   noMatch:    { no: 'Ingen treff', en: 'No matches' },
   prioBadge:  { no: 'fortrinnsrett', en: 'priority right' },
@@ -656,8 +653,8 @@ export const T = {
   ptsNotAvg: { no: x => `${x} er ikke et karaktersnitt.`, en: x => `${x} is not a grade average.` },
   ptsMeant:  { no: a => `Mente du ${a}?`, en: a => `Did you mean ${a}?` },
   // under an accepted average: the figures beside it are karakterpoeng
-  ptsBridge: { no: (a, p) => `Poenggrensene er oppgitt i karakterpoeng (snittet × 10). ${a} i snitt tilsvarer ${p}.`,
-               en: (a, p) => `Thresholds are given in grade points (the average × 10). An average of ${a} corresponds to ${p}.` },
+  ptsBridge: { no: (a, p) => `${a} i snitt tilsvarer ${p} karakterpoeng.`,
+               en: (a, p) => `An average of ${a} corresponds to ${p} grade points.` },
   // the forecast under each chance: what the percentage is measured against
   fcLine: { no: (y, m, s) => `Forventet poenggrense ${schoolYear(y)}: ca. ${m} ± ${s}`,
             en: (y, m, s) => `Expected threshold ${schoolYear(y)}: about ${m} ± ${s}` },
@@ -685,24 +682,17 @@ export const T = {
   moreLabel: { no: 'Vis mer', en: 'Show more' },
   lessLabel: { no: 'Vis mindre', en: 'Show less' },
   legendNoForecast: { no: 'Ingen prognose', en: 'No forecast' },
-  tipChance:  { no: (x, L, R, U, n, y) => `Med ${x} i snitt i skoleåret ${schoolYear(y)}: <b>${L}</b> sannsynlig · ${R} mulig · ${U} lite sannsynlig (${n} programområde${n === 1 ? '' : 'r'})`,
-                en: (x, L, R, U, n, y) => `With an average of ${x} in the ${schoolYear(y)} school year: <b>${L}</b> likely · ${R} possible · ${U} unlikely (${n} programme area${n === 1 ? '' : 's'})` },
-  tipBest:    { no: (p, prog) => `Best sjanse: ${p} % · ${prog}`, en: (p, prog) => `Best chance: ${p}% · ${prog}` },
+  tipChance:  { no: (x, L, R, U, n, y) => `Med ${x} i snitt i skoleåret ${schoolYear(y)}: <b>${L}</b> sannsynlig, ${R} mulig, ${U} lite sannsynlig (${n} programområde${n === 1 ? '' : 'r'})`,
+                en: (x, L, R, U, n, y) => `With an average of ${x} in the ${schoolYear(y)} school year: <b>${L}</b> likely, ${R} possible, ${U} unlikely (${n} programme area${n === 1 ? '' : 's'})` },
+  tipBest:    { no: (p, prog) => `Best sjanse: ${p} % (${prog})`, en: (p, prog) => `Best chance: ${p}% (${prog})` },
   tipNoForecast: { no: 'Ingen prognose for denne skolen', en: 'No forecast for this school' },
   // a county outside the model (HELD_OUT): the tooltip and the chance block say why
   // the satellite fit forecasts every live programme area in a held-out county,
   // so this is the rare case: a school or programme area it could not reach
   heldOutForecast: { no: f => `Ingen prognose her. Tallene fra ${f} kan ikke sammenlignes med andre fylker`,
                      en: f => `No forecast here. The figures from ${f} cannot be compared with other counties` },
-  chancePrompt: {
-    no: y => `Skriv inn karaktersnittet ditt i feltet over kartet, så viser lista under sjansen din for plass per programområde i skoleåret ${schoolYear(y)}.`,
-    en: y => `Enter your grade average in the field over the map, and the list below shows your chance of a place per programme area in the ${schoolYear(y)} school year.`,
-  },
-  // where the sheet covers the map it carries its own field, right above this line
-  chancePromptHere: {
-    no: y => `Skriv inn karaktersnittet ditt i feltet ovenfor, så viser lista under sjansen din for plass per programområde i skoleåret ${schoolYear(y)}.`,
-    en: y => `Enter your grade average in the field above, and the list below shows your chance of a place per programme area in the ${schoolYear(y)} school year.`,
-  },
+  chancePrompt: { no: 'Skriv inn karaktersnittet ditt for å se sjansen for plass på hvert programområde.',
+                  en: 'Enter your grade average to see your chance of a place at each programme area.' },
   chanceNoneInScope: { no: 'Ingen prognose for programområdene i dette utvalget.',
                        en: 'No forecast for the programme areas in this selection.' },
   // The head counts over the programme areas that HAVE a forecast (n, which is
@@ -711,8 +701,8 @@ export const T = {
   // n as a bare denominator was the bug: it read as the whole school, and the
   // hero right above it said something larger. The tail is dropped when every
   // programme area in scope has a forecast.
-  chanceScope: { no: (m, tot) => (m ? ` · ${m} av ${tot} har ingen prognose` : ''),
-                 en: (m, tot) => (m ? ` · ${m} of ${tot} ${m === 1 ? 'has' : 'have'} no forecast` : '') },
+  chanceScope: { no: (m, tot) => (m ? `. ${m} av ${tot} har ingen prognose` : ''),
+                 en: (m, tot) => (m ? `. ${m} of ${tot} ${m === 1 ? 'has' : 'have'} no forecast` : '') },
   // «Estimert sjanse» leads every head, as the legend does: Vestfold's intake
   // office asked that the chance read as an estimate (30 Sept 2026)
   chanceHeadL: { no: (x, L, n, m, tot) => `Estimert sjanse med ${x} i snitt: sannsynlig plass på ${L} av ${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
@@ -726,14 +716,14 @@ export const T = {
   // form the two heads above use.
   chanceHeadU: { no: (x, n, m, tot) => `Estimert sjanse med ${x} i snitt: lite sannsynlig plass på ${n === 1 ? '1 av 1 programområde' : `alle ${n} programområdene`}${T.chanceScope.no(m, tot)}`,
                  en: (x, n, m, tot) => `Estimated chance with an average of ${x}: a place is unlikely at ${n === 1 ? 'the 1 programme area' : `all ${n} programme areas`}${T.chanceScope.en(m, tot)}` },
-  chanceCounts: { no: (L, R, U) => `${L} sannsynlig (≥ 70 %) · ${R} mulig (35–70 %) · ${U} lite sannsynlig (< 35 %)`,
-                  en: (L, R, U) => `${L} likely (≥ 70%) · ${R} possible (35–70%) · ${U} unlikely (< 35%)` },
+  chanceCounts: { no: (L, R, U) => `${L} sannsynlig (≥ 70 %), ${R} mulig (35–70 %), ${U} lite sannsynlig (< 35 %)`,
+                  en: (L, R, U) => `${L} likely (≥ 70%), ${R} possible (35–70%), ${U} unlikely (< 35%)` },
   // the areas in the count above that no forecast stands behind (openChance)
   chanceOpenN: { no: (o, n) => (o === n ? (n === 1 ? 'Programområdet har' : 'Programområdene har') : `${o} av ${n} programområder har`) + ' aldri hatt venteliste og regnes som nesten sikkert.',
                  en: (o, n) => (o === n ? (n === 1 ? 'The programme area has' : 'The programme areas have') : `${o} of ${n} programme areas ${o === 1 ? 'has' : 'have'}`) + ' never had a waiting list and count as near-certain.' },
   chanceSub: {
-    no: (y, r, lo, hi) => `Prognose for skoleåret ${schoolYear(y)}${r ? ` (${r}. inntak)` : ''}, regnet ut fra skolens og programområdets historikk. En pekepinn, ikke et løfte: prognosen bommer typisk med ±${lo} til ±${hi} poeng, mest der historikken er kort. Prognosen vet ikke om fylket har vedtatt flere eller færre plasser for neste skoleår.`,
-    en: (y, r, lo, hi) => `Forecast for the ${schoolYear(y)} school year${r ? ` (${ordEn(r)} intake)` : ''}, from the history of this school and programme. A pointer, not a promise: the forecast is typically off by ±${lo} to ±${hi} points, most where the history is short. It does not know whether the county has decided on more or fewer places for the next school year.`,
+    no: (y, r, lo, hi) => `Prognose for skoleåret ${schoolYear(y)}${r ? ` (${r}. inntak)` : ''}, regnet ut fra skolens og programområdets historikk. Prognosen bommer typisk med ±${lo} til ±${hi} poeng, mest der historikken er kort. Prognosen vet ikke om fylket har vedtatt flere eller færre plasser for neste skoleår.`,
+    en: (y, r, lo, hi) => `Forecast for the ${schoolYear(y)} school year${r ? ` (${ordEn(r)} intake)` : ''}, from the history of this school and programme. The forecast is typically off by ±${lo} to ±${hi} points, most where the history is short. It does not know whether the county has decided on more or fewer places for the next school year.`,
   },
   // ----- where the reader lives (home.ts, homeui.ts) -----
   homeAsk:    { no: 'Hvor bor du?', en: 'Where do you live?' },
@@ -767,8 +757,8 @@ export const T = {
   // carries its own spread and its own measured coverage (meta.held_out_*):
   // the panel's numbers are measured on cells of a different kind
   chanceSubHeld: {
-    no: (y, r, s, f) => `Prognose for skoleåret ${schoolYear(y)}${r ? ` (${r}. inntak)` : ''}, regnet ut fra tallene fra ${f} alene. En pekepinn, ikke et løfte: prognosen bommer typisk med ±${s} poeng. Prognosen vet ikke om fylket har vedtatt flere eller færre plasser for neste skoleår.`,
-    en: (y, r, s, f) => `Forecast for the ${schoolYear(y)} school year${r ? ` (${ordEn(r)} intake)` : ''}, from ${f}'s own figures alone. A pointer, not a promise: the forecast is typically off by ±${s} points. It does not know whether the county has decided on more or fewer places for the next school year.`,
+    no: (y, r, s, f) => `Prognose for skoleåret ${schoolYear(y)}${r ? ` (${r}. inntak)` : ''}, regnet ut fra tallene fra ${f} alene. Prognosen bommer typisk med ±${s} poeng. Prognosen vet ikke om fylket har vedtatt flere eller færre plasser for neste skoleår.`,
+    en: (y, r, s, f) => `Forecast for the ${schoolYear(y)} school year${r ? ` (${ordEn(r)} intake)` : ''}, from ${f}'s own figures alone. The forecast is typically off by ±${s} points. It does not know whether the county has decided on more or fewer places for the next school year.`,
   },
   chanceTested: { no: (f, c, ys) => `Testet mot inntakene i ${ys} i ${f} traff 80 %-intervallet ${c} % av gangene.`,
                   en: (f, c, ys) => `Tested against the ${ys} intakes in ${f}, the 80% interval was right ${c}% of the time.` },
@@ -802,8 +792,8 @@ export const T = {
   choicesOpenOne: { no: (sch, what) => `Åpne ${sch} – ${what}`, en: (sch, what) => `Open ${sch} – ${what}` },
   choicesRemoveOne: { no: (sch, what) => `Fjern ${what} ved ${sch} fra ønskene mine`,
                       en: (sch, what) => `Remove ${what} at ${sch} from my wishes` },
-  choicesSum: { no: (L, R, U) => `${L} sannsynlig · ${R} mulig · ${U} lite sannsynlig`,
-                en: (L, R, U) => `${L} likely · ${R} possible · ${U} unlikely` },
+  choicesSum: { no: (L, R, U) => `${L} sannsynlig, ${R} mulig, ${U} lite sannsynlig`,
+                en: (L, R, U) => `${L} likely, ${R} possible, ${U} unlikely` },
   choicesAny: { no: p => `Sjansen for minst én plass: ca. ${p} %`, en: p => `Chance of at least one place: about ${p}%` },
   // several wishes: the product of independent chances is a ceiling, not an
   // estimate (meta.halflife_search.wish_list_check), so it says «inntil»
@@ -891,8 +881,8 @@ export const T = {
   listModeLabel:   { no: 'Vis én rad per', en: 'Show one row per' },
   listModeSchools: { no: 'Skole', en: 'School' },
   listModeAreas:   { no: 'Programområde', en: 'Programme area' },
-  listCountAreas:  { no: n => `${n} ${n === 1 ? 'programområde' : 'programområder'} · siste publiserte år`,
-                     en: n => `${n} programme area${n === 1 ? '' : 's'} · latest published year` },
+  listCountAreas:  { no: n => `${n} ${n === 1 ? 'programområde' : 'programområder'}`,
+                     en: n => `${n} programme area${n === 1 ? '' : 's'}` },
   listAreasNoPts:  { no: 'Skriv inn karaktersnittet ditt for å se sjansen for plass på hver rad.',
                      en: 'Enter your grade average to see the chance of a place on every row.' },
   listColPlace: { no: 'Sted', en: 'Place' },

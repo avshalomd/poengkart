@@ -26,11 +26,11 @@ export function renderOvList() {
         s.county ? opt(i, ' county', `<span>${esc(t('searchCounty', s.county))}</span>`)
         : s.place ? opt(i, ' place', s.place.kind === 'me' ? `<span>${esc(t('nearMe'))}</span>`
             : `<span>${esc(t('nearPlace', s.place.name))}</span>` +
-              `<span class="fy">${esc(t('nearSchools', s.place.n))}${s.place.fylke ? ` · ${esc(s.place.fylke)}` : ''}</span>`)
+              `<span class="fy">${esc(t('nearSchools', s.place.n))}${s.place.fylke ? `, ${esc(s.place.fylke)}` : ''}</span>`)
         // a school the map hides for want of new figures says so on its row
         : opt(i, '', `<span>${esc(s.name)}</span>` +
           `<span class="fy">${esc([s.kommune, s.fylke, isCurrentSchool(s as School) ? '' : t('staleChip', schoolNewest(s as School))]
-            .filter((x, j, a) => x && a.indexOf(x) === j).join(' · '))}</span>`)).join('')
+            .filter((x, j, a) => x && a.indexOf(x) === j).join(', '))}</span>`)).join('')
     : `<div class="none" role="option" aria-disabled="true">${esc(t(ovMode === 'places' ? 'nearNone' : 'noMatch'))}</div>`;
   q.setAttribute('aria-expanded', String(listed));
   if (S.ovAct >= 0) q.setAttribute('aria-activedescendant', 'ov-opt-' + S.ovAct);

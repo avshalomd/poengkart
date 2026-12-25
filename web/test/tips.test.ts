@@ -27,6 +27,7 @@ describe('tooltips', () => {
 
   it('a row’s level chip explains itself on hover and on touch', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
+    S.allLevels = true;                    // the chip is on the rows only where the levels can differ
     openSide(DATA.schools.find((s: any) => shownPrograms(s).length > 1));
     const lv = document.querySelector('#s-list .prow .lv') as any;
     expect(lv.classList.contains('tipped')).toBe(true);

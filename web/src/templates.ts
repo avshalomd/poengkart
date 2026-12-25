@@ -142,15 +142,18 @@ export function heroCells(s: School, lensCat: string | null): HeroCell[] {
   const nFig = scopePrograms.filter(p => inMean(p.values[latest])).length, nAll = visibleIn(scopePrograms);
   // «alle programområder» under a figure from one of six (Solør: Elektro's 37,5,
   // the rest «Fullt» or «Ingen venteliste») said it was every area's
-  const scopeLabel = lensCat ? CATS[lensCat][S.lang]
+  // one programme area on the sheet is named: «alle programområder» was one
+  const only = nAll === 1 && scopePrograms.find(p => latest in p.values && p.values[latest] !== 'F');
+  const scopeLabel = lensCat ? CATS[lensCat][S.lang] : only ? progName(only)
     : mean !== null && nFig < nAll ? t('heroTypicalSome', nFig, nAll) : t('heroTypicalAll');
+  const scopeText = t('heroScope', scopeLabel, latest, scopePrograms.every(isVg1));
   if (mean !== null) {
     // One cell is that programme area's poenggrense; several are averaged, and
     // the average named with its range: «44,1» over Katedralskolen's ST read as
     // the line to beat, when plain ST needed 47,5 and IB 40,6.
     const nums = scopePrograms.map(p => p.values[latest]).filter(inMean);
     const lbl = nums.length > 1 ? t('heroMeanOf', fmt(Math.min(...nums)), fmt(Math.max(...nums))) : t('heroTypical');
-    cells.push({ v: fmt(mean), l: `${lbl} · ${scopeLabel} ${latest}` });
+    cells.push({ v: fmt(mean), l: t('heroFor', lbl, scopeText) });
     if (meanPrev !== null) {
       const d = step.d;
       // the two means are not over the same programme areas: no figure, and
@@ -163,7 +166,7 @@ export function heroCells(s: School, lensCat: string | null): HeroCell[] {
   } else if (!scopePrograms.length) {
     // the lens names a programme this school does not offer: say that, rather
     // than let the no-cells fallback claim "everyone admitted"
-    cells.push({ v: '\u2013', l: `${scopeLabel} \u00b7 ${t('notOffered')}` });
+    cells.push({ v: '\u2013', l: `${scopeLabel} ${t('notOffered')}` });
   } else {
     const last = scopePrograms.map(p => p.values[latest]).filter(v => v !== undefined);
     // a 0 outranks "ingen venteliste": see schoolPressure
@@ -175,9 +178,8 @@ export function heroCells(s: School, lensCat: string | null): HeroCell[] {
                 : last.includes('F') ? t('priority')
                 : last.length && last.every(v => v === 'U') ? t('gone')
                 : t('allIn');
-    cells.push({ v: label, l: `${scopeLabel} ${latest || ''}`.trim() });
+    cells.push({ v: label, l: scopeText });
   }
-  cells.push({ v: visibleIn(scopePrograms), l: t('heroProgs', visibleIn(scopePrograms)) });
   return cells;
 }
 export function heroHtml(s: School, lensCat: string | null): { hero: string; mix: string } {
@@ -211,10 +213,10 @@ export function forecastOf(s: School, p: Program): { year: number; v: string; ex
   return { year: pr.year, v: `${fmt(pr.m)} ± ${fmt(pr.s)}`,
            extra: [...(free >= 10 ? [t('fcOpen', free)] : []), ...(pr.h === 1 ? [t('lowHist')] : [])] };
 }
-/** The same as one line: «Forventet poenggrense 2027/28: ca. 43,1 ± 4,9 · …» */
+/** The same as one line: «Forventet poenggrense 2027/28: ca. 43,1 ± 4,9. …» */
 export function forecastLine(s: School, p: Program): string {
   const pr = predFor(s, p), f = forecastOf(s, p);
-  return pr && f ? [t('fcLine', pr.year, fmt(pr.m), fmt(pr.s)), ...f.extra].join(' · ') : '';
+  return pr && f ? t('fcLine', pr.year, fmt(pr.m), fmt(pr.s)) + (f.extra.length ? `. ${capFirst(f.extra.join(', '))}` : '') : '';
 }
 /** What the figure is and how sure it is, for a reader who has typed nothing. */
 export const forecastNote = (s: Pick<School, 'fylke' | 'round'>, year: number) =>
@@ -235,13 +237,13 @@ export function recordHtml(s: School): string {
     const ys = Object.keys(p.values).sort().reverse();
     const fc = forecastLine(s, p);
     return `<dt>${esc(progName(p))} <small>${p.level}</small></dt>` + (fc ? `<dd>${esc(fc)}</dd>` : '') +
-      `<dd>${ys.map(y => `${y}: ${esc(cellText(s.fylke, y, p.values[y]))}`).join(' · ')}</dd>`;
+      `<dd class="ys">${ys.map(y => `<span>${y}: ${esc(cellText(s.fylke, y, p.values[y]))}</span>`).join(' ')}</dd>`;
   }).join('');
   return `<details class="record"><summary>${esc(t('recordTitle'))}</summary><dl>${rows}</dl></details>`;
 }
 export function srcNoteHtml(): string {
-  return esc(t('srcNote')) +
-    ` <button class="lnk" onclick="contactOpener = this; openContact('tall')">${esc(t('srcNoteLink'))}</button>`;
+  return `<p>${esc(t('srcShort'))} <button class="lnk" onclick="contactOpener = this; openContact('tall')">${esc(t('srcNoteLink'))}</button></p>` +
+    `<details class="src"><summary>${esc(t('srcTitle'))}</summary><p>${esc(t('srcNote'))}</p></details>`;
 }
 // The pick's face: a fill, a + and a ✓, all present in both states. .on
 // spreads the fill from the centre and turns the + into the ✓, as transitions,
@@ -370,6 +372,9 @@ export function listHtml(s: School, scope: string | null): string {
       // it on, so a prerendered page is already the page the script takes over
       // and no dotted underline appears at boot
       const lvl = t('levels')[p.level];
+      // on the row only where the rows can differ: with Vg1 alone on the sheet
+      // every row carried the same «Vg1», and the hero's label says it once
+      const lvChip = S.allLevels || !isVg1(p) ? `<span class="lv${lvl ? ' tipped' : ''}">${esc(p.level)}</span>` : '';
       const valTxt = orphan ? t('fortrinnTitle')
         : lv === 0 && zeroIsFill(s.fylke, latestYear) ? `${t('noPoints')} – ${t('noPointsTitle')}`
         : typeof lv === 'number' ? `${fmt(lv)} (${latestYear})`
@@ -380,7 +385,7 @@ export function listHtml(s: School, scope: string | null): string {
         .filter(Boolean).map(x => String(x).trim().replace(/\.$/, '')).join('. ') + '.';
       html += `<div class="prow${sel}${orphan ? ' muted' : ''}${solo && rowsSoFar ? ' solo' : ''}" data-cat="${c}" data-idx="${idx}">` +
               `<button type="button" class="nm" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(progName(p))}${badge}</button>` +
-              `${chip}<span class="lv${lvl ? ' tipped' : ''}">${esc(p.level)}</span><span class="end">${jump}<span class="val">${val}</span>${pick}</span>` +
+              `${chip}${lvChip}<span class="end">${jump}<span class="val">${val}</span>${pick}</span>` +
               fc + `<span id="pd-${idx}" hidden>${esc(desc)}</span></div>`;
       rowsSoFar++;
     }

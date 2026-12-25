@@ -24,8 +24,6 @@ if (list) document.body.classList.add('view-list');
 // a school's own page, where the sheet covers the panel: it shows its own points field
 else if (document.body.classList.contains('side-open') && phoneSheet()) {
   document.body.classList.add('sheet-full');
-  const line = document.querySelector<HTMLElement>('#s-chance [data-here]');
-  if (line) line.textContent = line.dataset.here!;
 }
 
 const pane = map.querySelector('.pk-pane')!;

@@ -234,8 +234,8 @@
      between them counted only the schools the map shows, which read as the
      whole dataset and disagreed with the report, so it went */
   #panel > .brand { margin-bottom: 12px; }
-  .field label { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .06em;
-                 text-transform: uppercase; color: var(--ink-3); margin-bottom: 5px; }
+  /* 1.13: a taller label folds the card at boot on a 320×568 phone (cardCrowded) */
+  .field label { display: block; font-size: 11.5px; line-height: 1.13; font-weight: 600; color: var(--ink-3); margin-bottom: 4px; }
   .field + .field { margin-top: 10px; }
   .field select {
     width: 100%; padding: 8px 12px; font: inherit; font-size: 13px; color: var(--ink);
@@ -291,9 +291,7 @@
   #settings .sheet { max-width: 420px; }
   #settings .row { margin-top: 14px; }
   .seg button svg { width: 15px; height: 15px; display: block; }
-  #settings .row .t { font-size: 10.5px; font-weight: 600; letter-spacing: .06em;
-                      text-transform: uppercase; color: var(--ink-3); margin-bottom: 6px; }
-  #settings .row .hint { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; margin-top: 6px; }
+  #settings .row .t { font-size: 12px; font-weight: 600; color: var(--ink-3); margin-bottom: 6px; }
   /* max-width and min-width: 0: at Ekstra stor on a 320px phone the one-word
      «Fargeblindvennlig» could not shrink, ran 31px off the sheet and scrolled it
      sideways; it now breaks at a syllable inside its button */
@@ -304,8 +302,6 @@
   }
   .seg button + button { border-left: 1px solid var(--line-strong); }
   .seg button.on { background: var(--accent); color: var(--on-accent); }
-  #settings .note { font-size: 11.5px; color: var(--ink-3); line-height: 1.5; margin-top: 16px;
-                    border-top: 1px solid var(--line); padding-top: 11px; }
   /* ---------- grade calculator ---------- */
   #calc-open svg { width: 16px; height: 16px; }
   #calc .sheet { max-width: 480px; }
@@ -401,8 +397,7 @@
      rather than a 1.13:1 tint. It also has to differ from :hover: they shared
      one declaration, so with the mouse resting on one row and the keyboard on
      another, both looked chosen and Enter took the one you were not pointing at. */
-  #ov-list .opt { border-left: 3px solid transparent; }
-  #ov-list .opt.act { border-left-color: var(--accent); font-weight: 600; }
+  #ov-list .opt.act { outline: 2px solid var(--accent); outline-offset: -2px; }
   #ov-list .none { padding: 10px 12px; font-size: 13px; color: var(--ink-3); }
   /* ---------- list view (same filters, table instead of map) ---------- */
   #view-toggle { display: flex; margin: 0 0 12px; position: relative; }
@@ -451,12 +446,11 @@
   #listview table { width: 100%; border-collapse: collapse; font-size: 13px; }
   #listview th {
     text-align: left; padding: 0; border-bottom: 1px solid var(--line);
-    font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    color: var(--ink-3); white-space: nowrap; user-select: none;
+    font-size: 11.5px; font-weight: 600; color: var(--ink-3); white-space: nowrap; user-select: none;
   }
   #listview th button {
     background: none; border: none; padding: 8px 10px; width: 100%; cursor: pointer;
-    font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+    font: inherit; color: inherit;
     text-align: inherit;
   }
   #listview th.num button { text-align: right; }
@@ -505,9 +499,14 @@
      exists: unwrapped, the table cannot go under 553px (Norwegian, every
      county, points set), and the card and page take 54px around it, plus 17px
      for a scrollbar that takes room. The text sizes zoom all of that. */
-  @media (min-width: 625px) { #listview .ch-cell { white-space: nowrap; } }
+  @media (min-width: 625px) { #listview .ch-cell { white-space: nowrap; } #listview .ch-cell .of { margin-left: 4px; } }
   @media (max-width: 715px) { :root[data-font="lg"] #listview .ch-cell { white-space: normal; } }
   @media (max-width: 806px) { :root[data-font="xl"] #listview .ch-cell { white-space: normal; } }
+  #listview .ch-cell .of { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  /* the row opens the school, and says so before the pointer is on it */
+  #listview td.go { width: 1px; padding-left: 0; }
+  #listview td.go svg { display: block; width: 14px; height: 14px; fill: none; stroke: var(--ink-3); stroke-width: 2;
+                        stroke-linecap: round; stroke-linejoin: round; }
   #listview .foot { padding: 10px 2px 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.5; }
   #listview .foot.top { padding: 0 2px 8px; }
   /* the row kind and the place to measure from, under the title */
@@ -554,6 +553,10 @@
     /* every millimetre bought back here is one the reader does not have to drag */
     #listview td, #listview th button { padding-left: 6px; padding-right: 6px; }
     #listview .chip { min-width: 38px; padding: 2px 6px; }
+    /* the band's word on one line, the percentage under it */
+    #listview .ch-cell { font-size: 12px; }
+    #listview .ch-cell .k { margin-right: 4px; }
+    #listview .ch-cell .of { display: block; padding-left: 12px; }
     /* the swipe to Sjanse hid every school name; the first column stays put */
     #listview th:first-child, #listview td:first-child { position: sticky; left: 0; z-index: 1; background: var(--surface-solid); }
   }
@@ -694,8 +697,8 @@
   .b-possible { --b: var(--dot-possible); --bt: var(--chip-warn); }
   .b-unlikely { --b: var(--dot-unlikely); --bt: var(--chip-danger); }
   .chance {
-    margin: 10px 18px 0; padding: 9px 12px 9px 11px; border-radius: 9px;
-    background: var(--accent-soft); border-left: 2px solid var(--accent);
+    margin: 10px 18px 0; padding: 9px 12px; border-radius: 9px;
+    background: var(--accent-soft);
     font-size: 11.5px; line-height: 1.45; color: var(--ink-2);
   }
   .chance .h { font-size: 13px; color: var(--ink); font-weight: 600; margin-bottom: 3px; }
@@ -727,7 +730,7 @@
   .more[open] > summary .mt { display: none; }
   .more > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
   .more > *:not(summary) { margin-top: 5px; }
-  .chance.prompt { background: transparent; border-left-color: var(--line); color: var(--ink-3); }
+  .chance.prompt { background: transparent; padding-inline: 0; color: var(--ink-3); }
   /* my choices: a pick toggle on every programme row (the sheet's, and the
      List view's programme-area rows), a list in the panel */
   :is(.prow, #listview) .pick {
@@ -758,9 +761,8 @@
   /* the line a toggle replaced, fading out over its successor (showChoiceMove) */
   #choices .xf-old { position: absolute; pointer-events: none; }
   #choices .sum-was { width: 100%; }
-  #choices :is(.h, .h-was) { font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-                color: var(--ink-3); display: flex; justify-content: space-between; align-items: baseline; }
-  #choices .h button { border: none; background: none; color: var(--ink-3); font: inherit; font-size: 10.5px;
+  #choices :is(.h, .h-was) { font-size: 11.5px; font-weight: 600; color: var(--ink-3); display: flex; justify-content: space-between; align-items: baseline; }
+  #choices .h button { border: none; background: none; color: var(--ink-3); font: inherit; font-size: 11px;
                        cursor: pointer; text-decoration: underline dotted; padding: 0; }
   /* armed: the next press really does discard the list, so say so in the colour
      the app uses for everything else that cannot be undone */
@@ -816,6 +818,7 @@
   /* the counts and the combined figure cover only the choices that have a
      forecast; say so rather than let them read as covering the whole list */
   #choices :is(.sum, .sum-was) .part { display: block; margin-top: 3px; color: var(--ink-3); }
+  #choices .sum .any { display: block; }
   #choices .vnote { font-size: 11.5px; color: var(--warn); margin-top: 7px; line-height: 1.45; }
   /* the same refusal, shown where the tap happened: on a phone the choices
      box lives in the hidden control panel while the school sheet is open */
@@ -885,16 +888,10 @@
     border: none; border-radius: 999px; background: var(--accent-soft);
     color: var(--ink-2); font-size: 15px; cursor: pointer; line-height: 1;
   }
-  .modal .head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-right: 34px; }
-  .modal .head svg { width: 28px; height: 28px; flex: none; }
+  .modal .head { margin-bottom: 10px; padding-right: 34px; }
   .modal h2 { font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
   #intro .lede { font-size: 14px; line-height: 1.5; color: var(--ink-2); margin-bottom: 18px; }
-  #intro .step { display: flex; gap: 12px; margin-bottom: 15px; }
-  #intro .n {
-    flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--accent);
-    color: var(--on-accent); font-size: 12px; font-weight: 700; display: grid; place-items: center;
-    margin-top: 1px;
-  }
+  #intro .step { margin-bottom: 15px; }
   #intro .step h3 { font-size: 13.5px; font-weight: 650; margin-bottom: 3px; }
   #intro .step p { font-size: 13px; line-height: 1.5; color: var(--ink-2); }
   #intro .calc {
@@ -970,32 +967,16 @@
      the reader happens to look up: a first pass ran three pulses and stopped,
      which on a phone was over before the map had finished painting, leaving a
      faint tint on a 26px icon that nobody would call a glow. So the state is
-     carried by the fill — solid accent against its outlined neighbour, legible
-     at any size — and the pulse merely draws the eye to it, on a slow loop that
-     lasts as long as the hint does. It ends the moment the sheet is opened, and
-     never returns after three visits. ::after is the touch target already. */
+     carried by the fill alone — solid accent against its outlined neighbour,
+     legible at any size. It ends the moment the sheet is opened, and never
+     returns after three visits. */
   .ico.hint {
     color: var(--on-accent); background: var(--accent); border-color: var(--accent);
   }
-  .ico.hint::before {
-    content: ''; position: absolute; inset: -3px; border-radius: 999px;
-    border: 2px solid var(--accent); pointer-events: none; opacity: 0;
-    animation: helphint 3.2s ease-out infinite;
-  }
-  @keyframes helphint {
-    0%   { transform: scale(.82); opacity: 0; }
-    15%  { opacity: .7; }
-    60%  { transform: scale(1.6); opacity: 0; }
-    100% { transform: scale(1.6); opacity: 0; }
-  }
-  /* a reader who asked for stillness gets a steady ring instead of a beating one */
-  @media (prefers-reduced-motion: reduce) {
-    .ico.hint::before { animation: none; opacity: .5; transform: none; }
-  }
   /* ---------- feedback form ---------- */
   #contact .sheet { max-width: 520px; }
-  #contact label { display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .06em;
-                   text-transform: uppercase; color: var(--ink-3); margin: 12px 0 5px; }
+  #contact label { display: block; font-size: 12px; font-weight: 600; color: var(--ink-3); margin: 12px 0 5px; }
+  #contact ::placeholder { color: var(--ink-3); opacity: 1; }
   #contact select, #contact input, #contact textarea {
     width: 100%; padding: 9px 14px; font: inherit; font-size: 13.5px; color: var(--ink);
     background-color: var(--page); border: 1px solid var(--line-strong); border-radius: 999px;
@@ -1105,8 +1086,7 @@
      Every control here had a hover state and nothing on press, so between the
      tap and the result the interface said nothing at all — on a phone, where
      there is no hover, it said nothing ever. Scale is the acknowledgement for
-     a discrete control; a full-width row scales badly (the 3px state border
-     shifts and the text blurs), so rows deepen their tint instead.
+     a discrete control; a full-width row scales badly (the text blurs), so rows deepen their tint instead.
      100ms ease-out: fast enough to read as "heard you", not as animation. */
   .ico, .seg button, .modal .x, .modal .cta, .ptsrow button, .prow .pick,
   #choices .row .rm, #choices .h button, #calc .grades button, .tabs button,
@@ -1213,17 +1193,18 @@
   #legend .sizenote.warn { color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 6px; }
   #legend .more { margin-top: 7px; }
   #legend .more .sizenote:first-of-type { margin-top: 5px; }
-  .round.unknown { background: transparent; color: var(--ink-2); border: 1px dashed var(--line); }
-  .round {
-    display: inline-block; font-size: 10.5px; font-weight: 650; letter-spacing: .02em;
-    padding: 1px 6px; border-radius: 999px; background: var(--accent-soft);
-    color: var(--accent-ink); vertical-align: 1px; white-space: nowrap; cursor: help;   /* 10.5px text needs 4.5:1; the accent itself is 4.0:1 */
-  }
+  /* every school has an intake, so it is said in plain words, with the dotted
+     line of whatever explains itself; the pill is for what sets a school apart
+     (.stale, .priv) and for the level switch */
+  .round { white-space: nowrap; cursor: help; text-decoration: underline dotted var(--ink-3); text-underline-offset: 2px; }
+  .pk-tip .round { text-decoration: none; }
+  :is(.round.stale, .round.priv, button.round.lv) { display: inline-block; font-size: 10.5px; font-weight: 650;
+    padding: 1px 6px; border-radius: 999px; vertical-align: 1px; text-decoration: none; }
 
   /* the level chip as a switch (levelChip): the chip's own size to the eye,
      36px and more to a finger */
   button.round.lv { position: relative; font-family: inherit; line-height: inherit; cursor: pointer;
-                    border: 1px solid var(--accent); padding: 0 6px; }
+                    background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent); padding: 0 6px; }
   button.round.lv svg { width: 10px; height: 10px; margin-left: 3px; vertical-align: -1px; fill: none; stroke: currentColor;
                         stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   button.round.lv::after { content: ""; position: absolute; inset: -11px -14px; }
@@ -1264,8 +1245,8 @@
      of the cards' own text, since it is the first thing to read here */
   .pv-note {
     display: flex; gap: 9px; align-items: flex-start;
-    margin: 12px 0 0; padding: 10px 12px 11px 11px; border-radius: 12px;
-    background: var(--warn-soft); border-left: 3px solid var(--warn);
+    margin: 12px 0 0; padding: 10px 12px 11px; border-radius: 12px;
+    background: var(--warn-soft);
   }
   .pv-note .sign {
     flex: none; width: 17px; height: 17px; margin-top: 1px; border-radius: 50%;
@@ -1437,10 +1418,7 @@
   /* under the chart, above the rows: the chart card's 14px margin above, 4px
      and the first row's 11px padding below */
   .notes { padding: 0 18px 4px; display: grid; gap: 5px; }
-  .notes p {
-    font-size: 11.5px; line-height: 1.45; color: var(--ink-2);
-    border-left: 2px solid var(--line); padding: 1px 0 1px 9px;
-  }
+  .notes p { font-size: 11.5px; line-height: 1.45; color: var(--ink-2); }
   .round.stale { background: transparent; color: var(--ink-2); border: 1px dashed var(--ink-3); }
   /* At Ekstra stor on a 360px phone «2 programområder» ran 12px past the sheet
      (30px with a programme's name in the first cell) and the whole sheet
@@ -1467,8 +1445,8 @@
      printed, this says so. */
   .mixwarn {
     display: flex; gap: 7px; align-items: baseline;
-    margin: 10px 18px 0; padding: 7px 10px 7px 9px; border-radius: 9px;
-    background: var(--warn-soft); border-left: 2px solid var(--warn);
+    margin: 10px 18px 0; padding: 7px 10px; border-radius: 9px;
+    background: var(--warn-soft);
     font-size: 11.5px; line-height: 1.45; color: var(--ink-2);
   }
   .mixwarn .sign { color: var(--warn); font-size: 12px; flex: none; }
@@ -1476,8 +1454,8 @@
   .tip .warn { color: var(--warn); }
 
   /* chart card */
-  .chart-card { margin: 14px 18px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-solid); }
-  .chart-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px 0; flex-wrap: wrap; }
+  .chart-card { margin: 16px 18px 14px; }
+  .chart-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .tabs { display: flex; background: var(--accent-soft); border-radius: 999px; padding: 2px; min-width: 0; }
   /* A segmented control that wraps into two rows stops reading as one control,
      so when the strip is short of room the two long labels give it back
@@ -1503,8 +1481,8 @@
                     border-color: var(--accent); box-shadow: var(--shadow); }
   .chart-head select { flex: 1; min-width: 120px; padding: 4px 26px 4px 10px; font: inherit; font-size: 12px;
                        border: 1px solid var(--line-strong); border-radius: 999px; background-color: var(--surface-solid); color: var(--ink); }
-  #chart-sub { font-size: 11px; color: var(--ink-3); padding: 6px 14px 0; }
-  #chart-wrap { position: relative; padding: 4px 6px 8px; }
+  #chart-sub { font-size: 11px; color: var(--ink-3); padding: 6px 0 0; }
+  #chart-wrap { position: relative; padding: 4px 0 0; }
   #chart-tip {
     position: absolute; pointer-events: none; display: none; z-index: 5;
     background: var(--surface-solid); border: 1px solid var(--line); border-radius: 9px;
@@ -1517,8 +1495,7 @@
   .cat-head {
     display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
     border: none; background: none; cursor: pointer;
-    padding: 12px 18px 5px; font-size: 11px; font-weight: 700; letter-spacing: .07em;
-    text-transform: uppercase; color: var(--ink-3);
+    padding: 12px 18px 5px; font-size: 12px; font-weight: 700; color: var(--ink-3);
   }
   .scope-chip {
     /* wrap: at Ekstra stor on 320px «Vis alle utdanningsprogram» ran off the sheet */
@@ -1531,16 +1508,16 @@
     /* the chip's own tint is the accent's, so the accent as text read 4.0:1 on it */
     color: var(--accent-ink); font-size: 11.5px; font-weight: 600; padding: 0;
   }
-  .cat-head .cnt { font-weight: 500; letter-spacing: 0; text-transform: none; }
+  .cat-head .cnt { font-weight: 500; }
   .prow {
     display: flex; flex-wrap: wrap; align-items: center; gap: 10px; width: 100%; text-align: left;   /* wrap: at Ekstra stor the chance chip pushed the + off-screen */
     padding: 7px 18px; border: none; background: none; cursor: pointer;
   }
   .prow.sel { background: var(--accent-soft); }
   /* .sel is the programme the chart is plotting, and the tint alone was its
-     only marker: 1.13:1 across thirty rows told you nothing */
-  .prow { border-left: 3px solid transparent; }
-  .prow.sel { border-left-color: var(--accent); }
+     only marker: 1.13:1 across thirty rows told you nothing. The name takes
+     the chart line's colour */
+  .prow.sel .nm { color: var(--accent-ink); }
   /* a group of one, with no heading of its own: the rule is where it begins */
   .prow.solo { margin-top: 6px; border-top: 1px solid var(--line); }
   /* 8em, not 0: from a zero basis the name gave up all the width to the chips
@@ -1586,7 +1563,9 @@
   .record dt { color: var(--ink); font-weight: 550; margin-top: 8px; }
   .record dt small { color: var(--ink-3); font-weight: 500; }
   .record dd { margin: 0; font-variant-numeric: tabular-nums; }
-  #src-note { padding: 14px 18px 20px; font-size: 10.5px; color: var(--ink-3); line-height: 1.5; }
+  .record .ys { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  #src-note { padding: 14px 18px 20px; font-size: 11px; color: var(--ink-3); line-height: 1.5; }
+  #src-note summary { cursor: pointer; padding: 6px 0; }
   #src-note .lnk { background: none; border: 0; padding: 0; font: inherit; color: var(--accent);
                    text-decoration: underline; cursor: pointer; }
   #src-note .lnk:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -1694,8 +1673,8 @@
     .field select { text-overflow: ellipsis; }
     #cat-note:empty { display: none; }
     #panel > .brand { margin-bottom: 0; }   /* the grid's row gap spaces it */
-    /* half a 320px card at Stor cut «UTDANNINGSPROGRAM» at the panel's edge */
-    .field label { font-size: 10.5px; letter-spacing: .04em; margin-bottom: 3px;
+    /* half a 320px card at Stor cut «Utdanningsprogram» at the panel's edge */
+    .field label { margin-bottom: 3px;
                    hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
     .field + .field { margin-top: 0; }
     .field select { padding: 7px 8px; font-size: 12.5px; }

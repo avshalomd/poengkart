@@ -27,8 +27,6 @@ describe('the school sheet', () => {
     expect(mean).not.toBeNull();
     const hero = document.getElementById('s-hero')!.textContent!;
     expect(hero).toContain(fmt(mean));
-    // and the second cell counts the rows printed underneath
-    expect(hero).toContain(String(visibleIn(shown)));
     expect(document.querySelectorAll('#s-list .prow').length).toBe(visibleIn(shown));
   });
   it('closes and clears the selection', () => {
