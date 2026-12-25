@@ -7,6 +7,7 @@ import { setLang } from "./lang";
 import { drawMarkers, setLevels, setMapStyle, setPrivate, setStale } from "./map";
 import { listLayout, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
+import { bindTitleTips } from "./tips";
 import type { Prefs } from './types';
 
 /* ================= preferences: theme, text size, colours ================= */
@@ -53,33 +54,27 @@ export function renderSettings() {
     ' stroke-linejoin="round" aria-hidden="true"><path d="M20.4 14.3A8.5 8.5 0 0 1 9.7 3.6a8.5 8.5 0 1 0 10.7 10.7z"/></svg>';
   // opts: [value, contents, spoken label] — contents may be an icon, the
   // spoken label is what a screen reader (and the tooltip) gets
-  const seg = (key, opts, cur, groupLabel) => `<div class="seg" role="group"${groupLabel ? ` aria-label="${esc(groupLabel)}"` : ''}>` + opts.map(([v, html, label]) =>
+  // tip: what the setting covers, on the label for a pointer or a finger and as
+  // the group's description for a screen reader
+  const row = (key, label, opts, cur, tip = '') => `<div class="row"><div class="t"><span${tip ? ` class="tipped" title="${esc(tip)}"` : ''}>${esc(label)}</span></div>` +
+    `<div class="seg" role="group" aria-label="${esc(label)}"${tip ? ` aria-describedby="set-${key}-tip"` : ''}>` + opts.map(([v, html, spoken]) =>
     `<button type="button" data-k="${key}" data-v="${v}" class="${cur === v ? 'on' : ''}"` +
-    ` aria-pressed="${cur === v}"${label ? ` aria-label="${esc(label)}" title="${esc(label)}"` : ''}>${html}</button>`)
-    .join('') + `</div>`;
+    ` aria-pressed="${cur === v}"${spoken ? ` aria-label="${esc(spoken)}" title="${esc(spoken)}"` : ''}>${html}</button>`)
+    .join('') + `</div>` + (tip ? `<span id="set-${key}-tip" hidden>${esc(tip)}</span>` : '') + `</div>`;
   const stale = S.DATA ? S.DATA.schools.filter(s => !isCurrentSchool(s)).length : 0;
   const goneF = S.DATA ? staleCounties() : [];
   const goneTxt = goneF.length < 2 ? goneF.join('') : goneF.slice(0, -1).join(', ') + t('listAnd') + goneF[goneF.length - 1];
   document.getElementById('settings-body')!.innerHTML =
-    `<div class="row"><div class="t">${esc(t('levelsSumLabel'))}</div>` +
-    seg('levels', [['1', 'Vg1'], ['all', esc(t('levelsChipAll'))]], S.allLevels ? 'all' : '1', t('levelsSumLabel')) +
-    `<div class="hint">${esc(t('setLevelsHint'))}</div></div>` +
-    (stale ? `<div class="row"><div class="t">${esc(t('setStale'))}</div>` +
-      seg('stale', [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showStale ? '1' : '0', t('setStale')) +
-      `<div class="hint">${esc(t('setStaleHint', stale, staleBefore(), goneTxt))}</div></div>` : '') +
-    (S.PRIV.length ? `<div class="row"><div class="t">${esc(t('setPrivate'))}</div>` +
-      seg('private', [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showPrivate ? '1' : '0', t('setPrivate')) +
-      `<div class="hint">${esc(t('setPrivateHint', S.PRIV.length))}</div></div>` : '') +
-    `<div class="row"><div class="t">${esc(t('langLabel'))}</div>` +
-    seg('lang', [['no', 'NO'], ['en', 'EN']], S.lang, t('langLabel')) + `</div>` +
-    `<div class="row"><div class="t">${esc(t('setTheme'))}</div>` +
-    seg('theme', [['auto', esc(t('setThemeAuto'))], ['light', SUN, t('setThemeLight')],
-                  ['dark', MOON, t('setThemeDark')]], PREFS.theme, t('setTheme')) + `</div>` +
-    `<div class="row"><div class="t">${esc(t('setFont'))}</div>` +
-    seg('font', [['n', esc(t('setFontN'))], ['lg', esc(t('setFontL'))], ['xl', esc(t('setFontX'))]], PREFS.font, t('setFont')) + `</div>` +
-    `<div class="row"><div class="t">${esc(t('setColors'))}</div>` +
-    seg('cvd', [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0', t('setColors')) + `</div>` +
-    `<div class="note">${esc(t('setNote'))}</div>`;
+    row('levels', t('levelsSumLabel'), [['1', 'Vg1'], ['all', esc(t('levelsChipAll'))]], S.allLevels ? 'all' : '1', t('setLevelsHint')) +
+    (stale ? row('stale', t('setStale'), [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showStale ? '1' : '0',
+      t('setStaleHint', stale, staleBefore(), goneTxt)) : '') +
+    (S.PRIV.length ? row('private', t('setPrivate'), [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showPrivate ? '1' : '0',
+      t('setPrivateHint', S.PRIV.length)) : '') +
+    row('lang', t('langLabel'), [['no', 'NO'], ['en', 'EN']], S.lang) +
+    row('theme', t('setTheme'), [['auto', esc(t('setThemeAuto'))], ['light', SUN, t('setThemeLight')], ['dark', MOON, t('setThemeDark')]], PREFS.theme) +
+    row('font', t('setFont'), [['n', esc(t('setFontN'))], ['lg', esc(t('setFontL'))], ['xl', esc(t('setFontX'))]], PREFS.font) +
+    row('cvd', t('setColors'), [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0');
+  bindTitleTips(document.getElementById('settings-body'));
   document.getElementById('settings-body')!.querySelectorAll('.seg button').forEach((b: any) => {
     b.onclick = () => {
       const k = b.dataset.k, v = b.dataset.v;

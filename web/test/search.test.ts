@@ -114,7 +114,7 @@ describe('finding a school', () => {
     expect(opts.length).toBe(S.ovHits.length);
     expect(opts[0].querySelector('span')!.textContent).toBe('Asker');
     // where the school stands, then its county
-    expect(opts[0].querySelector('.fy')!.textContent).toBe('Asker · Akershus');
+    expect(opts[0].querySelector('.fy')!.textContent).toBe('Asker, Akershus');
     expect(q().getAttribute('aria-expanded')).toBe('true');
     // the active option is the one the arrow keys have landed on
     search('ås');

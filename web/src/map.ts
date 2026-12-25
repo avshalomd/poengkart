@@ -739,7 +739,7 @@ export function drawMarkers() {
         if (st8.kind === 'points') {
           line = (st8.filled == null ? t('tipMeanOnly', fmt(st8.v), st8.total) : t('tipMedian', fmt(st8.v), st8.filled, st8.total)) +
                  (st8.mostlyOpen ? `<br><span class="warn">⚠ ${t('tipMostlyOpen')}</span>` : '') +
-                 `<br>${t('tipTop')} ${fmt(st8.top)} · ${esc(progName(st8.topProg))}`;
+                 `<br>${t('tipTop')} ${fmt(st8.top)} (${esc(progName(st8.topProg))})`;
         } else if (st8.kind === 'open') {
           line = t('tipAllOpen', st8.year);
         } else if (st8.kind === 'zero') {
@@ -763,7 +763,7 @@ export function drawMarkers() {
     };
     const rec = lazyRec(s, bucket, css, build, lineOf, line => `<div class="n">${esc(s.name)}</div><div class="v">${line}</div>` +
       `<div class="v">${t('tipPrograms', visibleCount(s), yearSpan(s, shownPrograms(s)))}` +
-      ` · <span class="round${s.round ? '' : ' unknown'}">` +
+      `, <span class="round${s.round ? '' : ' unknown'}">` +
       `${s.round ? t('roundChip', s.round) : t('roundUnknown')}</span></div>` +
       `<div class="h">${t('tipHint')}</div>`);
     recs.set(s, rec); drawn.push(rec);

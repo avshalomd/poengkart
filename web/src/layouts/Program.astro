@@ -4,11 +4,13 @@
 // question people type («poenggrense studiespesialisering Oslo») as a page.
 // Plain text and no script, like the county's page, in both its languages.
 import Page from './Page.astro';
+import Top from './Top.astro';
 import Figures from './Figures.astro';
 import Foot from './Foot.astro';
 import Notes from './Notes.astro';
 import { loadDataset } from '../data';
-import { countyPath } from '../helpers';
+import { countyPath, GUIDE_ONLY, HELD_OUT } from '../helpers';
+import { t } from '../i18n';
 import { countyPrograms, countyView, lowerFirst, programHead, programPages, programSummary, programView, type Lang } from '../prerender';
 import type { County } from '../types';
 
@@ -18,28 +20,34 @@ const elsewhere = programPages(data).filter(p => p.cat === cat && p.county.fylke
 const siblings = countyPrograms(countyView(county, data, lang), data).filter(p => p.cat !== cat);
 const v = programView(county, cat, data, lang), name = v.name, inText = lowerFirst(name);   // last: it leaves the language t() speaks
 const w = en ? {
-  crumbs: 'Breadcrumb', other: 'På norsk', h1: `${name} in ${f}: admission thresholds ${v.year}`,
-  lead: `What did it take to get into ${inText} at Vg1, the first year of upper secondary school, in ${f}? Here are the ${v.schools} schools with figures, highest threshold (poenggrense) first. A threshold is the points of the last applicant who got a place: the grade average times ten.`,
-  school: 'School', cta: `See ${inText} in ${f} on the map`, elsewhere: `${name} in other counties`, siblings: `Other programmes in ${f}`,
+  up: `All schools in ${f}`, about: 'About the figures', h1: `${name} in ${f}: admission thresholds ${v.year}`,
+  lead: `The points of the last applicant who got a place at Vg1, the first year, at ${v.schools} schools. Your points are your grade average times ten.`,
+  school: 'School', cta: 'Show on the map', elsewhere: `${name} in other counties`, siblings: `Other programmes in ${f}`,
 } : {
-  crumbs: 'Brødsmuler', other: 'In English', h1: `${name} i ${f}: poenggrenser ${v.year}`,
-  lead: `Hva krevdes for å komme inn på ${inText} på Vg1 i ${f}? Her er de ${v.schools} skolene med tall, med den høyeste poenggrensen øverst. Poenggrensen er karakterpoengene til den siste som fikk plass: karaktersnittet ganger ti.`,
-  school: 'Skole', cta: `Se ${inText} i ${f} på kartet`, elsewhere: `${name} i andre fylker`, siblings: `Andre utdanningsprogram i ${f}`,
+  up: `Alle skoler i ${f}`, about: 'Om tallene', h1: `${name} i ${f}: poenggrenser ${v.year}`,
+  lead: `Poengene til den siste som fikk plass på Vg1 på ${v.schools} skoler. Poengene dine er karaktersnittet ganger ti.`,
+  school: 'Skole', cta: 'Vis på kartet', elsewhere: `${name} i andre fylker`, siblings: `Andre utdanningsprogram i ${f}`,
 };
 ---
 <Page {...programHead(v)}>
 <main>
-  <nav class="crumbs" aria-label={w.crumbs}><a href={'/' + app}>Poengkart</a> › <a href={at + countyPath(f)}>{f}</a> › {name}
-    <a class="other" href={v.other} hreflang={en ? 'nb' : 'en'} lang={en ? 'nb' : 'en'}>{w.other}</a></nav>
+  <Top lang={lang} other={v.other} />
+  <p class="up"><a href={at + countyPath(f)}>{w.up}</a></p>
   <h1>{w.h1}</h1>
-  <p class="lead">{w.lead} {programSummary(v)}</p>
+  <p class="lead">{w.lead} {programSummary(v)} <a href="#om">{w.about}</a></p>
+  {/* the county's own reservations decide how every figure below is read */}
+  {HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
+  {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
+  <a class="cta" href={`/?f=${encodeURIComponent(f)}&c=${cat}#kart${en ? '-en' : ''}`}>{w.cta}</a>
   <section class="school">
     <Figures head={w.school} v={v} rows={v.rows.map(r => ({ ...r, name: r.school.name, href: r.path + app, sub: r.plain ? '' : r.prog }))} />
   </section>
-  <a class="cta" href={`/?f=${encodeURIComponent(f)}&c=${cat}#kart${en ? '-en' : ''}`}>{w.cta}</a>
+  <h2 id="om">{w.about}</h2>
   <Notes county={county} lang={lang} fcNote={v.fcYear ? v.fcNote : ''} />
-  {elsewhere.length > 0 && <p class="others">{w.elsewhere}: {elsewhere.map((p, i) => <>{i ? ', ' : ''}<a href={at + p.path}>{p.county.fylke}</a></>)}.</p>}
-  {siblings.length > 0 && <p class="others">{w.siblings}: {siblings.map((p, i) => <>{i ? ', ' : ''}<a href={p.path}>{p.name}</a></>)}.</p>}
+  {elsewhere.length > 0 && <h2 class="label">{w.elsewhere}</h2>
+    <p class="chips">{elsewhere.map(p => <><a href={at + p.path}>{p.county.fylke}</a> </>)}</p>}
+  {siblings.length > 0 && <h2 class="label">{w.siblings}</h2>
+    <p class="chips">{siblings.map(p => <><a href={p.path}>{p.name}</a> </>)}</p>}
   <Foot lang={lang} />
 </main>
 </Page>

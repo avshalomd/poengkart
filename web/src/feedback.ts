@@ -101,9 +101,9 @@ export function contactField(name) {
   const type = name === 'photo' ? 'url' : name === 'year' ? 'number' : 'text';
   const extra = name === 'year'
     ? ` min="${S.DATA!.years[0]}" max="${S.DATA!.years[S.DATA!.years.length - 1]}"` : '';
-  return `<label for="c-${name}">${esc(t(key))}</label>
+  return `<div><label for="c-${name}">${esc(t(key))}</label>
     <input id="c-${name}" data-f="${name}" type="${type}"${extra}
-           autocomplete="off" value="${esc(value)}">`;
+           autocomplete="off" value="${esc(value)}"></div>`;
 }
 
 export function renderContactFields() {
@@ -112,10 +112,7 @@ export function renderContactFields() {
   if (kind === 'feil' && !S.bugCtx) S.bugCtx = bugContext(null, 'form');
   document.getElementById('c-extra')!.innerHTML =
     FIELDS[kind].map(contactField).join('') + (kind === 'feil' ? renderContactCtx() : '');
-  const hint = t('contactHints')[kind];
-  const el = document.getElementById('c-hint');
-  el!.textContent = hint || '';
-  el!.hidden = !hint;
+  (document.getElementById('c-msg') as any).placeholder = t('contactHints')[kind];
 }
 
 // The sent state lives here so that a language switch can redraw it. Going
@@ -146,7 +143,6 @@ export function renderContact() {
   });
   const kinds = t('contactKinds');
   body!.innerHTML = `
-    <p class="lede">${esc(t('contactLede'))}</p>
     <form id="c-form" novalidate>
       <p class="hint">${esc(t('contactRequired'))}</p>
       <label for="c-kind">${esc(t('contactKind'))}</label>
@@ -154,9 +150,7 @@ export function renderContact() {
         .map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select>
       <div id="c-extra"></div>
       <label for="c-msg">${esc(t('contactMsg'))}</label>
-      <p class="hint" id="c-hint" hidden></p>
-      <textarea id="c-msg" maxlength="4000"
-                placeholder="${esc(t('contactPlaceholder'))}"></textarea>
+      <textarea id="c-msg" maxlength="4000"></textarea>
       <label for="c-email">${esc(t('contactEmail'))}</label>
       <input id="c-email" type="email" autocomplete="email" inputmode="email">
       <!-- honeypot: hidden from people, irresistible to bots -->

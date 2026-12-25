@@ -1,7 +1,7 @@
-import { bucketColor, bucketOf, chanceMode, chanceOf, isChosen, openChance, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
+import { bucketOf, chanceMode, chanceOf, isChosen, openChance, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
 import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
-import { BINS, byNorwegian, colorFor, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
+import { byNorwegian, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
 import { drawMarkers, fitVisible, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
@@ -17,6 +17,9 @@ import type { CellValue, Place, Program, School } from './types';
 const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"' +
   ' stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/>' +
   '<circle cx="12" cy="10" r="2.3"/></svg>';
+
+// the row opens the school: said before the pointer is on it
+const GO_ICON = '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
 
 /* ================= list view ================= */
 export function setView(v) {
@@ -76,7 +79,7 @@ export function deltaMixed(s, cat, yr, st = stepFor(s, cat)) {
 }
 const BAND_RANK = { likely: 2, possible: 1, unlikely: 0 };
 // the direction a column opens in: names and distance up, figures down
-const ASC = new Set(['name', 'fylke', 'place', 'dist']);
+const ASC = new Set(['name', 'dist']);
 export function sortList(key) {
   const fromHeader = !!document.activeElement?.closest?.('#listview th');
   S.listSort = S.listSort.key === key
@@ -165,13 +168,12 @@ export function renderListView() {
   // a sort key can outlive its column (points cleared, county picked, the
   // place let go, the other row kind)
   const k0 = S.listSort.key;
-  if ((k0 === 'chance' && !chance) || (k0 === 'fylke' && !allF) || (k0 === 'dist' && !S.near)
+  if ((k0 === 'chance' && !chance) || (k0 === 'dist' && !S.near)
       || (k0 === 'delta' && areas) || (k0 === 'fc' && !areas)) {
     S.listSort = { key: 'value', dir: -1 };
   }
   const nil = x => x === null || x === undefined;
   const byName = (a, b) => byNorwegian(a.s.name, b.s.name);
-  const byPlace = (a, b) => byNorwegian(a.s.kommune || '', b.s.kommune || '') || byNorwegian(a.s.sted || '', b.s.sted || '');
   const k = S.listSort.key, dir = S.listSort.dir;
   // `tie` is a function: most pairs differ in the figure and never need it
   const cmpNum = (va, vb, tie: () => number) => nil(va) && nil(vb) ? tie() : nil(va) ? 1 : nil(vb) ? -1 : (va - vb) * dir || tie();
@@ -183,8 +185,6 @@ export function renderListView() {
     rows.sort((a, b) => {
       const tie = () => (a.s === b.s ? 0 : byName(a, b)) || pname(a, b);
       if (k === 'name') return tie() * dir;
-      if (k === 'fylke') return (byNorwegian(a.s.fylke, b.s.fylke) || tie()) * dir;
-      if (k === 'place') return (byPlace(a, b) || tie()) * dir;
       if (k === 'dist') return cmpNum(a.dist, b.dist, tie);
       if (k === 'fc') return cmpNum(a.m, b.m, tie);
       if (k === 'chance') return cmpNum(a.c, b.c, tie);
@@ -202,8 +202,6 @@ export function renderListView() {
     });
     rows.sort((a, b) => {
       if (k === 'name') return byName(a, b) * dir;
-      if (k === 'fylke') return (byNorwegian(a.s.fylke, b.s.fylke) || byName(a, b)) * dir;
-      if (k === 'place') return (byPlace(a, b) || byName(a, b)) * dir;
       if (k === 'dist') return cmpNum(a.dist, b.dist, () => byName(a, b));
       const va = k === 'value' ? a.v : k === 'delta' ? a.delta : a.best;
       const vb = k === 'value' ? b.v : k === 'delta' ? b.delta : b.best;
@@ -241,29 +239,25 @@ export function renderListView() {
     `<button type="button" onclick="sortList('${k}')"${tip ? ` aria-describedby="thd-${k}"` : ''}>${esc(label)}${arrow(k)}</button>` +
     `${tip ? `<span id="thd-${k}" hidden>${esc(tip)}</span>` : ''}</th>`;
   const catLabel = S.mapCat === 'all' ? t('allCats') : (CATS[S.mapCat] || {})[S.lang] || S.mapCat;
-  const fyLabel = allF ? t('allFylker') : S.mapFylke;
   // admission by documentation is a published fact, not a hole in the data
   const docCell = `<span class="none-v" title="${esc(t('docAdm'))} – ${esc(t('docTitle'))}">${esc(t('docAdmShort'))}</span>`;
   const chip = r => {
-    if (r.pr.kind === 'open') return `<span class="chip open" title="${esc(t('listOpenTitle'))}">${esc(t('listOpen'))}</span>`;
-    if (r.pr.kind === 'zero') return `<span class="chip zero" title="${esc(r.pr.openN ? zeroLabel(r.pr.zeroN, r.pr.openN) : `${t('noPoints')} – ${t('noPointsTitle')}`)}">${esc(t('noPointsShort'))}</span>`;
+    if (r.pr.kind === 'open') return `<span class="word" title="${esc(t('listOpenTitle'))}">${esc(t('listOpen'))}</span>`;
+    if (r.pr.kind === 'zero') return `<span class="word" title="${esc(r.pr.openN ? zeroLabel(r.pr.zeroN, r.pr.openN) : `${t('noPoints')} – ${t('noPointsTitle')}`)}">${esc(t('noPointsShort'))}</span>`;
     // a school whose figures stop years back says when, in the cell: a bare
     // «Ingen data» beside a sheet full of 2013–2021 figures reads as wrong,
     // and a phone never shows a title
     if (r.v === null) return r.pr.kind !== 'stale' && docOnly(r.s) ? docCell
       : `<span class="none-v">${esc(r.pr.kind === 'stale' ? t('tipStale', r.pr.year) : t('listNoData'))}</span>`;
-    const band = BINS.findIndex(b => r.v < b.max);
-    return `<span class="chip b${band}" style="background:${colorFor(r.v)}"` +
-      ` title="${esc(r.pr.year)}">${esc(fmt(r.v))}</span>`;
+    return `<span class="fig" title="${esc(r.pr.year)}">${esc(fmt(r.v))}</span>`;
   };
   // one programme area's newest published cell, as the sheet prints it
   const areaChip = r => {
-    if (r.lv === 'open') return `<span class="chip open">${esc(t('listOpen'))}</span>`;
-    if (r.lv === 0 && zeroIsFill(r.s.fylke, r.yr)) return `<span class="chip zero" title="${esc(t('noPoints'))} – ${esc(t('noPointsTitle'))}">${esc(t('noPointsShort'))}</span>`;
+    if (r.lv === 'open') return `<span class="word">${esc(t('listOpen'))}</span>`;
+    if (r.lv === 0 && zeroIsFill(r.s.fylke, r.yr)) return `<span class="word" title="${esc(t('noPoints'))} – ${esc(t('noPointsTitle'))}">${esc(t('noPointsShort'))}</span>`;
     if (r.lv === 'D') return docCell;
     if (typeof r.lv !== 'number') return `<span class="none-v">${esc(t('listNoData'))}</span>`;
-    const band = BINS.findIndex(b => r.lv < b.max);
-    return `<span class="chip b${band}" style="background:${colorFor(r.lv)}" title="${esc(r.yr)}">${esc(fmt(r.lv))}${guideMark(r.p) ? '*' : ''}</span>`;
+    return `<span class="fig" title="${esc(r.yr)}">${esc(fmt(r.lv))}${guideMark(r.p) ? '*' : ''}</span>`;
   };
   // the same figure in words, under the name where a phone has no room for its column
   const cutInline = r => r.lv === 'open' ? t('listOpen').toLowerCase()
@@ -274,9 +268,13 @@ export function renderListView() {
     const d = round1(r.delta);           // sign, colour and text agree
     return `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${esc(fmt(d))}</span>`;
   };
-  const chanceCell = r => !r.sc ? `<span class="none-v">—</span>`
-    : `<span class="k" style="background:${bucketColor(bucketOf(r.sc.best))}"></span>` +
-      esc(t('listChanceCell', bucketOf(r.sc.best), pctS(r.sc.best), r.sc.n));
+  // the figure and its bar on one line, what it means under them
+  const chanceCell = r => {
+    if (!r.sc) return `<span class="none-v">—</span>`;
+    const b = bucketOf(r.sc.best), pc = pctS(r.sc.best);
+    return `<span class="cl b-${b}"><b>${esc(pc)}</b><span class="meter"><i style="width:${pct(r.sc.best)}%"></i></span></span>` +
+      `<span class="of">${esc(t('bandWord', b))}${r.sc.n > 1 ? `<span class="n">, ${esc(t('listBestOf', r.sc.n))}</span>` : ''}</span>`;
+  };
   const areaChance = r => r.c === null ? `<span class="none-v">—</span>`
     // the Grense cell beside it already says «Ingen venteliste»
     : r.open ? `<span class="ch b-likely tipped" title="${esc(t('openNearTitle'))}">${esc(pctS(r.c))}</span>`
@@ -285,15 +283,15 @@ export function renderListView() {
   // one county whose every school stands in the place the county is named for
   // (Oslo): the column repeated the county select on all 31 rows
   const onePlace = !allF && rows.length > 1 && rows.every(r => placeLabel(r.s) === S.mapFylke);
-  // under the name on a phone, where the place and distance columns are gone
+  // under the name: where the school is, and how far
   const sub = r => {
-    const bits = [onePlace ? '' : placeLabel(r.s), S.near ? distTxt(r) : ''].filter(Boolean).join(' · ');
-    return bits ? `<span class="pl">${esc(bits)}</span>` : '';
+    const bits = [onePlace ? '' : placeLabel(r.s), allF && placeLabel(r.s) !== r.s.fylke ? r.s.fylke : ''].filter(Boolean).join(', ');
+    const far = S.near ? `<span class="far">${bits ? ', ' : ''}${esc(distTxt(r))}</span>` : '';
+    return bits || far ? `<span class="pl">${esc(bits)}${far}</span>` : '';
   };
   const nameCell = r => `<td class="sc"><a href="${schoolUrl(r.s)}" aria-label="${esc(t('listRowAria', r.s.name))}">${esc(r.s.name)}</a>` +
-    (areas ? `<span class="pa">${esc(progName(r.p))} · ${esc(r.p.level)}<span class="gr"> · ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
-  const placeCells = r => (onePlace ? '' : `<td class="pc">${esc(placeLabel(r.s))}</td>`) +
-    (allF ? `<td class="fy">${esc(r.s.fylke)}</td>` : '') +
+    (areas ? `<span class="pa">${esc(progName(r.p))}${S.allLevels || !isVg1(r.p) ? `, ${esc(r.p.level)}` : ''}<span class="gr">, ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
+  const distCell = r =>
     (S.near ? `<td class="num dist">${esc(distTxt(r))}</td>` : '');
   const pick = r => {
     const on = isChosen(r.s, r.p), lab = t(on ? 'pickRemove' : 'pickAdd');
@@ -310,8 +308,6 @@ export function renderListView() {
     `</div>`;
   const head = `<tr>` +
     th('name', t('listColSchool')) +
-    (onePlace ? '' : th('place', t('listColPlace'))) +
-    (allF ? th('fylke', t('listColFylke')) : '') +
     (S.near ? th('dist', t('listColDist'), true, t('listColDistTip', S.near.name)) : '') +
     (areas
       ? th('value', t('listColCut'), true, t('listColCutTip')) +
@@ -321,8 +317,8 @@ export function renderListView() {
       : th('value', t('listColVal'), true, t('listColValTip')) +
         th('delta', t('listColDelta'), true, t('listColDeltaTip')) +
         (chance ? th('chance', t('listColChance'), false, t('listColChanceTip', fmtAvg(S.myPoints), yrs)) : '')) +
-    `</tr>`;
-  const rowHtml = (r, i) => `<tr data-i="${i}" aria-rowindex="${i + 2}">` + nameCell(r) + placeCells(r) +
+    `<td class="go"></td></tr>`;
+  const rowHtml = (r, i) => `<tr data-i="${i}" aria-rowindex="${i + 2}">` + nameCell(r) + distCell(r) +
     (areas
       ? `<td class="num cut">${areaChip(r)}</td>` +
         `<td class="num fc">${r.m === null ? `<span class="none-v">—</span>` : esc(fmt(r.m))}</td>` +
@@ -331,19 +327,19 @@ export function renderListView() {
       : `<td class="num">${chip(r)}</td>` +
         `<td class="num dl">${deltaCell(r)}</td>` +
         (chance ? `<td class="ch-cell">${chanceCell(r)}</td>` : '')) +
-    `</tr>`;
+    `<td class="go" aria-hidden="true">${GO_ICON}</td></tr>`;
   // The columns are as wide as their widest cells, which may be in rows not
   // drawn yet: those rows stand in a collapsed footer, so that no column moves
   // as the reader scrolls. Longest by letters is widest by pixels, near enough.
   const longest = (of: (r) => string) => rows.reduce((b, r, i) => of(r).length > of(rows[b]).length ? i : b, 0);
   const sizers = rows.length <= FIRST_ROWS ? '' : [...new Set([
-    longest(r => r.s.name), longest(r => placeLabel(r.s)), longest(r => r.s.fylke), longest(distTxt),
+    longest(r => r.s.name), longest(r => placeLabel(r.s) + r.s.fylke), longest(distTxt),
     ...(areas ? [longest(r => progName(r.p))] : [longest(r => chip(r).replace(/<[^>]*>/g, '')), longest(r => chance ? chanceCell(r) : '')]),
   ])].map(i => rowHtml(rows[i], i).replace('<tr ', '<tr class="sizer" ')).join('');
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
-    `<span class="t" id="list-title">${esc(catLabel)} · ${esc(fyLabel)}</span>` +
-    `<span class="n">${esc(t(areas ? 'listCountAreas' : 'listCount', rows.length))}</span></div>` +
+    `<span class="t" id="list-title">${esc(t('listTitle', catLabel, allF ? '' : S.mapFylke))}</span>` +
+    `<span class="n">${esc(areas ? t('listCountAreas', rows.length, rows.every(r => isVg1(r.p))) : t('listCount', rows.length))}</span></div>` +
     `<div class="lctl">${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +
     (rows.length === 0 ? `<div class="foot">${esc(t('listEmpty'))}</div>` : '') +
@@ -372,7 +368,7 @@ export function renderListView() {
       const r = rows[+tr.dataset.i];
       openSide(r.s);    // the whole row is a target; the link carries the semantics
       // an area row opens its school on that area's own line
-      if (r.p) { S.chart.prog = r.p; renderSide(); }
+      if (r.p) { S.chart.prog = r.p; renderSide(); document.querySelector('#s-list .prow.sel')?.scrollIntoView?.({ block: 'center' }); }
     };
     tr.querySelectorAll('.pick').forEach((b: any) => b.onclick = ev => {
       ev.stopPropagation();

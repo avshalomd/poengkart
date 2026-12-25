@@ -1,9 +1,9 @@
 import { onPoints } from "./chance";
-import { esc, X_ICON } from "./helpers";
+import { esc } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { S } from './state';
-import { say } from "./tips";
+import { bindTitleTips, say } from "./tips";
 
 /* ================= grade calculator ================= */
 // vitnemål subjects with a numeric grade at grunnskole level, official names;
@@ -45,10 +45,7 @@ export function renderCalc() {
       `<span class="grades">` +
       [1,2,3,4,5,6].map(g =>
         `<button type="button" data-f="${esc(f)}" data-g="${g}" class="${cur === g ? 'on' : ''}"` +
-        ` aria-pressed="${cur === g}" aria-label="${esc(t('calcGradeAria', g, f))}">${g}</button>`).join('') +
-      `<button type="button" class="rm${cur ? '' : ' off'}" data-f="${esc(f)}" data-g=""` +
-      ` aria-label="${esc(t('calcClearAria', f))}">${X_ICON}</button>` +
-      `</span></div>`;
+        ` aria-pressed="${cur === g}" aria-label="${esc(t('calcGradeAria', g, f))}">${g}</button>`).join('') + `</span></div>`;
   };
   const mean = calcMean();
   const fmtN = v => v.toFixed(2).replace('.', S.lang === 'no' ? ',' : '.');
@@ -60,24 +57,24 @@ export function renderCalc() {
     // rows with nothing to say so read as blanks to be filled
     `<p class="exam-h">${esc(t('calcExamHead'))}</p>` +
     CALC_EXAMS.map(f => row(f, true)).join('') +
-    `<div class="sum">` +
-    `<span><span class="v">${mean === null ? t('calcEmpty') : fmtN(mean)}</span> <span class="l">${esc(t('calcSnitt'))}</span></span>` +
-    `<span><span class="v">${mean === null ? t('calcEmpty') : fmtP(mean * 10)}</span> <span class="l">${esc(t('calcPoeng'))}</span></span>` +
-    `</div>` +
-    `<button class="cta" id="calc-use" ${mean === null ? 'disabled' : ''}>${esc(t('calcUse'))}</button>` +
-    ` <button class="cta ghost" id="calc-reset" ${Object.keys(S.calcGrades).length ? '' : 'hidden'}>${esc(t('calcReset'))}</button>` +
-    `<p class="note">${esc(t('calcNote'))}</p>`;
+    `<p class="note">${esc(t('calcNote'))}</p>` +
+    // the answer stays in sight at the foot of the sheet while the grades scroll
+    `<div class="foot"><div class="sum">` +
+    `<span class="v">${mean === null ? t('calcEmpty') : fmtN(mean)}</span> <span class="l tipped" title="${esc(t('calcSnittTip'))}">${esc(t('calcSnitt'))}</span></div>` +
+    `<button class="cta ghost" id="calc-reset" ${Object.keys(S.calcGrades).length ? '' : 'hidden'}>${esc(t('calcReset'))}</button>` +
+    `<button class="cta" id="calc-use" ${mean === null ? 'disabled' : ''}>${esc(t('calcUse'))}</button></div>`;
+  bindTitleTips(document.getElementById('calc-body'));
   document.getElementById('calc-body')!.querySelectorAll('.grades button').forEach((b: any) => {
     b.onclick = () => {
       const f = b.dataset.f, g = b.dataset.g;
-      if (!g) delete S.calcGrades[f];
+      // the grade that is set, pressed again, comes off
+      if (S.calcGrades[f] === +g) delete S.calcGrades[f];
       else S.calcGrades[f] = +g;
       saveCalc(); renderCalc();
       const m = calcMean();                // the sum is at the foot of the sheet: said, for a reader who cannot see it
       if (m !== null) say(`${fmtN(m)} ${t('calcSnitt')}, ${fmtP(m * 10)} ${t('calcPoeng')}`);
-      // the rebuild removed the pressed button; focus its successor (or the
-      // row's first grade, when the pressed one was the now-hidden ✕)
-      (document.querySelector(`#calc .grades button[data-f="${CSS.escape(f)}"][data-g="${g || '1'}"]`) as any)?.focus();
+      // the rebuild removed the pressed button; focus its successor
+      (document.querySelector(`#calc .grades button[data-f="${CSS.escape(f)}"][data-g="${g}"]`) as any)?.focus();
     };
   });
   const use = document.getElementById('calc-use');

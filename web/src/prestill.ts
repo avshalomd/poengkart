@@ -98,10 +98,6 @@ export function stillSheet(shell: string, s: School, data: Dataset, model: Model
     S.current = s;
     page.getElementById('side')!.classList.add('open');
     renderSide(); renderPointsField();
-    // «in the field above the map» is «in the field above» where the sheet
-    // covers the map; only the screen knows which (first.ts)
-    const here = page.querySelector('#s-chance.prompt > div'), year = model.schools[`${s.fylke}|${s.name}`]?.year;
-    if (here) here.setAttribute('data-here', t('chancePromptHere', year));
     return Object.fromEntries(SHEET_PARTS.map(q => [q, page.querySelector(q)!.outerHTML]));
   });
 }

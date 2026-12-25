@@ -1,5 +1,5 @@
 import { bucketColor, chanceMode, renderPointsField } from "./chance";
-import { BIN_EDGES, BINS, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
+import { BIN_EDGES, BINS, cssVar, esc, fmtAvg, HELD_OUT, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
 import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
@@ -15,6 +15,7 @@ export function renderPanel() {
   document.getElementById('view-map')!.textContent = t('viewMap');
   document.getElementById('view-list')!.textContent = t('viewList');
   const over = document.querySelectorAll('#view-toggle .over span');
+  document.getElementById('searchov-t')!.textContent = t('searchPh');
   over[0].textContent = t('viewMap'); over[1].textContent = t('viewList');
   document.getElementById('view-toggle')!.setAttribute('aria-label', t('viewLabel'));
   const co = document.getElementById('calc-open');
@@ -96,18 +97,21 @@ export function renderLegend() {
   const rounds = [...new Set(visibleSchools().map(s => s.round).filter(Boolean))];
   const anyUnknown = visibleSchools().some(s => !s.round);
   document.getElementById('legend-title')!.innerHTML =
-    (chanceMode() ? esc(t('legendChance', fmtAvg(S.myPoints), forecastYears(visibleSchools())))
-      : S.mapCat === 'all' ? t('legendAll') : t('legendCat', S.mapCat)) +
+    // the title is short; what the colour stands for in full is its tip
+    `<span class="tipped" title="${esc(t(chanceMode() ? 'legendChanceTip' : 'legendAllTip'))}">` +
+    esc(chanceMode() ? t('legendChance', fmtAvg(S.myPoints), forecastYears(visibleSchools()))
+      : S.mapCat === 'all' ? t('legendAll') : t('legendCat', S.mapCat)) + `</span>` +
     // the chips on a line of their own: run on after the title, «… · beste
     // programområde inntak ikke oppgitt» read as one phrase nobody could parse
     `<span class="lg-chips">` +
     (rounds.length === 1 && !anyUnknown
       ? ` <span class="round" title="${esc(t('roundTitle'))}">${t('roundChip', rounds[0])}</span>`
       : !rounds.length && anyUnknown
-      ? ` <span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>` : '') +
+      ? ` <span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>`
+      : rounds.length ? ` <span class="round" title="${esc(t('mixedRounds'))}">${t('roundsMixed')}</span>` : '') +
     levelChip() + `</span>`;
   const mix = document.getElementById('legend-mixed');
-  mix!.hidden = !(rounds.length > 1 || (rounds.length && anyUnknown));
+  mix!.hidden = !(rounds.length > 1 || (rounds.length && anyUnknown));   // said among the keys, one press away
   legendZoomHint();
   mix!.textContent = t('mixedRounds');
   document.getElementById('legend-more-t')!.textContent = t('moreLabel');
@@ -137,7 +141,7 @@ export function renderLegend() {
   document.getElementById('legend-zero')!.textContent = t('noPoints');
   const privEl = document.getElementById('legend-priv')!;
   privEl.parentElement!.hidden = !visiblePrivate().length;
-  privEl.textContent = t('legendPriv');
+  privEl.innerHTML = `<span class="tipped" title="${esc(t('legendPrivTip'))}">${esc(t('legendPriv'))}</span>`;
   // the intake-round chip in the title advertises an explanation with a dotted
   // underline and `cursor: help`, and every other surface that does so is bound
   // for touch; the legend was the one that never was, so on a phone the single

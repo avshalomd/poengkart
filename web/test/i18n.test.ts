@@ -33,6 +33,13 @@ describe('i18n', () => {
     expect(isoDay('2026-12-31')).toEqual({ y: 2026, m: 11, d: 31 });
     S.lang = 'no';
   });
+  // docs/ui-rules.md: words are joined by a sentence or a layout, not by a sign
+  it('no string joins words with a separator character', () => {
+    for (const [k, v] of Object.entries(T as Record<string, any>)) for (const form of ['no', 'en']) {
+      const s = typeof v[form] === 'function' ? v[form](...(CALL_ARGS[k] ?? [1, 1, 1, 1, 1, 1])) : JSON.stringify(v[form]);
+      expect(String(s), `${k}.${form}`).not.toMatch(/ [·|•] /);
+    }
+  });
   it('no string contains a coined term the glossary forbids', () => {
     const banned = /\b(cut-off|cutoff|high school|grade 1[123]|priority quota)\b/i;
     for (const [k, v] of Object.entries(T as Record<string, any>)) for (const form of ['no', 'en']) {

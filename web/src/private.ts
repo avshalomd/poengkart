@@ -33,7 +33,6 @@ export function privMetaHtml(s: School): string {
   const meta: string[] = [];
   if (s.url) meta.push(`<a href="${esc(web(s.url))}" target="_blank" rel="noopener">${t('website')} ↗</a>`);
   if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
-  if (s.fylke) meta.push(`<span>${esc(s.fylke)}</span>`);
   meta.push(`<span class="round priv">${t('privChip')}</span>`);
   return meta.join('');
 }

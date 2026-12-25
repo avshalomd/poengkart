@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadFixtures, DATA } from './fixtures';
 import { stubMap } from './mapstub';
-import { showTip, hideTip, bindTips, bindTitleTips } from '../src/tips';
+import { showTip, hideTip, bindTips, bindTitleTips, initTips } from '../src/tips';
 import { openSide } from '../src/sidebar';
 import { initHelpers, shownPrograms } from '../src/helpers';
 import { initListview, renderListView } from '../src/listview';
@@ -27,6 +27,7 @@ describe('tooltips', () => {
 
   it('a row’s level chip explains itself on hover and on touch', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
+    S.allLevels = true;                    // the chip is on the rows only where the levels can differ
     openSide(DATA.schools.find((s: any) => shownPrograms(s).length > 1));
     const lv = document.querySelector('#s-list .prow .lv') as any;
     expect(lv.classList.contains('tipped')).toBe(true);
@@ -35,10 +36,24 @@ describe('tooltips', () => {
     expect(tip().textContent).toContain(t('levels')[lv.textContent.trim()][0]);
     lv.dispatchEvent(new MouseEvent('mouseleave'));
     expect(tip().hidden).toBe(true);
-    // touch gets whatever hover gets, and the tip gives up after a while
+    // touch gets whatever hover gets, for as long as the text takes to read
     lv.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
     expect(tip().hidden).toBe(false);
-    vi.advanceTimersByTime(4500);
+    vi.advanceTimersByTime(4000);
+    expect(tip().hidden).toBe(false);
+    vi.advanceTimersByTime(1500 + 65 * tip().textContent!.length);
+    expect(tip().hidden).toBe(true);
+  });
+
+  it('the next tap puts a tapped tip away', () => {
+    loadFixtures(); initHelpers(); initTips();
+    const host = document.body.appendChild(document.createElement('div'));
+    host.innerHTML = '<span class="tipped" title="Et inntak">1. inntak</span><p>annet</p>';
+    bindTitleTips(host);
+    const touch = (e: Element) => e.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
+    touch(host.querySelector('.tipped')!);
+    expect(tip().hidden).toBe(false);
+    touch(host.querySelector('p')!);
     expect(tip().hidden).toBe(true);
   });
 

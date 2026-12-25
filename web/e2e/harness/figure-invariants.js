@@ -94,9 +94,9 @@
     if (st.kind === 'points' && hero !== null && st.year === latest)
       say('I4', round1(st.v) === shown, `${s.name}: dot ${round1(st.v)}, hero ${shown}`);
 
-    // I5 — the programme count equals the rows the list actually renders
-    say('I5', num(vals[vals.length - 1]) === document.querySelectorAll('#s-list .prow').length,
-        `${s.name}: hero says ${num(vals[vals.length - 1])}, list renders ${document.querySelectorAll('#s-list .prow').length}`);
+    // I5 — the programme areas the figures are over are the rows the list actually renders
+    say('I5', visibleIn(progsShown) === document.querySelectorAll('#s-list .prow').length,
+        `${s.name}: figures over ${visibleIn(progsShown)}, list renders ${document.querySelectorAll('#s-list .prow').length}`);
 
     // I6 — the "most took everyone" note appears exactly when it should
     const mix = openMix(progsShown, latest);
@@ -229,7 +229,7 @@
       const btn = document.querySelector('#s-list .oldnote');
       const nHid = levelScope(sOld.programs).length - shownPrograms(sOld).length;
       say('I13', !!btn && document.querySelectorAll('#s-list .prow').length ===
-                 Number(document.querySelectorAll('#s-hero .cell:last-child .v')[0].textContent),
+                 visibleIn(shownPrograms(sOld)),
           `${sOld.name}: hidden rows without a disclosure line (${nHid} hidden)`);
       showOld = true; renderSide();
       say('I13', document.querySelectorAll('#s-list .prow').length === visibleIn(levelScope(sOld.programs))

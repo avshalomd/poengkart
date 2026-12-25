@@ -295,7 +295,7 @@ export function renderChoices() {
     }
     // each row names its own school and programme: "Remove from my choices",
     // repeated identically down a list, tells a screen reader nothing
-    const what = `${progName(p)} · ${p.level}`;
+    const what = `${progName(p)}, ${p.level}`;
     const mv = (d, glyph, off) => `<button class="mv" data-i="${i}" data-d="${d}"${off ? ' disabled' : ''}` +
       ` aria-label="${esc(t(d === 'up' ? 'choicesUpOne' : 'choicesDownOne', s.name, what, i + 1))}">${glyph}</button>`;
     rows += `<div class="row"><span class="rk" aria-hidden="true">${i + 1}.</span>` +
@@ -311,7 +311,7 @@ export function renderChoices() {
     const bar = [['likely', L], ['possible', R], ['unlikely', U]]
       .map(([b, k]: any) => `<span class="b-${b}" style="width:${100 * k / n}%"></span>`).join('');
     sum = `<div class="bar">${bar}</div><div class="sum"><b>${esc(t('choicesSum', L, R, U))}</b>` +
-      ` · <span class="tipped" title="${esc(t('choicesAnyTitle'))}">${esc(anyChanceText(1 - pNone, n))}</span>` +
+      `<span class="any"><span class="tipped" title="${esc(t('choicesAnyTitle'))}">${esc(anyChanceText(1 - pNone, n))}</span></span>` +
       (n < items.length ? `<span class="part">${esc(t('choicesPartial', n, items.length))}</span>` : '') +
       (L ? '' : `<span class="nudge">⚠ ${esc(t('choicesNudge'))}</span>`) + `</div>`;
   } else if (!chanceMode()) {
@@ -518,7 +518,7 @@ export function renderPointsField() {
   if (!ptsDraft) ptsText = S.myPoints !== null ? fmtAvg(S.myPoints) : S.ptsBad ? ptsText : '';
   const bad = S.ptsBad && !ptsDraft;
   const draw = (inp: any, act: HTMLElement, note: HTMLElement, label: HTMLElement, field: string) => {
-    label.textContent = t('ptsLabel');
+    label.textContent = t(inp.id === 's-points' && !ptsText ? 'ptsAsk' : 'ptsLabel');
     inp.placeholder = t('ptsPh');
     // the field being typed in is never rewritten under the reader's finger
     if (!(ptsDraft && document.activeElement === inp) && inp.value !== ptsText) inp.value = ptsText;
@@ -561,7 +561,11 @@ export function renderPointsField() {
         if (!e.detail || !matchMedia('(pointer: coarse)').matches) refocus(field);
       };
     }
-    else note.textContent = bad ? t('ptsBad') : t('ptsBridge', fmtAvg(S.myPoints), fmt(S.myPoints));
+    else if (bad) note.textContent = t('ptsBad');
+    else {
+      note.innerHTML = `<span class="tipped" title="${esc(t('ptsBridgeTip'))}">${esc(t('ptsBridge', fmtAvg(S.myPoints), fmt(S.myPoints)))}</span>`;
+      bindTitleTips(note);
+    }
   };
   const el = (id: string) => document.getElementById(id) as HTMLElement;
   const hr = document.getElementById('home-row');

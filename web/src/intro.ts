@@ -1,4 +1,4 @@
-import { cssVar, esc, REPO_LINK, shownSchools, staleBefore } from "./helpers";
+import { BINS, cssVar, esc, REPO_LINK, shownSchools, staleBefore } from "./helpers";
 import { t } from "./i18n";
 import { updateLocateAria } from "./locate";
 import { S } from './state';
@@ -58,40 +58,35 @@ export function renderIntro() {
     `<circle cx="${r + 2}" cy="${r + 2}" r="${r}" fill="${fill}" ${extra}/></svg>`;
   const steps = t('introSteps').map(([h, b], i) => `
     <div class="step">
-      <div class="n">${i + 1}</div>
-      <div>
-        <h3>${esc(h)}</h3>
-        <p>${esc(b)}</p>
-        ${i === 0 ? `<div class="calc"><b>${esc(avg)}</b><span>=</span><b>${esc(pts)}</b></div>` : ''}
-        ${i === 1 ? `<div class="keyrow">
-          <span class="key">${dot(6, cssVar('--seq-250'))}${esc(keys[0])}</span>
-          <span class="key">${dot(6, cssVar('--seq-700'))}${esc(keys[1])}</span>
-          <span class="key">${dot(6, 'none', `stroke="${cssVar('--accent')}" stroke-width="1.6" stroke-dasharray="3 2"`)}${esc(keys[2])}</span>
-          <span class="key">${dot(6, cssVar('--accent'), `fill-opacity="0.35" stroke="${cssVar('--accent')}" stroke-width="1.6"`)}${esc(t('noPointsShort').toLocaleLowerCase())}</span>
-          <span class="key">${dot(6, cssVar('--context'))}${esc(keys[3])}</span>
-        </div>` : ''}
-      </div>
+      ${i === 0 ? `<div class="calc"><b>${esc(avg)}</b><span>=</span><b>${esc(pts)}</b></div>` : ''}
+      ${i === 1 ? `<div class="ramp" aria-hidden="true">${BINS.map(b => `<i style="background:${cssVar(b.css)}"></i>`).join('')}</div>` : ''}
+      ${i === 2 ? `<div class="ramp" aria-hidden="true">${['likely', 'possible', 'unlikely'].map(b => `<i class="b-${b}"></i>`).join('')}</div>` : ''}
+      <h3>${esc(h)}</h3>
+      <p>${esc(b)}</p>
     </div>`).join('');
-  document.getElementById('intro-body')!.innerHTML =
-    `<p class="lede">${esc(t('introLede'))} ${esc(t('introScope', S.DATA!.schools.length, S.DATA!.counties.length,
-      S.DATA!.years[0], S.DATA!.years[S.DATA!.years.length - 1], shownSchools().length, staleBefore()))}` +
-      // how fresh the figures are; a dataset without the stamp says nothing
-      (S.DATA!.updated && t('introUpdated', S.DATA!.updated.date)
-        ? ` <span id="intro-updated">${esc(t('introUpdated', S.DATA!.updated.date))}</span>` : '') +
-    `</p>${steps}` +
-    // the terms the sheets use without stopping to define them, and the one
-    // thing a parent asks next: what do we actually do
-    `<h3 class="words-h">${esc(t('introWordsH'))}</h3><dl class="words">` +
-      t('introWords').map(([w, d]) => `<dt>${esc(w)}</dt><dd>${esc(d)}</dd>`).join('') + `</dl>` +
-    `<h3 class="words-h">${esc(t('introApplyH'))}</h3><p class="apply">${esc(t('introApply'))}</p>` +
-    `<p class="caveat">${esc(t('introCaveat'))} `
-      + `<a href="/data/schools.json">${esc(t('introData'))}</a></p>` +
-    `<p class="caveat">${esc(t('introPrivacy'))}</p>` +
-    `<p class="colophon">${t('introRepo', REPO_LINK)} ` +
-      `${t('introReport', `<a href="/report">${esc(t('introReportLink'))}</a>`)}` +
-      `<span class="who">${esc(t('introCredit'))}</span></p>` +
+  const fold = (h, inner) => `<details class="fold"><summary>${esc(h)}</summary>${inner}</details>`;
+  document.getElementById('intro-body')!.innerHTML = steps +
     `<button class="cta" onclick="closeIntro()">${esc(t('introCta'))}</button>` +
-    `<button class="cta ghost" onclick="switchToContact()">${esc(t('contactLabel'))}</button>`;
+    `<button class="cta ghost" onclick="switchToContact()">${esc(t('contactLabel'))}</button>` +
+    // the keys the legend folds away, and the terms the sheets use without
+    // stopping to define them
+    fold(t('introWordsH'), `<div class="keyrow">
+        <span class="key">${dot(6, 'none', `stroke="${cssVar('--accent')}" stroke-width="1.6" stroke-dasharray="3 2"`)}${esc(keys[0])}</span>
+        <span class="key">${dot(6, cssVar('--accent'), `fill-opacity="0.35" stroke="${cssVar('--accent')}" stroke-width="1.6"`)}${esc(t('noPointsShort').toLocaleLowerCase())}</span>
+        <span class="key">${dot(6, cssVar('--context'))}${esc(keys[1])}</span>
+      </div><dl class="words">` + t('introWords').map(([w, d]) => `<dt>${esc(w)}</dt><dd>${esc(d)}</dd>`).join('') + `</dl>`) +
+    fold(t('introApplyH'), `<p class="apply">${esc(t('introApply'))}</p>`) +
+    fold(t('introAboutH'),
+      `<p>${esc(t('introScope', S.DATA!.schools.length, S.DATA!.counties.length,
+        S.DATA!.years[0], S.DATA!.years[S.DATA!.years.length - 1], shownSchools().length, staleBefore()))}` +
+        // how fresh the figures are; a dataset without the stamp says nothing
+        (S.DATA!.updated && t('introUpdated', S.DATA!.updated.date)
+          ? ` <span id="intro-updated">${esc(t('introUpdated', S.DATA!.updated.date))}</span>` : '') + `</p>` +
+      `<p class="caveat">${esc(t('introCaveat'))} <a href="/data/schools.json">${esc(t('introData'))}</a></p>` +
+      `<p class="caveat">${esc(t('introPrivacy'))}</p>` +
+      `<p class="colophon">${t('introRepo', REPO_LINK)} ` +
+        `${t('introReport', `<a href="/report">${esc(t('introReportLink'))}</a>`)}` +
+        `<span class="who">${esc(t('introCredit'))}</span></p>`);
   document.getElementById('intro-x')!.setAttribute('aria-label', t('close'));
 }
 

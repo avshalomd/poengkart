@@ -25,6 +25,11 @@ describe('app.css', () => {
     expect(used.filter(v => !declared.has(v) && !written.has(v))).toEqual([]);
   });
 
+  it('sets no label in capitals and no coloured edge on the left of a box', () => {
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+    expect(css).not.toMatch(/border-left:\s*[1-9]\d*px solid var\(--(accent|warn|danger|good)\)/);
+  });
+
   it('zeroes the zoom capsule’s last border with a rule that can win', () => {
     // `.pk-zoom-out { border-bottom: 0 }` (0,1,0) lost to
     // `.maplibregl-ctrl-group button.pk-zoom { border-bottom: 1px solid … }`

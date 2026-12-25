@@ -1,61 +1,75 @@
 /* A county's page (layouts/Page.astro): text and tables, in the map's colours. */
 :root {
-  --page: #f4f6f9; --surface: #ffffff; --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75;
-  --line: rgba(15,23,32,.09); --accent: #2876d4; --link: #1c5aa8; --on-accent: #ffffff;
+  --page: #ffffff; --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75;
+  --line: rgba(15,23,32,.09); --accent: #2876d4; --on-accent: #ffffff; --link: #1c5aa8; --track: #ebeef2;
   color-scheme: light dark;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --page: #0e1116; --surface: #171b21; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
-          --line: rgba(255,255,255,.09); --accent: #3987e5; --link: #7fb3f0;
-          --on-accent: #0f1720; }   /* as app.css: white on #3987e5 is 3.64:1 */
+  :root { --page: #0e1116; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
+          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #1e242c; }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink);
        font: 15px/1.5 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
-main { max-width: 760px; margin: 0 auto; padding: 20px 16px 40px; }
-a { color: var(--link); }   /* the accent itself is 4.19:1 on the page: a fill, not a text colour */
-nav.crumbs { font-size: 13px; color: var(--ink-3); }
-nav.crumbs a { text-decoration: none; font-weight: 550; }
-nav.crumbs .other { float: right; }
-h1 { font-size: 26px; line-height: 1.2; margin: 10px 0 8px; }
-.lead { color: var(--ink-2); margin: 0 0 6px; }
-.cta { display: inline-block; margin: 8px 0 18px; padding: 9px 14px; border-radius: 10px;
-       background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 600; }
-section.school { background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-                 padding: 12px 14px; margin: 0 0 12px; }
-section.school h2 { font-size: 17px; margin: 0 0 2px; }
+main { max-width: 760px; margin: 0 auto; padding: 16px 20px 48px; }
+a { color: var(--link); text-underline-offset: 3px; }
+.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
+.top a { color: var(--ink); text-decoration: none; font-weight: 600; padding: 8px 0; }
+.top .home { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.top .home img { border-radius: 7px; }
+.top .other { font-size: 14px; color: var(--ink-2); }
+.top a:hover { text-decoration: underline; }
+.up { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
+.up a { text-decoration: none; }
+.up a:hover { text-decoration: underline; }
+h1 { font-size: clamp(30px, 6.5vw, 40px); line-height: 1.08; letter-spacing: -.025em; margin: 0 0 14px; text-wrap: balance; }
+h2 { font-size: 20px; line-height: 1.25; letter-spacing: -.01em; margin: 44px 0 8px; }
+h2.label { font-size: 15px; letter-spacing: 0; margin: 32px 0 10px; }
+.lead { font-size: 17px; line-height: 1.5; color: var(--ink-2); margin: 0 0 8px; max-width: 60ch; text-wrap: pretty; }
+main > p { max-width: 68ch; }
+/* the one filled button of the page, as in the app */
+.cta { display: inline-block; margin: 14px 0 0; padding: 12px 22px; border-radius: 999px;
+       background: var(--accent); color: var(--on-accent); text-decoration: none; font-weight: 650; }
+main > .chips { max-width: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.chips a { padding: 8px 16px; border-radius: 999px; background: var(--track); color: var(--ink);
+           font-size: 14px; font-weight: 550; line-height: 1.4; text-decoration: none; }
+.chips a:hover { background: color-mix(in srgb, var(--ink) 14%, var(--page)); }
+/* a school is its name in large type and its table, with air between two of them */
+section.school { margin: 40px 0 0; }
+section.school h2 { font-size: 20px; margin: 0; }
 section.school h2 a { color: var(--ink); text-decoration: none; }
 section.school h2 a:hover { text-decoration: underline; }
-.sub { font-size: 12.5px; color: var(--ink-3); margin: 0 0 6px; }
-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
-th, td { text-align: left; padding: 5px 6px; border-top: 1px solid var(--line); vertical-align: top; }
-thead th { border-top: 0; color: var(--ink-3); font-weight: 550; font-size: 12px; }
+.sub { font-size: 13px; color: var(--ink-3); margin: 1px 0 6px; }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 9px 0; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; color: var(--ink-3); font-weight: 550; font-size: 13px; }
+th { font-weight: 600; }
+td.n:nth-child(2) { font-weight: 700; }
+td.n:nth-child(3) { color: var(--ink-2); }
 td.n, th.n { text-align: right; width: 24%; overflow-wrap: anywhere; }
 td small { color: var(--ink-3); }
 /* the forecast: a column of its own where there is room, and on a phone a line
    under the row, which a fourth column would have squeezed to one word a line */
 table.has-fc :is(td.n, th.n) { width: 17%; }
-table.has-fc .fc { width: 32%; padding-left: 18px; }
+table.has-fc .fc { width: 32%; padding-left: 36px; }
 td.fc b { font-weight: 550; white-space: nowrap; }
-td.fc small { display: block; font-size: 11.5px; line-height: 1.35; }
+td.fc small { display: block; font-size: 12px; line-height: 1.35; }
 @media (max-width: 600px) {
   table.has-fc tr { display: grid; grid-template-columns: minmax(0, 1fr) 22% 22%; border-top: 1px solid var(--line); }
   table.has-fc thead tr { border-top: 0; }
-  :is(th, td) { padding: 5px 4px; overflow-wrap: anywhere; hyphens: auto; }
+  :is(th, td) { padding: 8px 0; overflow-wrap: anywhere; hyphens: auto; }
   table.has-fc :is(th, td) { border-top: 0; }
   table.has-fc :is(td.n, th.n) { width: auto; }
-  table.has-fc td.fc { grid-column: 1 / -1; width: auto; padding: 0 4px 6px; font-size: 12.5px; color: var(--ink-2); }
+  table.has-fc tbody :is(th, td.n) { padding-bottom: 4px; }
+  table.has-fc td.fc { grid-column: 1 / -1; width: auto; padding: 0 0 9px; font-size: 13px; color: var(--ink-2); }
+  .chips a { padding: 7px 12px; font-size: 13.5px; }
   td.fc::before { content: attr(data-l) ': '; }
   td.fc small { display: inline; }
-  td.fc small::before { content: '· '; }
   table.has-fc :is(thead .fc, td.fc.none) { display: none; }
 }
 tbody th a { color: var(--link); text-decoration: none; }
 tbody th a:hover { text-decoration: underline; }
 tbody th small { font-weight: 450; color: var(--ink-3); }
-p + section.school { margin-top: 12px; }
-section.school + .cta { margin-top: 4px; }
-.others.programs { margin: 0 0 18px; }
-.others { margin-top: 26px; font-size: 14px; color: var(--ink-2); }
-footer { margin-top: 18px; font-size: 12px; color: var(--ink-3); }
-section.school ul { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
+footer { margin-top: 32px; font-size: 13px; color: var(--ink-3); }
+section.school ul { margin: 6px 0 0; padding-left: 20px; }
+section.school li { padding: 3px 0; }

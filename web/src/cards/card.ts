@@ -64,18 +64,18 @@ function sparkline(points: [string, number][]): string {
 }
 
 // The sheet's hero cells, as the card shows them: the first cell is the figure
-// (or its label when there is no mean), a middle cell exists only when there is
-// a change to report, the last is the programme count the card does not show.
+// (or its label when there is no mean), and a second exists only when there is a
+// change to report.
 export function heroFigures(s: School): { value: string; label: string; delta: string; deltaColor: string } {
   const cells = heroCells(s, null);
   // a «—» for years that do not cover the same programme areas is not a change
-  const first = cells[0], change = cells.length === 3 && !cells[1].mixed ? cells[1] : null;
+  const first = cells[0], change = cells[1] && !cells[1].mixed ? cells[1] : null;
   return {
     // HeroCell.v is `string | number` — the count cell is the number — so this
     // is the narrowing, not a no-op
     value: String(first.v),
     label: capFirst(first.l),
-    delta: change ? `${change.v} · ${capFirst(change.l)}` : '',
+    delta: change ? `${capFirst(change.l)}: ${change.v}` : '',
     deltaColor: change?.cls === 'up' ? UP : change?.cls === 'dn' ? DOWN : MUTED,
   };
 }
@@ -92,7 +92,7 @@ export function cardTree(s: School): Node {
   const nameSize = s.name.length > 30 ? 48 : 60;
   // A figure is four characters. Where a school has no mean, the sheet's own
   // label stands in the figure's place and that is prose — «Ingen venteliste»,
-  // «2 fullt uten poeng · 4 ingen venteliste» — which at the figure's size ran
+  // «2 fullt uten poeng, 4 ingen venteliste» — which at the figure's size ran
   // off the card and shoved the line out of it. So a label steps down a size,
   // a long one steps down again, and the line keeps its width whatever the
   // text does.

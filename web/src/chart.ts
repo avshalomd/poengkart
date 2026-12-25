@@ -1,7 +1,5 @@
-import { chartMode, esc, sheetLens, fmt, HELD_OUT, isPoints, inMean, zeroIsFill, meanOf, numericLatest, openMix, progName, shownPrograms, visibleIn } from "./helpers";
+import { chartMode, esc, sheetLens, fmt, HELD_OUT, isPoints, inMean, zeroIsFill, meanOf, numericLatest, shownPrograms, visibleIn } from "./helpers";
 import { CATS, t } from "./i18n";
-import { renderList } from "./programs";
-import { setSheetLens } from "./sidebar";
 import { S } from './state';
 
 /* ================= chart (3 resolution levels) ================= */
@@ -12,49 +10,10 @@ export function seriesFor(mode, cat, prog) {
   return progs.filter(p => Object.values(p.values).some(isPoints));
 }
 export function renderChartCard() {
-  // tabs
-  const tabs = document.querySelectorAll('#tabs button');
-  tabs[0].textContent = t('tabAll'); tabs[1].textContent = t('tabCat'); tabs[2].textContent = t('tabProg');
-  tabs.forEach((b: any) => {
-    const on = b.dataset.mode === chartMode();
-    b.classList.toggle('on', on);
-    // every other toggle in the app says which one is chosen; this one only
-    // said it in colour, so a screen reader heard three identical buttons
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.onclick = () => {
-      if (b.dataset.mode === 'all') {
-        S.chart.prog = null;
-        setSheetLens('all');
-      } else if (b.dataset.mode === 'cat') {
-        S.chart.prog = null;
-        // from the programmes the hero and the list count, not the unfiltered set:
-        // Elvebakken's default landed on a programme its own hero called "tilbys ikke her"
-        const present = [...new Set(shownPrograms(S.current).map(p => p.category))];
-        const lens = sheetLens();
-        setSheetLens(lens !== 'all' && present.includes(lens) ? lens
-          : present.includes(S.mapCat) ? S.mapCat : present[0]);
-      } else {
-        // from the rows the list shows: at Gol the tab opened on «Design og håndverk»,
-        // a 2012-2014 row the list hides, so no row below was the one charted
-        const pool = shownPrograms(S.current).filter(p => sheetLens() === 'all' || p.category === sheetLens());
-        S.chart.prog = pool.find(p => numericLatest(p.values)) || pool[0] || null;
-        renderChartCard(); renderList();
-      }
-    };
-  });
-  // category select inside chart
-  const cs: any = document.getElementById('chart-cat');
-  if (chartMode() === 'cat') {
-    // the same set the tab chooses from: a category whose rows here are all hidden
-    // history was offered, and choosing it answered «tilbys ikke her»
-    const present = [...new Set(shownPrograms(S.current).map(p => p.category))];
-    if (!present.includes(sheetLens())) present.push(sheetLens());   // lens the school lacks
-    cs.hidden = false;
-    cs.setAttribute('aria-label', t('tabCat'));   // a <select> has no placeholder to fall back on
-    cs.innerHTML = present.map((c: any) => `<option value="${c}">${CATS[c][S.lang]}</option>`).join('');
-    cs.value = sheetLens();
-    cs.onchange = () => setSheetLens(cs.value);
-  } else cs.hidden = true;
+  // inside a programme's row the row is the heading
+  const h = document.getElementById('chart-h')!;
+  h.hidden = chartMode() === 'prog';
+  h.textContent = t('chartTitle');
   drawChart();
 }
 
@@ -92,7 +51,7 @@ export function drawChart() {
     // not "everyone who applied got in"
     const lens = sheetLens();
     const offered = lens === 'all' || shownPrograms(S.current).some(p => p.category === lens);
-    document.getElementById('chart-sub')!.textContent = offered ? t('chartNoPoints') : `${CATS[lens][S.lang]} · ${t('notOffered')}`;
+    document.getElementById('chart-sub')!.textContent = offered ? t('chartNoPoints') : `${CATS[lens][S.lang]} ${t('notOffered')}`;
     svgHost!.innerHTML = '';
     return;
   }
@@ -123,15 +82,12 @@ export function drawChart() {
   // a held-out county's numbers are not poenggrenser, and the note right above
   // this caption says so: the caption must not assert one either
   const held = HELD_OUT.has(S.current!.fylke);
+  // hollow dots are explained only where one is drawn
+  const hollow = S.chart.prog && Object.values(S.chart.prog.values).some(v => v === 'open' || v === 0);
   sub!.textContent = chartMode() === 'prog'
-    ? `${S.chart.prog ? progName(S.chart.prog) + ' · ' : ''}${t('chartSubProg')}`
+    ? (hollow ? t('chartSubProg') : '')
     : chartMode() === 'cat' ? t(held ? 'chartSubCatHeld' : 'chartSubCat', series.length, scopeN, span)
                             : t(held ? 'chartSubAllHeld' : 'chartSubAll', series.length, scopeN, span);
-  if (chartMode() !== 'prog') {
-    const cy = [...new Set(series.flatMap(p => Object.keys(p.values)))].sort().pop();
-    const cm = openMix(chartScope, cy);
-    if (cm.mostly) sub!.textContent += ` · ⚠ ${t('mostlyOpenShort')}`;
-  }
 
   // The mean of the same cells the dot and the headline use, so the figure
   // above the chart sits exactly on this line's last point and the change is
@@ -207,7 +163,7 @@ export function drawChart() {
         : v === 'open' ? t('allIn') : v === 'F' ? t('priority')
         : v === 'D' ? t('docAdm') : t('gone');
     }
-    return mid[yr] != null ? `${t('midLabel')} ${fmt(mid[yr])} · ${cnt[yr]} ${t('series', cnt[yr])}` : '–';
+    return mid[yr] != null ? `${t('midLabel')} ${fmt(mid[yr])} (${cnt[yr]} ${t('series', cnt[yr])})` : '–';
   };
   let at = -1;                          // the year the crosshair stands on
   const readAt = ev => {

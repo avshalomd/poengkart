@@ -39,7 +39,12 @@ export function renderList() {
   // is 41 rows, short enough to scroll — so the lens is the only filter left.)
   const scope = sheetLens() !== 'all' ? sheetLens() : null;
   const el = document.getElementById('s-list');
+  // the chart card may stand in a row about to be drawn again: take it home first
+  const card = document.querySelector('#side .chart-card');
+  if (card && el!.contains(card)) el!.after(card);
   el!.innerHTML = listHtml(S.current!, scope);
+  const open = el!.querySelector('.prow.sel');
+  if (card && open) open.after(card);
   el!.querySelector('.lvnote')?.addEventListener('click', () => {
     setLevels(!S.allLevels);
     refocus('#s-list .lvnote', '#s-list .prow button.nm');
@@ -67,10 +72,17 @@ export function renderList() {
     S.chart.prog = null; setSheetLens(cat);
     refocus(`#s-list .cat-head[data-cat="${cat}"]`, '#s-list .scope-all', '#s-list .prow button.nm');
   });
-  // the whole row still selects, as it did as one button; its name carries the focus
+  // the whole row opens the programme's own line under it; its name carries the focus
   el!.querySelectorAll('.prow').forEach((r: any) => r.onclick = ev => {
     if (ev.target.closest('.pick')) return;
-    S.chart.prog = S.current!.programs[+r.dataset.idx]; renderChartCard(); renderList();
+    // a second press on the open row closes it. The row pressed stays where it
+    // is on screen, though the chart leaves a row above it
+    const p = S.current!.programs[+r.dataset.idx], top = r.getBoundingClientRect().top;
+    S.chart.prog = S.chart.prog === p ? null : p;
+    renderChartCard(); renderList();
+    const now = document.querySelector(`#s-list .prow[data-idx="${r.dataset.idx}"]`), sc = document.querySelector('#side > .scroll');
+    if (now && sc) sc.scrollTop += now.getBoundingClientRect().top - top;
+    if (S.chart.prog) play(document.querySelector('.chart-card'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
     refocus(`#s-list .prow[data-idx="${r.dataset.idx}"] button.nm`);
   });
   el!.querySelectorAll('.pick').forEach((k: any) => k.onclick = ev => {

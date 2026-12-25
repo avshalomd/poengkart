@@ -82,7 +82,13 @@ describe('the sheet renders what the templates say', () => {
   it('the level chip is marked .tipped in the string, not by the script', () => {
     // bindTips() marks it on the same condition after the render; the build has
     // no script, so the prerendered page must carry the mark itself
+    S.allLevels = true;
     expect(listHtml(asker(), null)).toContain('class="lv tipped"');
+    S.allLevels = false;
+  });
+  it('says Vg1 once, in the hero, while every row is Vg1', () => {
+    expect(listHtml(asker(), null)).not.toContain('class="lv');
+    expect(heroHtml(asker(), null).hero).toMatch(/på Vg1 i \d{4}/);
   });
   it('the lens narrows the hero and the list the same way it does on screen', () => {
     const s = asker();
@@ -164,6 +170,8 @@ describe('a county held out of the model', () => {
     // every level shown: the Vg2 row's 2013 joins
     S.allLevels = true;
     expect(notesHtml(school)).toContain(esc(t('reprintNote', '2012 og 2013')));
+    // read with the chart above them, so never behind a fold
+    expect(notesHtml(school)).not.toContain('<details');
     S.showOld = false; S.allLevels = false; S.DATA = DATA; S._newestByFylke = null;
   });
   it('a 0 in a lowest-admitted year is the figure 0,0, not «Fullt»; elsewhere it stays «Fullt»', () => {

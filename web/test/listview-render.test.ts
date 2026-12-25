@@ -33,13 +33,13 @@ describe('the list view', () => {
     setView('list');
     expect(rows().length).toBe(visibleSchools().length);
     expect(document.querySelector('#listview .lhead .n')!.textContent).toBe(t('listCount', rows().length));
-    expect(document.getElementById('list-title')!.textContent).toBe(`${t('allCats')} · ${t('allFylker')}`);
+    expect(document.getElementById('list-title')!.textContent).toBe(t('listTitle', t('allCats'), ''));
     // the county filter narrows the table to the same schools as the map
     S.mapFylke = 'Oslo';
     renderListView();
     expect(rows().length).toBe(visibleSchools().length);
     expect(rows().every(r => r.querySelector('.fy') === null)).toBe(true);   // the column goes with it
-    expect(document.getElementById('list-title')!.textContent).toBe(`${t('allCats')} · Oslo`);
+    expect(document.getElementById('list-title')!.textContent).toBe(t('listTitle', t('allCats'), 'Oslo'));
   });
 
   it('every value cell is the school’s own pressure figure, and its link is the school’s path', () => {
