@@ -1508,8 +1508,10 @@
        to put a scrollbar on a panel with nothing to scroll. Here it is a grid
        item on a row of its own, and a grid row cannot be shorter than nothing,
        so the 8px row gap above it stays: the card's 4px bottom padding plus
-       that gap make the 12px, and the fade reaches back over both. */
-    #panel::after { grid-column: 1 / -1; height: 12px; margin: -8px -12px -4px; bottom: -4px; }
+       that gap make the 12px, and the fade reaches back over both. Sideways it
+       stops 1px short of the edge: at Stor the card's width is a fraction, and
+       Safari's rounding of an exact fit scrolled the card by 1px. */
+    #panel::after { grid-column: 1 / -1; height: 12px; margin: -8px -11px -4px; bottom: -4px; }
     #cat-note { grid-column: 1 / -1; margin-top: 0; min-height: 0; }
     #pts-field { grid-column: 1 / -1; margin-top: 4px; }
     #pts-note { margin-top: 4px; }
