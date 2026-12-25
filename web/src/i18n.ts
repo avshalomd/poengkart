@@ -630,7 +630,6 @@ export const T = {
   website:    { no: 'Nettside', en: 'Website' },
   recordTitle:{ no: 'Alle tall, år for år', en: 'Every figure, year by year' },
   wiki:       { no: 'Wikipedia', en: 'Wikipedia' },
-  notesTitle: { no: 'Forbehold ved tallene', en: 'Notes on the figures' },
   chartTitle: { no: 'Poenggrensen år for år', en: 'The threshold year by year' },
   countyLink: { no: f => `Alle skoler i ${f}`, en: f => `All schools in ${f}` },
   srcTitle: { no: 'Kilder', en: 'Sources' },

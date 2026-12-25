@@ -124,7 +124,7 @@ export function notesHtml(s: School): string {
   if (GUIDE_ONLY.has(s.fylke)) open.push(t('guideOnlyNote', s.fylke));
   if (HISTORY_ONLY.has(s.fylke)) open.push(t('historyOnlyNote', s.fylke));
   const ps = (ns: string[]) => ns.map(n => `<p>${esc(n)}</p>`).join('');
-  return ps(open) + (notes.length ? `<details class="fold"><summary>${esc(t('notesTitle'))}</summary>${ps(notes)}</details>` : '');
+  return ps([...open, ...notes]);
 }
 // the hero figure and the mix warning under it describe one scope: the rows
 // the lens leaves, and the step between the last two years of their mean

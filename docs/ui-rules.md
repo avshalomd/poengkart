@@ -45,9 +45,10 @@ at the end. The words themselves come from `CONTEXT.md`.
 - The reader's own answer first (the chance), then the threshold, then the
   programmes, then the background.
 - A chart opens under the row it is about. There are no tabs over it.
-- Background folds behind a native `<details>` at the foot: the notes on the
-  figures, every year in words, the sources. What makes a figure unfit to rely
-  on (a county held out of the forecast, guidance only, old figures) stays open.
+- Background folds behind a native `<details>` at the foot: every year in words,
+  the sources. The notes on the figures (another intake, a reprinted table, a
+  county held out of the forecast) stay open under the chart, because they
+  change how it is read.
 
 ## Looked at and left out
 

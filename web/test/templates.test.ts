@@ -170,6 +170,8 @@ describe('a county held out of the model', () => {
     // every level shown: the Vg2 row's 2013 joins
     S.allLevels = true;
     expect(notesHtml(school)).toContain(esc(t('reprintNote', '2012 og 2013')));
+    // read with the chart above them, so never behind a fold
+    expect(notesHtml(school)).not.toContain('<details');
     S.showOld = false; S.allLevels = false; S.DATA = DATA; S._newestByFylke = null;
   });
   it('a 0 in a lowest-admitted year is the figure 0,0, not «Fullt»; elsewhere it stays «Fullt»', () => {
