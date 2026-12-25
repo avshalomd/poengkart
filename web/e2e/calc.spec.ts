@@ -14,12 +14,12 @@ test('the grade calculator turns grades into an average and hands it to the fiel
     // every press rebuilds #calc-body, so each row is resolved afresh
     await page.locator('#calc-body .subj').nth(i).locator('button[data-g="5"]').click();
   }
-  // karakterpoeng = the average of the numeric grades × 10; the field takes the average
   await expect(page.locator('#calc-body .sum')).toContainText('5,00');
-  await expect(page.locator('#calc-body .sum')).toContainText('50,0');
   await page.click('#calc-use');
   await expect(page.locator('#calc')).toBeHidden();
   await expect(page.locator('#my-points')).toHaveValue('5,0');
+  // the karakterpoeng it stands for is said under the field
+  await expect(page.locator('#pts-note')).toContainText('50,0');
 });
 
 test('the grades are remembered, and Tøm clears them', async ({ page }) => {
