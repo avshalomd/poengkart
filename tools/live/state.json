@@ -66,7 +66,7 @@
      "file": "akershus/akershus-2026-2027-rev4.html",
      "label": "Poenggrenser [2026]",
      "name": "akershus-2026-2027.html",
-     "sha256": "797f1c684832b04db877ac5133f94c885fae6d7f32fd07de47bdbebe153f4a32"
+     "sha256": "acb114548d55b9505f82a73eda3792566cfff99dfc68929c8c9976ab718f9135"
     }
    }
   },
@@ -88,7 +88,7 @@
      "file": "buskerud/buskerud-2026-2027-rev2.html",
      "label": "Her finner du nedre poenggrense for inntak i Buskerud 2026-2027",
      "name": "buskerud-2026-2027.html",
-     "sha256": "48eb9425d06287898322f524a4218d2a47f52e7b265916f64f327934358bf69c"
+     "sha256": "aed3f663f09c8afd56eb6f90a9c3aa23f2514f2eaa308c58565e56af676f5e2f"
     }
    }
   },
@@ -108,7 +108,7 @@
      "file": "mro/mro-powerbi-2026-2027.json",
      "label": "Karakterer",
      "name": "mro-powerbi-2026-2027.json",
-     "sha256": "99ef9c2c955dc24a167e205d78413f142ed25c6c2d8a930f38b5ce8677dc6c86"
+     "sha256": "1247fd1e6a368e2c4a5bbd95aa1521c1d439717700ebc1cab4184ece5ba341cf"
     }
    }
   },
