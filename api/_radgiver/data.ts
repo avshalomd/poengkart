@@ -19,15 +19,20 @@ export { CATS };
 export type Cats = keyof typeof CATS;
 
 let loaded = false;
-/** Read the two generated files once; `dir` is web/public/data unless a test
-    points it at the fixture. */
+/** Read the generated files once; `dir` is web/public/data unless a test
+    points it at the fixture. private.json is optional, as it is for the page. */
 export function loadData(dir = join(process.cwd(), 'web/public/data')) {
   if (loaded) return;
   S.DATA = JSON.parse(readFileSync(join(dir, 'schools.json'), 'utf8')) as Dataset;
   S.MODEL = JSON.parse(readFileSync(join(dir, 'model.json'), 'utf8')) as Model;
+  try {
+    const priv = JSON.parse(readFileSync(join(dir, 'private.json'), 'utf8'));
+    S.PRIV = Array.isArray(priv?.schools) ? priv.schools : [];
+  } catch (e) { S.PRIV = []; }
   loaded = true;
 }
 export const data = () => { loadData(); return S.DATA!; };
+export const privateSchools = (): School[] => { loadData(); return S.PRIV; };
 
 /* ---------- words to things ---------- */
 
@@ -247,3 +252,78 @@ export function countyFacts(fylkeTxt: string) {
 }
 
 export const CHANCE_CAP_PCT = Math.round(CHANCE_CAP * 100);
+
+/* ---------- private schools (data/private.json) ----------
+   Info cards only, as on the page (private.ts): the schools run their own
+   intake and publish no poenggrense, so there is no threshold, forecast or
+   chance, and they are not in the wish list. Every fact is the school's own
+   or a newspaper's, with its source. */
+
+/** A private school whose name matches the query, or null; same word rules as
+    resolveSchool. The register name (nsr_name) counts too. */
+export function resolvePrivate(name: string, fylke?: string | null): School | School[] | null {
+  const f = findFylke(fylke);
+  const pool = privateSchools().filter(s => !f || s.fylke === f.fylke);
+  const exact = pool.filter(s => slug(s.name) === slug(name) || slug((s as any).nsr_name || '') === slug(name));
+  if (exact.length === 1) return exact[0];
+  const q = words(name);
+  if (!q.length) return null;
+  const hit = (s: School) => {
+    const n = [...words(s.name), ...words((s as any).nsr_name || '')], place = words(s.kommune || '');
+    return q.every(w => n.some(x => x.startsWith(w)) || place.includes(w));
+  };
+  const all = pool.filter(hit);
+  return all.length === 1 ? all[0] : all.length ? all.slice(0, 6) : null;
+}
+
+const RANKING: Record<string, string> = {
+  grades: 'grades (karakterer)', 'grades+sport': 'grades and a sport assessment',
+  'grades+audition': 'grades and an audition (opptaksprøve)', need: 'a documented need for adapted teaching (tilrettelagt opplæring)',
+  assessment: 'the school\'s overall assessment', priority: 'the school\'s own priority rules',
+};
+const CHANNEL: Record<string, string> = {
+  school: 'the school\'s own application form, not vigo', vigo: 'vigo.no', both: 'vigo.no and the school\'s own form',
+};
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const money = (n: number) => n.toLocaleString('en').replace(/,/g, ' ');
+function priceText(x: any): string | undefined {
+  if (!x) return undefined;
+  if (x.none) return 'no school fee';
+  if (x.min == null) return undefined;
+  const per = ({ year: 'per year', month: 'per month', semester: 'per half-year' } as Record<string, string>)[x.per] || '';
+  const amt = x.max != null && x.max !== x.min ? `NOK ${money(x.min)}–${money(x.max)}` : `NOK ${money(x.min)}`;
+  return [amt, per, x.year ? `(${x.year})` : ''].filter(Boolean).join(' ');
+}
+
+/** Which programmes a private school runs, by level (Udir's pupil counts). */
+export function privateOffer(s: School, cat?: Cats | null) {
+  const progs = ((s as any).priv?.programmes || []) as { category: string; name: string; level: string; pupils?: number }[];
+  return progs.filter(p => !cat || p.category === cat);
+}
+
+export function privateCard(s: School, full = false) {
+  const p = (s as any).priv || {};
+  const vg1 = privateOffer(s).filter(x => x.level === 'Vg1');
+  const d = /^(\d{2})-(\d{2})$/.exec(p.deadline || '');
+  const card: Record<string, unknown> = {
+    school: s.name, private: true, fylke: s.fylke, kommune: s.kommune,
+    link: siteLink(s),
+    vg1_utdanningsprogram: [...new Set(vg1.map(x => x.category))].map(c => CATS[c as Cats]?.no || c),
+    admission_based_on: RANKING[p.ranking] || 'not stated by the school',
+    apply_through: CHANNEL[p.channel] || undefined,
+    deadline: d ? `${+d[2]} ${MONTHS[+d[1] - 1]}${p.rolling ? ', then rolling intake while places last' : ''}` : undefined,
+    school_fee: priceText(p.fee),
+  };
+  if (!full) return card;
+  const figs = (p.figures || []) as any[];
+  return {
+    ...card,
+    address: s.address, website: s.url, admission_rules: p.rules_url || undefined,
+    fee_source: p.fee?.source, boarding: priceText(p.board), boarding_source: p.board?.source,
+    programmes: privateOffer(s).map(x => ({ programme: x.name, level: x.level, utdanningsprogram: CATS[x.category as Cats]?.no || x.category, pupils: x.pupils })),
+    pupils_school_year: p.pupil_year ? p.pupil_year.replace('-', '/') : undefined,
+    pupils_total: privateOffer(s).reduce((a, x) => a + (x.pupils || 0), 0) || undefined,
+    applicants: figs.length ? figs.map(f => ({ school_year: f.year, scope: f.scope, applicants: f.applicants, places: f.places, source: f.source_name || f.source })) : undefined,
+    poenggrense: 'none published: private schools run their own intake and do not publish thresholds, so Poengkart has no threshold, forecast or chance for this school',
+  };
+}

@@ -1,0 +1,222 @@
+{
+ "pupil_year": "2025-26",
+ "schools": [
+  {
+   "name": "Akademiet VGS Sandvika",
+   "fylke": "Akershus",
+   "fylkesnummer": "32",
+   "kommune": "Bærum",
+   "orgnr": "931696068",
+   "url": "https://www.akademiet.no/vgs/sandvika/",
+   "address": "Malmskriverveien 16, 1337, SANDVIKA",
+   "lat": 59.89269,
+   "lon": 10.52632,
+   "round": null,
+   "programs": [],
+   "nsr_name": "Akademiet Vgs Sandvika AS",
+   "priv": {
+    "ranking": "grades",
+    "channel": "school",
+    "deadline": "03-01",
+    "rolling": true,
+    "rules_url": "https://www.akademiet.no/vgs/sandvika/inntaksreglement/",
+    "pupil_year": "2025-26",
+    "programmes": [
+     {
+      "code": "STUSP1",
+      "category": "ST",
+      "name": "Studiespesialisering",
+      "level": "Vg1",
+      "pupils": 30
+     },
+     {
+      "code": "STSSA2",
+      "category": "ST",
+      "name": "Språk, samfunnsfag og økonomi",
+      "level": "Vg2",
+      "pupils": 21
+     },
+     {
+      "code": "STREA2",
+      "category": "ST",
+      "name": "Realfag",
+      "level": "Vg2",
+      "pupils": 9
+     },
+     {
+      "code": "STSSA3",
+      "category": "ST",
+      "name": "Språk, samfunnsfag og økonomi",
+      "level": "Vg3",
+      "pupils": 20
+     },
+     {
+      "code": "STREA3",
+      "category": "ST",
+      "name": "Realfag",
+      "level": "Vg3",
+      "pupils": 4
+     }
+    ],
+    "fee": {
+     "min": 29000,
+     "max": 29000,
+     "per": "year",
+     "source": "https://www.akademiet.no/vgs/sandvika/praktisk-info/",
+     "year": "2026/27"
+    }
+   },
+   "photo": "https://www.akademiet.no/wp-content/uploads/2024/06/akademiet-realfagsgymnas-sandvika-260-690x500.jpg",
+   "photo_source": "site",
+   "photo_page": "https://www.akademiet.no/vgs/sandvika/",
+   "photo_credit": "Foto: Akademiet VGS Sandvika",
+   "photo_license": "© Akademiet VGS Sandvika"
+  },
+  {
+   "name": "Kristelig Gymnasium",
+   "fylke": "Oslo",
+   "fylkesnummer": "03",
+   "kommune": "Oslo",
+   "orgnr": "974117797",
+   "url": "https://kg.vgs.no/",
+   "address": "Homansbakken 2, 0352, OSLO",
+   "lat": 59.924,
+   "lon": 10.72948,
+   "round": null,
+   "programs": [],
+   "nsr_name": "Kristelig gymnasium AS videregående skole",
+   "priv": {
+    "ranking": "grades",
+    "channel": "school",
+    "deadline": "03-01",
+    "rolling": false,
+    "rules_url": "https://kg.vgs.no/sok-skoleplass/sok-pa-videregaende-pa-kg/inntaksreglement-for-videregaende-skole/",
+    "pupil_year": "2025-26",
+    "programmes": [
+     {
+      "code": "STUSP1",
+      "category": "ST",
+      "name": "Studiespesialisering",
+      "level": "Vg1",
+      "pupils": 180
+     },
+     {
+      "code": "STSSA2",
+      "category": "ST",
+      "name": "Språk, samfunnsfag og økonomi",
+      "level": "Vg2",
+      "pupils": 118
+     },
+     {
+      "code": "STREA2",
+      "category": "ST",
+      "name": "Realfag",
+      "level": "Vg2",
+      "pupils": 60
+     },
+     {
+      "code": "STSSA3",
+      "category": "ST",
+      "name": "Språk, samfunnsfag og økonomi",
+      "level": "Vg3",
+      "pupils": 129
+     },
+     {
+      "code": "STREA3",
+      "category": "ST",
+      "name": "Realfag",
+      "level": "Vg3",
+      "pupils": 55
+     }
+    ],
+    "figures": [
+     {
+      "year": "2025/26",
+      "scope": "vg1",
+      "applicants": 549,
+      "source": "https://www.nrk.no/rogaland/rekordmange-sokere-til-kristne-videregaende-skoler.-tryggheim-vgs-har-over-1000-sokere-1.17321759",
+      "source_name": "nrk.no"
+     },
+     {
+      "year": "2024/25",
+      "scope": "vg1",
+      "applicants": 623,
+      "source": "https://www.nrk.no/rogaland/rekordmange-sokere-til-kristne-videregaende-skoler.-tryggheim-vgs-har-over-1000-sokere-1.17321759",
+      "source_name": "nrk.no"
+     }
+    ],
+    "fee": {
+     "min": 26000,
+     "max": 26000,
+     "per": "year",
+     "source": "https://kg.vgs.no/informasjon/skolepenger/",
+     "year": "2026/27"
+    }
+   }
+  },
+  {
+   "name": "Natur videregående skole",
+   "fylke": "Oslo",
+   "fylkesnummer": "03",
+   "kommune": "Oslo",
+   "orgnr": "974714426",
+   "url": "https://natur.vgs.no/",
+   "address": "Strømsveien 323A, 1081, OSLO",
+   "lat": 59.9362,
+   "lon": 10.88051,
+   "round": null,
+   "programs": [],
+   "nsr_name": "Natur videregående skole Sti",
+   "priv": {
+    "ranking": "grades",
+    "channel": "vigo",
+    "deadline": "03-01",
+    "rolling": false,
+    "rules_url": "https://natur.vgs.no/wp-content/uploads/2026/10/Inntaksreglement-2027.pdf",
+    "pupil_year": "2025-26",
+    "programmes": [
+     {
+      "code": "NANAB1",
+      "category": "NA",
+      "name": "Naturbruk",
+      "level": "Vg1",
+      "pupils": 41
+     },
+     {
+      "code": "NAHDF2",
+      "category": "NA",
+      "name": "Heste- og dyrefag",
+      "level": "Vg2",
+      "pupils": 15
+     },
+     {
+      "code": "NALGA2",
+      "category": "NA",
+      "name": "Landbruk og gartnernæring",
+      "level": "Vg2",
+      "pupils": 13
+     },
+     {
+      "code": "NANAB3",
+      "category": "NA",
+      "name": "Studieforberedende Vg3 innen naturbruk",
+      "level": "Vg3",
+      "pupils": 19
+     }
+    ],
+    "fee": {
+     "min": 32000,
+     "max": 32000,
+     "per": "year",
+     "source": "https://natur.vgs.no/sok-natur/",
+     "year": "2027/28"
+    }
+   },
+   "photo": "https://natur.vgs.no/wp-content/uploads/2026/04/Linderud-1536x1152.jpeg",
+   "photo_source": "site",
+   "photo_page": "https://natur.vgs.no/stolpejakt-linderud/",
+   "photo_credit": "Foto: Natur videregående skole",
+   "photo_license": "© Natur videregående skole"
+  }
+ ]
+}

@@ -30,7 +30,7 @@ describe('resolving names', () => {
     expect((resolveProgram(s, 'Studiespesialisering (Vg1)') as any).prog).toMatchObject({ program: 'Studiespesialisering', level: 'Vg1' });
   });
   it('says so when a county has no data', () => {
-    expect(countyFacts('Vestfold')).toMatchObject({ in_poengkart: false });
+    expect(countyFacts('Østfold')).toMatchObject({ in_poengkart: false });
     expect(countyFacts('Oslo')).toMatchObject({ in_poengkart: true });
   });
 });
@@ -87,7 +87,7 @@ describe('tools', () => {
       .toEqual({ ok: true, action: { type: 'filter', fylke: 'Oslo', cat: 'EL', view: 'list' } });
     expect(await run(t.set_filters, { fylke: 'Hele landet', utdanningsprogram: 'alle' }))
       .toEqual({ ok: true, action: { type: 'filter', fylke: 'all', cat: 'all' } });
-    expect(await run(t.set_filters, { fylke: 'Vestfold' })).toMatchObject({ ok: false });
+    expect(await run(t.set_filters, { fylke: 'Østfold' })).toMatchObject({ ok: false });
     expect(await run(t.set_filters, { utdanningsprogram: 'trolldom' })).toMatchObject({ ok: false });
     expect(await run(t.set_filters, {})).toMatchObject({ ok: false });
   });
@@ -142,5 +142,38 @@ describe('eval graders', () => {
   it('tells Norwegian from English', () => {
     expect(detectLang('Du har god sjanse på skolen, og det er ikke umulig.')).toBe('no');
     expect(detectLang('She has a good chance at this school and you can apply.')).toBe('en');
+  });
+});
+
+// private.json in the fixture: Kristelig Gymnasium (Oslo, own form, applicant
+// counts), Natur (Oslo, vigo) and Akademiet VGS Sandvika (Akershus)
+describe('private schools', () => {
+  const screen = (o = {}) => ScreenSchema.parse({ lang: 'no', points: 45, ...o });
+  it('gives a private school\'s own facts and never a threshold or a chance', async () => {
+    const r: any = await run(makeTools(screen()).private_schools, { query: 'Kristelig' });
+    expect(r.total).toBe(1);
+    const s = r.schools[0];
+    expect(s).toMatchObject({ school: 'Kristelig Gymnasium', private: true, fylke: 'Oslo', link: '/oslo/kristelig-gymnasium',
+      apply_through: expect.stringMatching(/own application form, not vigo/), poenggrense: expect.stringMatching(/^none published/) });
+    expect(s.applicants?.length).toBeGreaterThan(0);
+    expect(JSON.stringify(r)).not.toMatch(/"chance"|expected_threshold/);
+  });
+  it('filters by county and utdanningsprogram, and says how to apply', async () => {
+    const r: any = await run(makeTools(screen()).private_schools, { fylke: 'Oslo', utdanningsprogram: 'naturbruk' });
+    expect(r.schools.map((x: any) => x.school)).toEqual(['Natur videregående skole']);
+    expect(r.schools[0].apply_through).toBe('vigo.no');
+    expect((await run(makeTools(screen()).private_schools, { fylke: 'Akershus' })).schools.map((x: any) => x.school)).toEqual(['Akademiet VGS Sandvika']);
+  });
+  it('turns a private school away from the threshold tools and the wish list, but opens its card', async () => {
+    const t = makeTools(screen());
+    expect(await run(t.school_details, { school: 'Kristelig Gymnasium' })).toMatchObject({ error: /private school/, private_school: { private: true } });
+    expect(await run(t.add_wish, { school: 'Kristelig Gymnasium', programme: 'ST' })).toMatchObject({ ok: false, error: /private school/ });
+    expect(await run(t.open_school, { school: 'Kristelig Gymnasium' }))
+      .toMatchObject({ ok: true, action: { type: 'open', f: 'Oslo', s: 'Kristelig Gymnasium', priv: true } });
+  });
+  it('tells a public-school search that private schools match too', async () => {
+    const r: any = await run(makeTools(screen()).search_schools, { fylke: 'Oslo', utdanningsprogram: 'ST' });
+    expect(r.private_schools_also).toMatch(/^1 private school/);
+    expect((await run(makeTools(screen()).search_schools, { fylke: 'Oslo', utdanningsprogram: 'EL' })).private_schools_also).toBeUndefined();
   });
 });

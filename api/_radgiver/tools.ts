@@ -15,8 +15,9 @@ import { z } from 'zod';
 import { progKeyMap } from '../../web/src/forecast.ts';
 import { schoolNewest, staleBefore, slug } from '../../web/src/helpers.ts';
 import {
-  CATS, type Cats, countyFacts, currentPrograms, data, findCategory, findFylke, programSummary, resolveProgram,
-  resolveSchool, schoolCard, siteLink, wishChance, words, CHANCE_CAP_PCT, SCHOOLS_PER_PROGRAMME,
+  CATS, type Cats, countyFacts, currentPrograms, data, findCategory, findFylke, privateCard, privateOffer, privateSchools,
+  programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, siteLink, wishChance, words, CHANCE_CAP_PCT,
+  SCHOOLS_PER_PROGRAMME,
 } from './data.ts';
 import type { Program, School } from '../../web/src/types.ts';
 
@@ -67,7 +68,18 @@ function schoolOrError(name: string, fylke?: string | null) {
   const m = resolveSchool(name, fylke);
   if ('school' in m) return { school: m.school };
   if ('ambiguous' in m) return { error: `"${name}" matches several schools; ask which one, or pass fylke.`, candidates: m.ambiguous.map(schoolCard) };
-  return { error: `No school in Poengkart matches "${name}"${fylke ? ` in ${fylke}` : ''}. Try search_schools.` };
+  const pv = resolvePrivate(name, fylke);
+  if (pv && !Array.isArray(pv)) return { error: PRIVATE_NOTE(pv.name), private_school: privateCard(pv) };
+  return { error: `No school in Poengkart matches "${name}"${fylke ? ` in ${fylke}` : ''}. Try search_schools, or private_schools for a private one.` };
+}
+const PRIVATE_NOTE = (n: string) => `${n} is a private school: it runs its own intake and publishes no poenggrense, so Poengkart has no threshold, forecast or chance for it and it cannot go on the wish list here. Use private_schools for what it states about applying.`;
+
+/** How many private schools match the same county, place and programme, so a
+    public-school answer can say they exist. */
+function privateAlso(f: { fylke: string } | null, cat: Cats | null, centre: { lat: number; lon: number } | null, radius = 30) {
+  const n = privateSchools().filter(s => (!f || s.fylke === f.fylke) && (!cat || privateOffer(s, cat).some(x => x.level === 'Vg1'))
+    && (!centre || km(centre, s) <= radius)).length;
+  return n ? { private_schools_also: `${n} private school(s) match too; they publish no poenggrense and run their own intake (private_schools lists them)` } : {};
 }
 function programOrError(s: School, txt: string) {
   const m = resolveProgram(s, txt);
@@ -133,7 +145,7 @@ export function makeTools(screen: Screen, said?: string) {
           .filter(s => !q.length || q.every(w => [...words(s.name), ...words(s.kommune || ''), ...words(s.sted || '')].some(n => n.startsWith(w))));
         const rows = pool.map(s => ({ s, d: centre ? km(centre, s) : 0 })).sort((a, b) => a.d - b.d || a.s.name.localeCompare(b.s.name, 'nb'));
         return {
-          total: rows.length,
+          total: rows.length, ...privateAlso(f, cat, centre),
           schools: rows.slice(0, limit).map(({ s, d }) => ({
             ...schoolCard(s), distance_km: centre ? d : undefined,
             vg1_utdanningsprogram: [...new Set(currentPrograms(s).map(p => p.category))].map(c => CATS[c as Cats]?.no || c),
@@ -221,6 +233,7 @@ export function makeTools(screen: Screen, said?: string) {
         for (const k of ['fylke', 'level', 'forecast_year'])
           if (pick.length && pick.every(r => r[k] === pick[0][k])) { shared[k] = pick[0][k]; pick = pick.map(({ [k]: _, ...r }) => r); }
         return { ...guessNote(), grade_average_used: pointsLabel(p), ...shared, within_km: radius, total: rows.length, band_counts,
+                 ...(cat ? privateAlso(f, cat, centre, radius || max_km || 30) : {}),
                  note: rows.length > pick.length ? `showing ${pick.length} of ${rows.length}; ask with near/max_km or a higher limit for more` : undefined,
                  rows: pick };
       },
@@ -256,6 +269,38 @@ export function makeTools(screen: Screen, said?: string) {
           chance_at_least_one: n ? `${Math.min(Math.round((1 - none) * 100), CHANCE_CAP_PCT)}%${1 - none > CHANCE_CAP_PCT / 100 ? ' or more' : ''}` : undefined,
           chance_note: n < rows.length ? `${rows.length - n} wish(es) have no forecast and are left out of the combined figure.` : undefined,
           flags,
+        };
+      },
+    }),
+
+    private_schools: defTool({
+      description: 'Private upper-secondary schools (friskoler): by name, place, county and/or Vg1 utdanningsprogram. They run their own intake and publish no poenggrense, so there is no threshold, forecast or chance, and they cannot go on the wish list; this gives what each school states: what admission is based on, how and by when to apply, school fee, programmes with pupil counts, and applicant counts where published. One match by name returns the full card.',
+      inputSchema: z.object({
+        query: z.string().max(80).optional().describe('words of the school name'),
+        near: z.string().max(60).optional().describe('a kommune or town; results are sorted by distance from it'),
+        fylke: z.string().max(40).optional(),
+        utdanningsprogram: z.string().max(60).optional().describe('code (ST, HS, ID…) or name'),
+        limit: z.number().int().min(1).max(12).default(8),
+      }),
+      execute: async ({ query, near, fylke, utdanningsprogram, limit }) => {
+        const f = findFylke(fylke);
+        if (fylke && !f) return countyFacts(fylke);
+        const cat = findCategory(utdanningsprogram);
+        if (utdanningsprogram && !cat) return { error: `Unknown utdanningsprogram "${utdanningsprogram}".`, known: Object.values(CATS).map(c => c.no) };
+        const centre = near ? placeCentre(near) : null;
+        if (near && !centre) return { error: `No school stands in a kommune or town called "${near}". Try the nearest larger town, or a county.` };
+        let pool = privateSchools().filter(s => (!f || s.fylke === f.fylke) && (!cat || privateOffer(s, cat).some(x => x.level === 'Vg1')));
+        if (query) {
+          const r = resolvePrivate(query, f?.fylke);
+          if (!r) return { total: 0, note: `No private school in Poengkart matches "${query}"${f ? ' in ' + f.fylke : ''}.` };
+          pool = (Array.isArray(r) ? r : [r]).filter(s => pool.includes(s));
+        }
+        const rows = pool.map(s => ({ s, d: centre ? km(centre, s) : 0 })).sort((a, b) => a.d - b.d || a.s.name.localeCompare(b.s.name, 'nb'));
+        const full = rows.length === 1 && !!query;
+        return {
+          total: rows.length,
+          note: 'Private schools publish no poenggrense: never give or estimate one, and never a chance of a place. Facts below are what the school states.',
+          schools: rows.slice(0, limit).map(({ s, d }) => ({ ...privateCard(s, full), distance_km: centre ? d : undefined })),
         };
       },
     }),
@@ -370,7 +415,12 @@ export function makeTools(screen: Screen, said?: string) {
       inputSchema: z.object({ school: z.string().max(120), fylke: z.string().max(40).optional() }),
       execute: async ({ school, fylke }) => {
         const r = schoolOrError(school, fylke);
-        if (!r.school) return { ok: false, ...r };
+        if (!r.school) {
+          // a private school has an info sheet of its own on the page
+          const pv = resolvePrivate(school, fylke);
+          if (pv && !Array.isArray(pv)) return { ok: true, action: { type: 'open', f: pv.fylke, s: pv.name, priv: true }, opened: pv.name, link: siteLink(pv), private: true };
+          return { ok: false, ...r };
+        }
         return { ok: true, action: { type: 'open', f: r.school.fylke, s: r.school.name }, opened: r.school.name, link: siteLink(r.school) };
       },
     }),

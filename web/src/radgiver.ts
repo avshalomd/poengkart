@@ -103,6 +103,10 @@ function changed() {
 /* ---------- screen actions ---------- */
 
 const schoolOf = (f: string, s: string) => S.DATA?.schools.find(x => x.fylke === f && x.name === s) || null;
+const privOf = (f: string, s: string) => S.PRIV.find(x => x.fylke === f && x.name === s) || null;
+/** a school's address, public or private (a private school's sheet opens over the map) */
+const anyBySlug = (f: string, n: string): School | null =>
+  schoolBySlug(f, n) || S.PRIV.find(x => schoolPath(x) === `/${f}/${n}`) || null;
 const progOf = (s: School, k: string) => s.programs.find(p => progKeyMap(s).get(p) === k) || null;
 const wishIndex = (a: { f: string; s: string; k: string }) => S.choices.findIndex(c => c.f === a.f && c.s === a.s && c.k === a.k);
 function moveTo(i: number, to: number) {
@@ -124,7 +128,7 @@ function applyActions() {
 }
 
 function act(a: any, id: string) {
-  const s = a.f && schoolOf(a.f, a.s);
+  const s = a.f && (a.priv ? privOf(a.f, a.s) : schoolOf(a.f, a.s));
   if (a.type === 'add' && s) {
     const p = progOf(s, a.k);
     if (!p || isChosen(s, p)) return;
@@ -190,7 +194,7 @@ function allowedHref(u: string): { href: string; school?: School } | null {
   if (m) {
     let f = m[1], n = m[2];
     try { f = decodeURIComponent(f); n = decodeURIComponent(n); } catch (e) { return null; }
-    const s = schoolBySlug(slug(f), slug(n));
+    const s = anyBySlug(slug(f), slug(n));
     return s ? { href: schoolPath(s), school: s } : null;
   }
   let url: URL;
@@ -411,7 +415,7 @@ export function initRadgiver() {
     if (el.dataset.school) {
       e.preventDefault();
       const [, f, s] = el.dataset.school.split('/');
-      const school = schoolBySlug(f, s);
+      const school = anyBySlug(f, s);
       if (school) showSchool(school);
     }
   });

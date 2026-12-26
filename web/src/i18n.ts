@@ -65,9 +65,9 @@ export const T = {
   chatSugHow: { no: 'Hvordan bør jeg rangere ønskene?', en: 'How should I rank my wishes?' },
   chatTool: {
     no: { search_schools: 'Søker etter skoler …', school_details: 'Ser på skolen …', compare_schools: 'Sammenligner skoler …',
-          check_wishes: 'Sjekker ønskelista …', county_info: 'Sjekker reglene i fylket …' },
+          check_wishes: 'Sjekker ønskelista …', county_info: 'Sjekker reglene i fylket …', private_schools: 'Ser på private skoler …' },
     en: { search_schools: 'Searching schools …', school_details: 'Looking at the school …', compare_schools: 'Comparing schools …',
-          check_wishes: 'Checking your wishes …', county_info: 'Checking the county’s rules …' },
+          check_wishes: 'Checking your wishes …', county_info: 'Checking the county’s rules …', private_schools: 'Looking at private schools …' },
   },
   chatDidAdd: { no: (n, x) => `Lagt til som ønske ${n}: ${x}`, en: (n, x) => `Added as wish ${n}: ${x}` },
   chatDidRemove: { no: x => `Fjernet fra ønskelista: ${x}`, en: x => `Removed from your wishes: ${x}` },
