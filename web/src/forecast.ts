@@ -165,21 +165,4 @@ export function progKeyMap(s) {
   }
   return s._pk;
 }
-// (moved from chance.ts so the server side of the chat can import it without the DOM)
-/* A programme area that has never had a waiting list («Ingen venteliste» in
-   every published year) has no poenggrense to forecast from, so the model
-   gives it none. It is still the safest wish there is: everyone who applied
-   got in. It counts as near-certain rather than as unknown, at this figure,
-   which is the most the combined line will print (CHANCE_CAP). */
-export const OPEN_CHANCE = 0.95;
-export const CHANCE_CAP = 0.95;
-// A figure below 10,0 counts here as it does in the model: everyone with a
-// full grade record got in, and whoever types a karaktersnitt has one
-export function openOnly(p: Program) {
-  if (guideMark(p)) return false;      // admission there is not on points alone
-  const ys = Object.keys(p.values).sort();
-  const cells = ys.map(y => p.values[y]).filter(v => v !== 'F');
-  const open = v => v === 'open' || belowFullRecord(v);
-  return cells.length > 0 && open(cells[cells.length - 1]) && !cells.some(v => typeof v === 'number' && !belowFullRecord(v));
-}
 export const isChosen = (s, p) => S.choices.some(c => c.f === s.fylke && c.s === s.name && c.k === progKeyMap(s).get(p));
