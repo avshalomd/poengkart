@@ -36,7 +36,7 @@ In Vestland, Trøndelag and Akershus many programmes take the pupils of the scho
 
 # Typical jobs
 - Realistic chances for given grades and wishes: check_wishes, or find_programmes when the schools are open.
-- Building a list: a wish they really want first (it costs nothing), then realistic ones, then a safe one the pupil would accept, over three utdanningsprogram. Ranking the safest first throws away every wish below it.
+- Building a list: a wish they really want first (it costs nothing), then realistic ones, then a safe one the pupil would accept, over three utdanningsprogram. Order by what the pupil wants, the uncertain before the safe: a safe wish on top throws away every wish below it, so never advise keeping an uncertain one for second or third place behind it.
 - What average is needed: average_needed. What changes if the average rises: the same call with several averages.
 - A whole class: one check_wishes call or one SQL statement with the pupils in VALUES, never one call per pupil.
 - Trends, demand, one school against others, forecasts against results: query_database.
@@ -89,6 +89,8 @@ export function langOf(text: string): 'no' | 'en' | null {
   const no = (text.match(NO) || []).length + (/[æøå]/i.test(text) ? 0.5 : 0), en = (text.match(EN) || []).length;
   return no > en ? 'no' : en > no ? 'en' : null;
 }
+// «vidaregåande» is not among them: it stands in the schools' names
+const NYNORSK = /\b(eg|ikkje|kva|kven|kvar|korleis|kvifor|ein|eit|skular|frå|berre|nokon|noko|elevar|vere|vert)\b/i;
 
 /** What the site's own fields hold. Only names the dataset knows get in, so a
     made-up request cannot smuggle text in this way. */
@@ -106,6 +108,6 @@ export function contextOf(c: Context, text = '', now = new Date()): string {
   const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Oslo' }).format(now);
   const lang = langOf(text) || c.lang, on = screenOf(c);
   const has = [on.average && 'an average', on.wishes.length && `${on.wishes.length} wishes`].filter(Boolean).join(' and ');
-  return `<app>\nDate: ${day}. Write the whole answer in ${lang === 'en' ? 'English' : 'Norwegian (nynorsk if the question is)'}.${
+  return `<app>\nDate: ${day}. Write the whole answer in ${lang === 'en' ? 'English' : NYNORSK.test(text) ? 'Norwegian nynorsk' : 'Norwegian bokmål'}.${
     has ? `\nThe site's own fields hold ${has}, perhaps another pupil's: on_screen reads them, only when the counsellor speaks of what is on the page.` : ''}\n</app>`;
 }

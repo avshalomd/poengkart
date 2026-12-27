@@ -234,6 +234,8 @@ describe('small print', () => {
     expect(langOf('4,2?')).toBeNull();
     const c = { lang: 'no' as const, average: null, home: null, wishes: [] };
     expect(contextOf(c, 'What are the chances at Ullern?')).toContain('in English');
-    expect(contextOf(c, '4,2?')).toContain('in Norwegian');
+    expect(contextOf(c, '4,2?')).toContain('in Norwegian bokmål');
+    expect(contextOf(c, 'Sjansen på Voss vidaregåande skule?')).toContain('bokmål');
+    expect(contextOf(c, 'Kva snitt trengst på Voss gymnas?')).toContain('nynorsk');
   });
 });
