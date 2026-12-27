@@ -22,14 +22,20 @@ function readBy(messages: any[]): string {
   return JSON.stringify(messages.map(m => m.role === 'assistant' ? m.content.filter((b: any) => b.type !== 'text' && b.type !== 'thinking') : m.content));
 }
 async function run(c: Case) {
+  const context = { lang: 'no' as const, average: null, home: null, wishes: [], ...c.screen };
+  let usd = 0, history: any[] = [];
+  for (const q of c.before || []) for await (const o of ask({ history, text: q, context, spent: u => { usd += u; } })) {
+    if (o.t === 'done') history = [...history, ...o.append];
+    else if (o.t === 'error') return { id: c.id, pass: false, fails: [`«${q}» ended with ${JSON.stringify(o)}`], usd, seconds: 0, first: 0, tools: [], ask: c.ask, text: '' };
+  }
   const t0 = Date.now(), tools: string[] = [];
-  let text = '', usd = 0, first = 0, end: Out | null = null;
-  for await (const o of ask({ history: [], text: c.ask, context: { lang: 'no', average: null, home: null, wishes: [], ...c.screen }, spent: u => { usd += u; } })) {
+  let text = '', first = 0, end: Out | null = null;
+  for await (const o of ask({ history, text: c.ask, context, spent: u => { usd += u; } })) {
     if (o.t === 'text') { first ||= Date.now() - t0; text += o.d; }
     else if (o.t === 'step') tools.push(o.name);
     else if (o.t === 'done' || o.t === 'error') end = o;
   }
-  const fails = end?.t === 'done' ? failures(c, text, tools, [c.ask, readBy(end.append)]) : [`ended with ${JSON.stringify(end)}`];
+  const fails = end?.t === 'done' ? failures(c, text, tools, [c.ask, ...(c.before || []), readBy([...history, ...end.append])]) : [`ended with ${JSON.stringify(end)}`];
   return { id: c.id, pass: !fails.length, fails, usd, seconds: (Date.now() - t0) / 1000, first: first / 1000, tools, ask: c.ask, text };
 }
 

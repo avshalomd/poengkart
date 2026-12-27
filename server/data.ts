@@ -241,7 +241,7 @@ export function schoolCard(s: School) {
    tool carries with them. */
 /** How many schools a county lets one applicant list per utdanningsprogram,
     where a counsellor source states it (docs/radgiver-research.md, 3a; the
-    counties change it, so a flag says "check", it does not refuse). */
+    counties can change it: look here when the weekly rules check finds a new § on it). */
 export const SCHOOLS_PER_PROGRAMME: Record<string, number> = { Rogaland: 3, Oslo: 6, Buskerud: 10 };
 
 export const COUNTY_MODEL: Record<string, string> = {

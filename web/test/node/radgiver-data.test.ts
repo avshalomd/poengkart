@@ -126,7 +126,21 @@ describe('the tools', () => {
     const st = find('Bjertnes', 'Studiespesialisering');
     expect(listFlags([st], [0.1])).toEqual([]);
     expect(listFlags([st, find('Bjertnes', 'Elektro og datateknologi')], [0.1, 0.8]).join(' ')).toMatch(/order is right/);
-    expect(listFlags([st, find('Bjertnes', 'Elektro og datateknologi')], [0.8, 0.1]).join(' ')).not.toMatch(/order is right/);
+    expect(listFlags([st, find('Bjertnes', 'Elektro og datateknologi')], [0.8, 0.1]).join(' ')).not.toMatch(/order is right|uncertain first/);
+    expect(listFlags([st, find('Drammen', 'Studiespesialisering')], [0.8, 0.1]).join(' ')).toMatch(/uncertain first: Drammen.*, Bjertnes/);
+  });
+  it('say once that a list needs three programmes, and never propose more schools than the county allows', async () => {
+    const schools = ['Dalane', 'Gand', 'Randaberg', 'Godalen'].map(school => ({ school, fylke: 'Rogaland', programme: 'Elektro og datateknologi' }));
+    const four = await run('check_wishes', { pupils: [{ label: 'A', average: 3.2, wishes: schools }] });
+    expect(four.pupils[0].flags.join(' ')).toMatch(/4 schools .* allows 3 .* not a list to propose/);
+    const again: any = makeTools(undefined, undefined, true).find(t => t.name === 'check_wishes'), r = JSON.parse(await again.run({ pupils: [{ label: 'A', average: 3.2, wishes: schools.slice(0, 3) }] }));
+    expect(r.different_utdanningsprogram_of_the_3_a_vg1_list_needs).toBeUndefined();
+    expect(r.pupils[0].flags.join(' ')).toMatch(/leave it out/);
+  });
+  it('count schools apart from programmes, and say whom a chance is for', async () => {
+    const r = await run('find_programmes', { programme: 'EL', near: 'Stavanger', average: 3.2 });
+    expect(r.matches).toBeGreaterThan(parseInt(r.schools)); expect(r.chances_are_for).toMatch(/lives in the county/); expect(r.safe_last_wish).toMatch(/%: a safe/);
+    expect((await run('find_programmes', { programme: 'ST', fylke: 'Vestland', average: 4 })).chances_are_for).toMatch(/own area/);
   });
   it('say what a list breaks', () => {
     const rows = [find('Bjertnes', 'Elektro og datateknologi'), find('Bjertnes', 'Helse- og oppvekstfag'), find('Drammen', 'Idrettsfag'), find('Bjertnes', 'Salg, service og reiseliv')];
