@@ -29,6 +29,6 @@ for (const lang of ls.split(',')) for (const font of fs_.split(',')) {
       snap(`${out}/${tag}-${n}`);
     } catch (e) { res.push({ tag, state: n, k: 'STEP FAILED', at: '', text: '', d: String(e.message).slice(0, 200) }); }
   }
-  fs.writeFileSync(`${out}/${sys}-${id}.json`, JSON.stringify(res)); console.log(tag, res.length);
+  fs.writeFileSync(`${out}/${sys}-${id}.json`, JSON.stringify(res)); console.log(new Date().toISOString(), tag, res.length);
 }
 process.exit(0);
