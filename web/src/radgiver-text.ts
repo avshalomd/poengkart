@@ -57,13 +57,13 @@ export const TX = {
       ['En hel klasse', 'Her er klassen min, uten navn. Hvem mangler et trygt ønske?\nA: 3,2, helse på Gand, bygg på Gand\nB: 4,4, studiespesialisering på St. Olav, idrett på Bryne\nC: 2,9, elektro på Godalen'],
       ['Snittet som trengs', 'Hvilket snitt trengs for 70 % sjanse på studiespesialisering ved hver av skolene i Oslo?'],
       ['Regler og frister', 'En elev i Rogaland vil søke med fortrinnsrett. Hvilken frist gjelder, og hva må skolen dokumentere?'],
-      ['Utvikling', 'Hvor i Rogaland har poenggrensen for helse- og oppvekstfag steget mest siden 2022?'],
+      ['Utvikling som graf', 'Vis en graf over poenggrensen for studiespesialisering på Ullern, Foss og Elvebakken siden 2019.'],
       ['Hvor sikre er prognosene', 'Hvor godt har prognosene truffet i Oslo de siste årene?']],
     en: [['Realistic schools', 'A pupil with an average of 3.8 wants electrical (elektro) in the Stavanger area. Which schools are realistic, and what is a safe third wish?'],
       ['A whole class', 'Here is my class, without names. Who lacks a safe wish?\nA: 3.2, health at Gand, construction at Gand\nB: 4.4, studiespesialisering at St. Olav, sports at Bryne\nC: 2.9, elektro at Godalen'],
       ['The average needed', 'What average gives a 70% chance of studiespesialisering at each school in Oslo?'],
       ['Rules and deadlines', 'A pupil in Rogaland will apply with fortrinnsrett. Which deadline applies, and what must the school document?'],
-      ['Trends', 'Where in Rogaland has the threshold for health and childhood (helse- og oppvekstfag) risen most since 2022?'],
+      ['Trends in a chart', 'Show a chart of the threshold for studiespesialisering at Ullern, Foss and Elvebakken since 2019.'],
       ['How sure the forecasts are', 'How close have the forecasts been in Oslo in recent years?']],
   },
   ask: { no: 'Skriv et spørsmål', en: 'Write a question' },
@@ -95,10 +95,17 @@ export const TX = {
   how: { no: n => n === 1 ? 'Bygger på ett oppslag' : `Bygger på ${n} oppslag`, en: n => n === 1 ? 'Based on one look-up' : `Based on ${n} look-ups` },
   steps: {
     no: { query_database: 'Spør databasen', find_programmes: 'Finner skoler', school_details: 'Slår opp skolen', check_wishes: 'Regner ut sjansene', average_needed: 'Regner ut snittet som trengs',
-      county_info: 'Ser hvordan fylket tar inn', find_rules: 'Leser regelverket', private_schools: 'Ser på privatskolene', on_screen: 'Ser på ønskelisten din', set_wish_list: 'Fyller ut ønskene', web_fetch: 'Leser en offisiell side' } as Record<string, string>,
+      county_info: 'Ser hvordan fylket tar inn', find_rules: 'Leser regelverket', private_schools: 'Ser på privatskolene', draw_chart: 'Tegner en graf', forecast_report: 'Leser rapporten om prognosene', on_screen: 'Ser på ønskelisten din', set_wish_list: 'Fyller ut ønskene', web_fetch: 'Leser en offisiell side' } as Record<string, string>,
     en: { query_database: 'Asking the database', find_programmes: 'Finding schools', school_details: 'Looking up the school', check_wishes: 'Working out the chances', average_needed: 'Working out the average needed',
-      county_info: 'Seeing how the county admits', find_rules: 'Reading the regulations', private_schools: 'Looking at private schools', on_screen: 'Reading your wish list', set_wish_list: 'Filling in the wishes', web_fetch: 'Reading an official page' } as Record<string, string>,
+      county_info: 'Seeing how the county admits', find_rules: 'Reading the regulations', private_schools: 'Looking at private schools', draw_chart: 'Drawing a chart', forecast_report: 'Reading the report on the forecasts', on_screen: 'Reading your wish list', set_wish_list: 'Filling in the wishes', web_fetch: 'Reading an official page' } as Record<string, string>,
   },
+
+  /* the charts */
+  chartTable: { no: 'Tallene i grafen', en: 'The figures in the chart' },
+  chartWhat: { no: 'Navn eller år', en: 'Name or year' },
+  chartNone: { no: 'ingen data', en: 'no figure' },
+  chartGaps: { no: 'Der linjen er brutt, finnes det ingen poenggrense for året.', en: 'Where the line is broken, there is no threshold for that year.' },
+  chartAlt: { no: 'Tallene står i tabellen under.', en: 'The figures are in the table below.' },
 
   /* the saved conversations */
   talks: { no: 'Samtaler', en: 'Conversations' },
@@ -142,7 +149,7 @@ export const TX = {
   forget: { no: 'Slett kontoen min', en: 'Delete my account' },
   forgetSure: { no: 'Ja, slett kontoen og alt som er lagret om meg', en: 'Yes, delete the account and everything stored about me' },
 
-  /* the owner's panel */
+  /* the admins' panel */
   members: { no: 'Invitasjoner', en: 'Invitations' },
   inviteLabel: { no: 'E-postadressen til den du vil invitere', en: 'Email address of the person to invite' },
   inviteGo: { no: 'Send invitasjon', en: 'Send invitation' },
@@ -154,8 +161,15 @@ export const TX = {
   colAsked: { no: 'Spørsmål', en: 'Questions' },
   colUsd: { no: 'Denne måneden', en: 'This month' },
   ofCredit: { no: (a, b) => `${a} av ${b} dollar`, en: (a, b) => `${a} of ${b} dollars` },
-  credit: { no: 'Endre kvoten', en: 'Change the credit' },
-  creditLabel: { no: 'Dollar i måneden', en: 'Dollars a month' },
+  change: { no: 'Endre', en: 'Change' },
+  creditLabel: { no: 'Kvote, dollar i måneden', en: 'Credit, dollars a month' },
+  roleLabel: { no: 'Tilgang', en: 'Access' },
+  user: { no: 'Bruker', en: 'User' },
+  admin: { no: 'Administrator', en: 'Administrator' },
+  owner: { no: 'Eier', en: 'Owner' },
+  adminNote: { no: 'En administrator bruker Rådgiver som alle andre, og kan i tillegg invitere brukere og endre kvoten deres.', en: 'An administrator uses Advisor like everybody else, and can also invite users and change their credit.' },
+  already: { no: e => `${e} er allerede invitert. Endre tilgangen og kvoten i listen under.`, en: e => `${e} is already invited. Change the access and the credit in the list below.` },
+  by: { no: e => `Invitert av ${e}`, en: e => `Invited by ${e}` },
   creditBad: { no: n => `Skriv et beløp mellom 0 og ${n} dollar.`, en: n => `Type an amount between 0 and ${n} dollars.` },
   notYet: { no: 'Har ikke logget inn ennå', en: 'Has not signed in yet' },
   resend: { no: 'Send på nytt', en: 'Send again' },

@@ -1,7 +1,7 @@
 # Rådgiver: the invited view
 
 A third view beside the map and the list, for counsellors, head teachers and
-managers in schools, municipalities and counties. The owner invites an email
+managers in schools, municipalities and counties. An admin invites an email
 address; only that address can sign in. Inside is a chat with Claude that reads
 Poengkart's own database, the admission rules and the counties' own pages. It is not for
 pupils, and it is out of the index and the sitemap.
@@ -22,6 +22,24 @@ Every chance the chat gives comes from the same functions the map uses
 (`web/src/forecast.ts`), so the two cannot disagree. While an answer is on its
 way the server streams what it is doing, step by step (`step`, `what`, `ran`),
 and then the words.
+
+### Calculations, charts and the report
+
+- **Calculations** are the database's, never the model's own: `query_database`
+  has `median`, `quantile`, `stdev`, `corr` and `slope` beside SQLite's own
+  functions, and takes figures the counsellor writes (a list of grades, a class) as
+  `VALUES`.
+- **Charts** (`draw_chart`, `server/figure.ts`): the model writes a SELECT and
+  says line, bar or scatter. The rows go from the database to the page, so the
+  figures are not the model's to get wrong, and they cost no output tokens. A
+  chart that would mislead or cannot be read (two values for one year, seven
+  lines, 40 bars) is refused with a reason. `web/src/radgiver-chart.ts` draws it
+  without a library: a year without a poenggrense is a gap, every figure can be
+  opened as a table, and a pupil's points can stand as a line across. At most
+  three to an answer.
+- **How the forecast works** (`forecast_report`, `server/report.ts`): a look-up in
+  `docs/technical-report.md` and `docs/model.md`, so the chat explains the model
+  in the report's words and with its figures.
 
 ### Conversations
 
@@ -99,13 +117,25 @@ In Vercel, for Production:
 | `RESEND_API_KEY` | sends the mails; there already, for the feedback form |
 | `RADGIVER_FROM` | the sender, such as `Poengkart <post@poengkart.no>`. The domain has to be verified with Resend first: until then Resend delivers to the account's own address only |
 | `RADGIVER_REPLY_TO` | where an answer to a mail goes. Whoever gets a mail can see it. Without it answers bounce, as post@poengkart.no has no mailbox |
-| `RADGIVER_ADMINS` | who may invite; `FEEDBACK_TO` when it is not set |
+| `RADGIVER_ADMINS` | the owners, separated by commas; `FEEDBACK_TO` when it is not set |
 | `RADGIVER_MODEL` | `claude-haiku-5-5` when it is not set; `claude-sonnet-5-6` is the step up |
 | `RADGIVER_EFFORT` | `low`, `medium` or `high`; `low` when it is not set |
-| `RADGIVER_CREDIT_USD` | what one person may use in a month: 1, about 700 questions. The admin can set another sum for one person under «Invitasjoner» |
+| `RADGIVER_CREDIT_USD` | what one person may use in a month unless an admin sets another sum: 5, about 3,500 questions |
 | `RADGIVER_MONTH_USD` | the ceiling for everybody together per month (50) |
 
-The admin signs in at `/radgiver` like everybody else and finds «Invitasjoner» there.
+### Who may do what
+
+| | Ask | Invite users, set their credit, remove them | Make or remove an admin, change an admin's credit |
+|---|---|---|---|
+| User | yes | | |
+| Admin | yes | yes | |
+| Owner (in the environment) | yes | yes | yes |
+
+An owner signs in at `/radgiver` like everybody else, without an invitation, and
+finds «Invitasjoner» there. The role and the monthly credit are chosen before the
+invitation goes out, and can be changed in the list afterwards. The server checks
+the rights at each request (`mayManage()` in `access.ts`), so a change holds at
+once. Nobody can take the owner's access away from the page.
 
 Locally, `npm run dev` runs the same server from its source with the variables
 in `.env.local`. Without Resend the mails are printed in the server's log, and
@@ -126,8 +156,9 @@ cache, and $0.50 out (December 2026).
 - At 70,000 tokens the page asks for a new conversation. Over 100,000 Haiku
   costs five times as much per token.
 
-Measured on 27 December 2026 with the 23 cases of `evals/cases.json`: $0.0010
-a question on average, $0.0033 at most, 1 to 16 seconds, and $0.0001 for the
+Measured on 27 December 2026 with the 31 cases of `evals/cases.json`: $0.0011
+a question on average ($0.0014 for the eight on charts, calculations and the
+report), $0.0032 at most, 1 to 16 seconds, and $0.0001 for the
 check for names. `RADGIVER_EFFORT=medium` did not make the answers reliably
 better in any comparison.
 
@@ -185,7 +216,8 @@ costs about a dollar.
 | Someone tries addresses to see who is invited | The answer is the same for all; requests are limited per address and per IP |
 | A code is guessed | Five tries, ten minutes, used once |
 | The bill runs away | Ceilings per ten minutes, each person's monthly credit, and per month for all, counted in the store before each question |
-| Access outlives the need | The owner removes it under «Invitasjoner»; it takes effect at the next request |
+| Access outlives the need | An admin removes it under «Invitasjoner»; it takes effect at the next request |
+| An admin gives themselves more | Only an owner makes admins or changes one, and the ceiling for all holds for everybody |
 
 Not stopped by code: the model can still misread a question or a page, and
 nothing checks an answer before it is shown. The view says that it is a beta, that
@@ -193,11 +225,11 @@ it can be wrong, and that the answers must be checked.
 
 ## What is kept
 
-- Per person: address, name, role, workplace, language, when invited and last
-  here, number of questions and what they cost. «Slett kontoen min» deletes it.
+- Per person: address, name, role, workplace, language, when invited and by whom,
+  when last here, whether an admin, number of questions and what they cost. «Slett kontoen min» deletes it.
 - The conversations, on the person's own account, until they are deleted there or
   a year has passed. Deleting the account, or the owner withdrawing the access,
-  deletes them. Nobody else sees them in the app, the owner included; whoever
+  deletes them. Nobody else sees them in the app, admins and the owner included; whoever
   has the key to the database can read them. The log has error codes,
   never text.
 - The database is Neon's, in Frankfurt. What has run out is removed the next time

@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { firstWords, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
 import {
-  cookieOf, Email, invite, isAdmin, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
+  cookieOf, Email, invite, isAdmin, isOwner, mayManage, member, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
 } from './access.ts';
 import { ask, newClient, titleOf } from './chat.ts';
 import { findIdentity } from './privacy.ts';
@@ -21,8 +21,8 @@ const MAX_BODY = 100_000;
 const PER_10_MIN = 25;
 const cap = (name: string, usd: number) => { const v = Number(process.env[name]); return Number.isFinite(v) && v > 0 ? v : usd; };
 export const MONTH_USD = () => cap('RADGIVER_MONTH_USD', 50);
-/** What one person may use in a month, unless the owner has set another sum. */
-export const CREDIT_USD = () => cap('RADGIVER_CREDIT_USD', 1);
+/** What one person may use in a month, unless an admin has set another sum. */
+export const CREDIT_USD = () => cap('RADGIVER_CREDIT_USD', 5);
 
 const month = () => new Date().toISOString().slice(0, 7);
 const mine = (email: string) => `pk:usd:${month()}:${email}`, all = () => `pk:usd:${month()}`;
@@ -33,13 +33,16 @@ const Lang = z.enum(['no', 'en']).catch('no');
 
 async function me(db: Store, m: Member) {
   const spent = Number(await db.cmd('GET', mine(m.email)) || 0), credit = creditOf(m);
-  return { in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: !!m.joined, admin: isAdmin(m.email),
+  return { in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: !!m.joined, admin: isAdmin(m), owner: isOwner(m.email),
     /** the share of the month's credit that is used */ used: credit > 0 ? Math.min(1, +(spent / credit).toFixed(4)) : 1 };
 }
-/** The owner's list: who, how much this month, and out of what. */
-async function team(db: Store) {
+/** A sum a person can be given, or null. */
+const sum = (v: unknown) => { const n = Number(v); return v != null && v !== '' && n >= 0 && n <= MONTH_USD() ? +n.toFixed(2) : null; };
+/** An admin's list: who, how much this month, out of what, and whom they can change. */
+async function team(db: Store, m: Member) {
   const who = await members(db), spent = who.length ? await db.cmd<(string | null)[]>('MGET', ...who.map(m => mine(m.email)) as [string]) : [];
-  return { members: who.map((m, i) => ({ ...m, credit: creditOf(m), mon: Number(spent[i] || 0) })), month: Number(await db.cmd('GET', all()) || 0), cap: MONTH_USD() };
+  return { members: who.map((x, i) => ({ ...x, credit: creditOf(x), mon: Number(spent[i] || 0), admin: isAdmin(x), owner: isOwner(x.email), can: mayManage(m, x) })),
+    month: Number(await db.cmd('GET', all()) || 0), cap: MONTH_USD(), usual: CREDIT_USD() };
 }
 
 /** Another site's page may not post here with the reader's cookie. */
@@ -98,7 +101,7 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
       await save(db, now);
       return json(200, await me(db, now));
     }
-    // the reader's own record, gone; an admin's comes back by itself
+    // the reader's own record, gone; an owner's comes back by itself
     case 'forget': await revoke(db, m.email); await signOut(db, token); return json(200, { in: false }, setCookie(null, req.url));
     case 'chat': return m.joined ? chat(db, m, b) : json(403, { error: 'profile' });
     case 'talks': return json(200, { talks: await talks(db, m.email) });
@@ -121,25 +124,32 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
     case 'dropall': await dropTalks(db, m.email); return json(200, { talks: [] });
   }
 
-  if (!isAdmin(m.email)) return json(403, { error: 'admin' });
+  if (!isAdmin(m)) return json(403, { error: 'admin' });
+  if (b.do === 'members') return json(200, await team(db, m));
+  const email = Email.safeParse(b.email);
+  if (!email.success) return json(400, { error: 'email' });
+  const target = await member(db, email.data), admin = b.admin === true;
+  if (target && !mayManage(m, target)) return json(403, { error: 'admin' });
   switch (b.do) {
-    case 'members': return json(200, await team(db));
+    // with a role and a credit it is a new person; without them the mail is sent again
     case 'invite': {
-      const email = Email.safeParse(b.email);
-      if (!email.success) return json(400, { error: 'email' });
-      const r = await invite(db, email.data, Lang.parse(b.lang), new URL(req.headers.get('origin') || req.url).origin);
-      return json(200, { sent: r.sent, ...await team(db) });
+      const fresh = b.admin != null || b.usd != null, usd = b.usd == null ? CREDIT_USD() : sum(b.usd);
+      if (fresh && target) return json(409, { error: 'already' });
+      if (usd == null) return json(400, { error: 'credit' });
+      if (!mayManage(m, { email: email.data, admin })) return json(403, { error: 'admin' });
+      const r = await invite(db, email.data, Lang.parse(b.lang), new URL(req.headers.get('origin') || req.url).origin, { admin, credit: usd, by: m.email });
+      return json(200, { sent: r.sent, ...await team(db, m) });
     }
-    case 'revoke': {
-      const email = Email.safeParse(b.email);
-      if (email.success) await revoke(db, email.data);
-      return json(200, await team(db));
-    }
-    case 'credit': {
-      const email = Email.safeParse(b.email), usd = Number(b.usd);
-      if (!email.success || b.usd == null || !(usd >= 0 && usd <= MONTH_USD())) return json(400, { error: 'credit' });
-      await touch(db, email.data, x => { x.credit = +usd.toFixed(2); });
-      return json(200, await team(db));
+    case 'revoke':
+      if (isOwner(email.data)) return json(403, { error: 'admin' });
+      await revoke(db, email.data);
+      return json(200, await team(db, m));
+    case 'change': {
+      const usd = sum(b.usd);
+      if (usd == null) return json(400, { error: 'credit' });
+      if (!mayManage(m, { email: email.data, admin })) return json(403, { error: 'admin' });
+      await touch(db, email.data, x => { x.credit = usd; if (b.admin != null) x.admin = admin; });
+      return json(200, await team(db, m));
     }
   }
   return json(400, { error: 'bad' });

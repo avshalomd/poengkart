@@ -13,6 +13,7 @@ import { okHome } from '../web/src/home.ts';
 import { guideMark, HELD_OUT, isRecent, schoolNewest, staleBefore } from '../web/src/helpers.ts';
 import { predFor, progKeyMap } from '../web/src/forecast.ts';
 import type { Program, School } from '../web/src/types.ts';
+import { fit } from './figure.ts';
 import { CATS, type Cats, cell, chanceAt, data, km, pct, privateSchools, siteLink, words } from './data.ts';
 
 /** What the model is told about the tables; keep it in step with build(). */
@@ -35,7 +36,8 @@ private_schools(name, fylke, kommune, lat, lon, link, website)
 Functions:
   chance(programme_id, average [, home]) -> chance of a place in percent (0-100), NULL where the site gives none. average is a karaktersnitt 1-6. home is where the pupil lives, 'Fylke' or 'Fylke/kommune'; leave it out for a pupil from the school's own area.
   fold(text) -> lower case without å/ø/æ, spaces as '-'; use it to match names: fold(school) LIKE '%' || fold('Foss') || '%' ORDER BY length(school), so that Foss comes before Hønefoss.
-  km(lat1, lon1, lat2, lon2) -> kilometres in a straight line.`;
+  km(lat1, lon1, lat2, lon2) -> kilometres in a straight line.
+  Aggregates besides avg, sum, min, max and count: median(v), quantile(v, 0.9), stdev(v), corr(x, y), slope(x, y) (change in y for each x, such as points a year). NULLs are left out. sqrt, pow, ln and exp are there too.`;
 
 const csv = (path: string): Record<string, string>[] => {
   const rows: string[][] = [];
@@ -121,6 +123,15 @@ function build(dir: string): DatabaseSync {
   d.function('fold', { deterministic: true } as any, ((t: unknown) => t == null ? null : words(String(t), true).join('-')) as any);
   d.function('km', { deterministic: true } as any, ((a: number, b: number, c: number, e: number) =>
     [a, b, c, e].some(v => v == null) ? null : km({ lat: a, lon: b }, { lat: c, lon: e })) as any);
+  const list = { start: () => [] as any, step: (a: any, ...v: any[]) => { if (v.every(x => typeof x === 'number')) a.push(v); return a; } };
+  const over = (name: string, result: (a: number[][]) => number | null) =>
+    d.aggregate(name, { ...list, varargs: true, deterministic: true, result: (a: any) => { const r = a.length ? result(a) : null; return r === null || !Number.isFinite(r) ? null : r; } } as any);
+  const at = (a: number[], q: number) => { a.sort((x, y) => x - y); const i = Math.min(1, Math.max(0, q)) * (a.length - 1), lo = Math.floor(i); return a[lo] + (a[Math.ceil(i)] - a[lo]) * (i - lo); };
+  over('median', a => at(a.map(x => x[0]), 0.5));
+  over('quantile', a => at(a.map(x => x[0]), a[0][1]));
+  over('stdev', a => { const m = a.reduce((s, x) => s + x[0], 0) / a.length; return a.length < 2 ? null : Math.sqrt(a.reduce((s, x) => s + (x[0] - m) ** 2, 0) / (a.length - 1)); });
+  over('corr', a => fit(a as any).correlation);
+  over('slope', a => fit(a as any).slope);
   d.exec('PRAGMA query_only = ON');
   return d;
 }

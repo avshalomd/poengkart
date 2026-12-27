@@ -13,13 +13,14 @@ import { anyBySlug, md, sofar } from './chatmd';
 import { esc, fmtAvg } from './helpers';
 import { identifiers, withLetters } from './identity';
 import { setView } from './listview';
+import { chartHtml, chartTip } from './radgiver-chart';
 import { tx } from './radgiver-text';
 import { listLayout, openSide } from './sidebar';
 import { S } from './state';
 import css from './styles/radgiver.css?inline';
 
-type Me = { in: boolean; email?: string; name?: string; role?: string; work?: string; joined?: boolean; admin?: boolean; used?: number };
-type Member = { email: string; name?: string; role?: string; work?: string; joined?: string; seen?: string; asked?: number; mon?: number; credit?: number };
+type Me = { in: boolean; email?: string; name?: string; role?: string; work?: string; joined?: boolean; admin?: boolean; owner?: boolean; used?: number };
+type Member = { email: string; name?: string; role?: string; work?: string; joined?: string; seen?: string; asked?: number; mon?: number; credit?: number; admin?: boolean; owner?: boolean; can?: boolean; by?: string };
 type Page = 'load' | 'email' | 'code' | 'join' | 'chat' | 'talks' | 'account' | 'members' | 'down';
 /** A conversation on this page. It has no id until the server has given it one. */
 interface Talk { id: string; title: string; turns: Turn[]; full: boolean; run?: AbortController | null; since: number; shown: number }
@@ -34,7 +35,7 @@ let cur = blank(), draft = '', editing = -1;
 const open = new Map<string, Talk>();
 let list: TalkInfo[] | null = null, find = '', menu = '', naming = '', badName = '';
 let swap = '';      // the question with letters for the names that were found in it
-let team: { members: Member[]; month: number; cap: number } | null = null, pay = '';
+let team: { members: Member[]; month: number; cap: number; usual: number } | null = null, pay = '';
 let putBack: { t: Turn; go: () => void } | null = null;
 
 const post = (body: object, signal?: AbortSignal) => fetch('/api/radgiver', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -62,9 +63,11 @@ export async function showAdvisor() {
   el.addEventListener('submit', onSubmit);
   el.addEventListener('input', onInput);
   el.addEventListener('keydown', onKey);
+  el.addEventListener('pointerover', chartTip);
+  el.addEventListener('pointerdown', chartTip);
   el.addEventListener('scroll', e => { if ((e.target as HTMLElement).classList?.contains('talk')) downButton(); }, true);
   let was = '';
-  addEventListener('resize', () => { if (S.view !== 'adv') return; placeRail(); const now = listLayout(); if (now !== was) { was = now; if (page === 'talks' && railed()) go('chat'); else redraw(); } });
+  addEventListener('resize', () => { if (S.view !== 'adv') return; placeRail(); const now = listLayout(); if (now !== was) { was = now; if (page === 'talks' && railed()) go('chat'); else redraw(); } else if (!cur.run && wide !== chartWidth() && cur.turns.some(t => t.charts)) { const y = q('.talk')?.scrollTop || 0; drawAll(); if (q('.talk')) q('.talk')!.scrollTop = y; } });
   redraw();
   const r = await call({ do: 'me' });
   if (r.error) { said = errorText(r.error); go('down'); } else await enter(r);
@@ -166,21 +169,32 @@ function pageHtml(): string {
       <p class="quota">${esc(usedText())}</p><div class="bar" aria-hidden="true"><i style="width:${Math.max(1, Math.round((me.used || 0) * 100))}%"></i></div><form data-form="account" novalidate>${who()}
       <button class="go" type="submit">${esc(tx('save'))}</button>${status()}</form>${terms()}
       <div class="links">${link('out', tx('signOut'))}${link('dropall', tx('dropAll'))}${link('forget', tx('forget'))}</div>`;
-    case 'members': return head(tx('members'), link('chat', tx('back'))) + `<form data-form="invite" novalidate>
+    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))}</p>` : `<form data-form="invite" novalidate>
       ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
-      <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${team ? membersHtml() : `<p class="lead">${esc(tx('loading'))}</p>`}`;
+      ${access('adv-new', false, team.usual)}
+      <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}`);
   }
   return '';
 }
 const day = (iso?: string) => iso ? new Date(iso).toLocaleDateString(locale(), { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
-const usd = (n = 0) => { const s = n.toFixed(2); return S.lang === 'en' ? s : s.replace('.', ','); };
+const usd = (n = 0) => { const s = n.toFixed(Number.isInteger(n) ? 0 : 2); return S.lang === 'en' ? s : s.replace('.', ','); };
+/** What a person is given: a user or an admin (an owner's choice), and dollars a month. */
+const access = (id: string, admin: boolean, credit?: number, owner = false) => (me.owner && !owner ? `<fieldset class="role"><legend>${esc(tx('roleLabel'))}</legend>${
+    ([['user', !admin], ['admin', admin]] as const).map(([k, on]) => `<label><input type="radio" name="${id}-role" value="${k}"${on ? ' checked' : ''}><span>${esc(tx(k))}</span></label>`).join('')}</fieldset>${id === 'adv-new' ? `<p class="note">${esc(tx('adminNote'))}</p>` : ''}` : '')
+  + `<label for="${id}-usd">${esc(tx('creditLabel'))}</label><input id="${id}-usd" class="sum" type="text" inputmode="decimal" autocomplete="off" maxlength="6" value="${usd(credit)}">`;
+/** What the form says, as the server wants it. Nothing about the role where it could not be chosen. */
+function given(f: HTMLElement, id: string) {
+  const s = q<HTMLInputElement>(`#${id}-usd`)!.value.trim(), n = Number(s.replace(',', '.')), r = f.querySelector<HTMLInputElement>('.role [value=admin]');
+  return s && n >= 0 && n <= team!.cap ? { usd: n, ...(r ? { admin: r.checked } : {}) } : null;
+}
 function membersHtml(): string {
   const act = (a: string, e: string, label: string) => `<button type="button" class="lnk" data-do="${a}" data-e="${esc(e)}">${esc(label)}</button>`;
-  return `<p class="note">${esc(tx('spent', usd(team!.month), team!.cap))}</p><div class="tblwrap"><table><thead><tr><th>${esc(tx('colWho'))}</th><th>${esc(tx('colSeen'))}</th><th class="num">${esc(tx('colAsked'))}</th><th class="num">${esc(tx('colUsd'))}</th></tr></thead><tbody>${
-    team!.members.map(m => `<tr><td><b>${esc(m.name || m.email)}</b><span class="sub">${esc(m.joined ? [m.email, (tx('roles') as any)[m.role!], m.work].filter(Boolean).join(', ') : tx('notYet'))}</span>${
-      pay === m.email ? `<form data-form="credit" data-e="${esc(m.email)}" class="inline" novalidate><label for="adv-credit">${esc(tx('creditLabel'))}</label><input id="adv-credit" type="text" inputmode="decimal" maxlength="6" value="${usd(m.credit)}"><button class="go" type="submit">${esc(tx('save'))}</button></form>` : ''}
-      <span class="links">${act('credit', m.email, tx('credit'))}${m.joined ? '' : act('resend', m.email, tx('resend'))}${m.email === me.email ? '' : act('revoke', m.email, tx('revoke'))}</span></td>
-      <td>${esc(day(m.seen))}</td><td class="num">${m.asked || 0}</td><td class="num">${esc(tx('ofCredit', usd(m.mon), usd(m.credit)))}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<p class="note">${esc(tx('spent', usd(team!.month), team!.cap))}</p><div class="tblwrap people"><table><thead><tr><th>${esc(tx('colWho'))}</th><th>${esc(tx('colSeen'))}</th><th class="num">${esc(tx('colAsked'))}</th><th class="num">${esc(tx('colUsd'))}</th></tr></thead><tbody>${
+    team!.members.map(m => `<tr><td><b>${esc(m.name || m.email)}</b>${m.owner || m.admin ? ` <span class="tag">${esc(tx(m.owner ? 'owner' : 'admin'))}</span>` : ''}<span class="sub">${esc(m.joined ? [m.email, (tx('roles') as any)[m.role!], m.work].filter(Boolean).join(', ') : tx('notYet'))}</span>${
+      m.by && m.by !== me.email ? `<span class="sub">${esc(tx('by', m.by))}</span>` : ''}
+      ${m.can ? `<span class="links">${act('change', m.email, tx('change'))}${m.joined ? '' : act('resend', m.email, tx('resend'))}${m.owner ? '' : act('revoke', m.email, tx('revoke'))}</span>` : ''}</td>
+      <td data-l="${esc(tx('colSeen'))}">${esc(day(m.seen))}</td><td class="num" data-l="${esc(tx('colAsked'))}">${m.asked || 0}</td><td class="num" data-l="${esc(tx('colUsd'))}">${esc(tx('ofCredit', usd(m.mon), usd(m.credit)))}</td></tr>${
+      pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
 }
 
 /* ---------- the list of conversations ---------- */
@@ -266,14 +280,17 @@ function workHtml(c: Talk, t: Turn): string {
   return `<ul class="work">${t.steps.map((s, i) => `<li>${s.ok ? MARK.tick : MARK.ring}<span>${esc(stepText(s))}${!now && i === t.steps.length - 1 ? clock : ''}</span></li>`).join('')}${
     now ? `<li>${MARK.ring}<span>${esc(now)}${clock}</span></li>` : ''}</ul>`;
 }
+/** The room a chart has: the column, less its edges. */
+const chartWidth = () => { const el = q('#adv-log'); return Math.round(Math.min(640, el?.clientWidth || 640)); };
+let wide = 0;       // as the charts on the page were drawn
 function turnHtml(c: Talk, i: number): string {
   const t = c.turns[i], last = i === c.turns.length - 1, busy = last && !!c.run;
   const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${putBack?.t === t ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
   const err = t.error ? `<p class="said bad" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
   const how = !busy && t.steps.length ? `<details class="how"><summary>${esc(tx('how', t.steps.length))}</summary><ul class="work">${t.steps.map(s => `<li>${MARK.tick}<span>${esc(stepText(s))}</span></li>`).join('')}</ul></details>` : '';
-  const at = ` data-i="${i}"`;
+  const at = ` data-i="${i}"`, charts = t.charts ? t.charts.map(x => chartHtml(x, wide = chartWidth())).join('') : '';
   return `<div class="ask">${c.run ? '' : round('edit', 'pen', tx('edit'), at)}<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div></div>
-    <div class="bot">${busy && !t.text ? workHtml(c, t) : ''}${md(busy ? sofar(t.text.slice(0, c.shown)) : t.text)}${wishes}${err}${
+    <div class="bot">${charts}${busy && !t.text ? workHtml(c, t) : ''}${md(busy ? sofar(t.text.slice(0, c.shown)) : t.text)}${wishes}${err}${
     busy ? (t.text ? workHtml(c, t) : '') : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
 }
 /** «Hei, Kari», the box to write in, and what one can ask. */
@@ -398,7 +415,7 @@ function event(c: Talk, t: Turn, e: any) {
   if (e.t === 'talk') { c.id = e.id; c.title = e.title; open.set(c.id, c); if (cur === c) try { sessionStorage.setItem(HERE, c.id); } catch (x) {} upsert(c); }
   else if (e.t === 'title') { c.title = e.d; upsert(c); const h = cur === c && q('.bar0 .name'); if (h) h.textContent = c.title; }
   else if (e.t === 'used') me.used = e.d;
-  else if (e.t === 'action') carryOut(c, t, e.action);
+  else if (e.t === 'action' && e.action.type === 'wishes') carryOut(c, t, e.action);
   else { take(t, e); if (e.t === 'done') c.full = e.full; }
   if (cur === c) animate();
 }
@@ -452,11 +469,11 @@ async function onClick(ev: Event) {
     case 'chat': go('chat'); return;
     case 'list': go('talks'); return;
     case 'account': go('account'); return;
-    case 'members': team = null; go('members'); showTeam(await call({ do: 'members' })); return;
+    case 'members': team = null; go('members'); showTeam(await call({ do: 'members' })); if (page === 'members') go('members'); return;
     case 'out': await call({ do: 'out' }); leave(); return;
     case 'forget': if (sure(b, tx('forgetSure')) && !(await call({ do: 'forget' })).error) leave(); return;
     case 'resend': await invite(b.dataset.e!); return;
-    case 'credit': pay = pay === b.dataset.e ? '' : b.dataset.e!; redraw(); q('#adv-credit')?.focus(); return;
+    case 'change': pay = pay === b.dataset.e ? '' : b.dataset.e!; said = ''; redraw(); q('#adv-set-usd')?.focus(); return;
     case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
     // the conversations
     case 'fresh': enterTalk(blank()); return;
@@ -537,26 +554,26 @@ async function onSubmit(ev: Event) {
       const r = await call({ do: 'profile', name: v('adv-name'), role: v('adv-role'), work: v('adv-work'), terms: kind === 'account' || q<HTMLInputElement>('#adv-terms')!.checked });
       if (r.error) say(r.error === 'profile' ? tx('joinBad') : errorText(r.error));
       else if (kind === 'join') await enter(r); else { me = r; say(tx('saved'), false); }
-    } else if (kind === 'credit') {
-      const n = Number(v('adv-credit').replace(',', '.'));
-      const r = v('adv-credit') && n >= 0 ? await call({ do: 'credit', email: f.dataset.e, usd: n }) : { error: 'credit' };
+    } else if (kind === 'change') {
+      const g = given(f, 'adv-set'), r = g ? await call({ do: 'change', email: f.dataset.e, ...g }) : { error: 'credit' };
       if (r.error) say(r.error === 'credit' ? tx('creditBad', team!.cap) : errorText(r.error)); else { pay = ''; say('', false); showTeam(r); }
     } else if (kind === 'invite') {
-      const e = v('adv-invite').toLowerCase();
+      const e = v('adv-invite').toLowerCase(), g = given(f, 'adv-new');
       if (!/^\S+@\S+\.\S+$/.test(e)) { say(tx('inBadEmail')); return; }
-      q<HTMLInputElement>('#adv-invite')!.value = '';
-      await invite(e);
+      if (!g) { say(tx('creditBad', team!.cap)); return; }
+      await invite(e, { admin: false, ...g });
     }
   } finally { btn.disabled = false; }
 }
-async function invite(e: string) {
-  const r = await call({ do: 'invite', email: e, lang: S.lang });
+async function invite(e: string, given: object = {}) {
+  const r = await call({ do: 'invite', email: e, lang: S.lang, ...given });
   bad = !!r.error || !r.sent;
-  said = r.error ? errorText(r.error) : r.sent ? tx('invited', e) : tx('inviteFail', e);
+  if (r.error === 'already') pay = e;
+  said = r.error ? r.error === 'already' ? tx('already', e) : errorText(r.error) : r.sent ? tx('invited', e) : tx('inviteFail', e);
   showTeam(r.error ? team : { ...team, ...r });
 }
 function showTeam(r: any) {
-  if (!r || r.error) { said = errorText(r?.error); bad = true; } else team = { month: 0, cap: 0, ...r };
+  if (!r || r.error) { said = errorText(r?.error); bad = true; } else team = { month: 0, cap: 0, usual: 0, ...r };
   if (page === 'members') redraw();
 }
 function onInput(ev: Event) {

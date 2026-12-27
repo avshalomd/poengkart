@@ -65,24 +65,35 @@ describe('the door', () => {
     expect($('.talk').textContent).toContain('ikke satt opp');
     expect($('#adv-in')).toBeNull();
   });
-  it('shows the invitations to the owner alone, and asks twice before it takes an access away', async () => {
+  it('shows the invitations to an admin alone, and asks twice before it takes an access away', async () => {
     await open();
     expect($('[data-do=members]')).toBeNull();
-    const list = { members: [{ email: 'ola@skole.no', invited: '2026-12-27', credit: 1, mon: 0.25 }], month: 1.5, cap: 50 };
-    answers = { me: { ...ME, admin: true }, members: list, revoke: { members: [] }, credit: { ...list, members: [{ ...list.members[0], credit: 2.5 }] }, invite: { ...list, sent: false } };
+    const list = { members: [{ email: 'ola@skole.no', invited: '2026-12-27', credit: 1, mon: 0.25, can: true }], month: 1.5, cap: 50, usual: 5 };
+    answers = { me: { ...ME, admin: true, owner: true }, members: list, revoke: { members: [] }, change: { ...list, members: [{ ...list.members[0], credit: 2.5 }] }, invite: { ...list, sent: false } };
     document.head.innerHTML = '';
     await open();
     await press('members');
     expect($('.talk').textContent).toContain('1,50 av 50 dollar');
     ($('#adv-invite') as HTMLInputElement).value = 'per@skole.no';
-    $('.col form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle();
+    // the role and the credit are chosen before it goes out: a user with the usual sum unless something else is said
+    expect(($('#adv-new-usd') as HTMLInputElement).value).toBe('5');
+    expect(($('[name=adv-new-role]:checked') as HTMLInputElement).value).toBe('user');
+    ($('#adv-new-usd') as HTMLInputElement).value = '60';
+    const sent = async () => { $('.col form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle(); };
+    await sent();
+    expect($('.said').textContent).toContain('mellom 0 og 50');
+    expect(asked.some(a => a.do === 'invite')).toBe(false);
+    ($('#adv-new-usd') as HTMLInputElement).value = '7,5';
+    ($('[name=adv-new-role][value=admin]') as HTMLInputElement).checked = true;
+    await sent();
+    expect(asked.at(-1)).toMatchObject({ do: 'invite', email: 'per@skole.no', admin: true, usd: 7.5 });
     expect($('.said').textContent).toContain('ble ikke sendt');
     // one person's credit, written the Norwegian way
-    expect($('.talk').textContent).toContain('0,25 av 1,00');
-    await press('credit');
-    ($('#adv-credit') as HTMLInputElement).value = '2,5';
-    $('[data-form=credit]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle();
-    expect(asked.at(-1)).toEqual({ do: 'credit', email: 'ola@skole.no', usd: 2.5 });
+    expect($('.talk').textContent).toContain('0,25 av 1 dollar');
+    await press('change');
+    ($('#adv-set-usd') as HTMLInputElement).value = '2,5';
+    $('[data-form=change]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle();
+    expect(asked.at(-1)).toEqual({ do: 'change', email: 'ola@skole.no', usd: 2.5, admin: false });
     expect($('.talk').textContent).toContain('0,25 av 2,50');
     await press('revoke');
     expect(asked.some(a => a.do === 'revoke')).toBe(false);

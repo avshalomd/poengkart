@@ -6,7 +6,7 @@
 export type Lang = 'no' | 'en';
 export type Mail = { subject: string; text: string };
 
-export function inviteMail(lang: Lang, email: string, origin: string): Mail {
+export function inviteMail(lang: Lang, email: string, origin: string, admin = false): Mail {
   // the address goes after the #, which no server is ever sent
   const link = `${origin}/radgiver#e=${encodeURIComponent(email)}`;
   return lang === 'en' ? {
@@ -18,7 +18,7 @@ You have been invited to Rådgiver on Poengkart, a tool for counsellors, head te
 You can ask about poenggrenser, forecasts and the chances of a place at every school on Poengkart, for one pupil or a whole class. The answers come from Poengkart's own database and from the official sources.
 
 Open ${link}
-and sign in with this address (${email}). You will be sent a code. There is no password.
+and sign in with this address (${email}). You will be sent a code. There is no password.${admin ? '\n\nYou are also an administrator: under "Invitations" you can invite others and set how much each of them can use in a month.' : ''}
 
 Rådgiver is a beta: it can make mistakes, so check its answers before you use them. Never write a pupil's name or anything else that shows who the pupil is. "Pupil A with an average of 3.5" is fine.
 
@@ -34,7 +34,7 @@ Du er invitert til Rådgiver på Poengkart, et verktøy for rådgivere, rektorer
 Her kan du spørre om poenggrenser, prognoser og sjansen for plass ved alle skolene på Poengkart, for én elev eller en hel klasse. Svarene bygger på databasen til Poengkart og på de offisielle kildene.
 
 Åpne ${link}
-og logg inn med denne e-postadressen (${email}). Du får tilsendt en kode. Du trenger ikke noe passord.
+og logg inn med denne e-postadressen (${email}). Du får tilsendt en kode. Du trenger ikke noe passord.${admin ? '\n\nDu er også administrator: Under «Invitasjoner» kan du invitere andre og bestemme hvor mye hver av dem kan bruke i måneden.' : ''}
 
 Rådgiver er i beta og kan ta feil, så sjekk svarene før du bruker dem. Skriv aldri navn eller annet som viser hvem en elev er. «Elev A med snitt 3,5» er greit.
 

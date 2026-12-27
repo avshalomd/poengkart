@@ -7,16 +7,19 @@ import { z } from 'zod';
 import { homesOf, okHome, homeName, WHOLE } from '../web/src/home.ts';
 import { progKeyMap } from '../web/src/forecast.ts';
 import { MISSING_COUNTIES, schoolNewest, slug, staleBefore } from '../web/src/helpers.ts';
+import type { Chart } from '../web/src/advisor-shared.ts';
 import type { Program, School } from '../web/src/types.ts';
 import {
   CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
   privateOffer, privateSchools, programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, SCHOOLS_PER_PROGRAMME,
   siteLink, wishChance, words,
 } from './data.ts';
+import { chartOf } from './figure.ts';
+import { findReport } from './report.ts';
 import { findRules } from './rules.ts';
 import { programmeById, programmeId, query, SCHEMA, schoolId } from './db.ts';
 
-export type Action = { type: 'wishes'; wishes: { f: string; s: string; k: string }[]; average: number | null };
+export type Action = { type: 'chart'; chart: Chart } | { type: 'wishes'; wishes: { f: string; s: string; k: string }[]; average: number | null };
 
 const Average = z.number().min(1).max(6).describe('karaktersnitt, 1–6 (karakterpoeng divided by 10)');
 const Home = z.string().max(60).optional()
@@ -169,6 +172,7 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
       }
     } });
 
+  let drawn = 0;
   return [
     tool('query_database',
       `Run one read-only SELECT (SQLite) on Poengkart's own database and get the rows. This is the way to answer anything the other tools do not: counts, rankings, trends, comparisons across schools, counties, years and levels, a whole class at once, how sure the forecasts have been. At most 120 rows come back, so aggregate, filter and LIMIT.\n\n${SCHEMA}\n\nExamples:\nWITH pupils(label, average) AS (VALUES ('A', 3.6), ('B', 4.4)) SELECT u.label, p.school, chance(p.id, u.average) AS c FROM pupils u JOIN programmes p ON p.fylke = 'Rogaland' AND p.level = 'Vg1' AND p.category = 'EL' AND p.offered_now ORDER BY 1, 3 DESC\nSELECT school, max(CASE WHEN year = 2026 THEN points END) - max(CASE WHEN year = 2024 THEN points END) AS change FROM thresholds WHERE fylke = 'Oslo' AND level = 'Vg1' AND category = 'ST' GROUP BY programme_id ORDER BY change DESC`,
@@ -287,6 +291,20 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         return findRules(q, f);
       }),
 
+    tool('draw_chart',
+      'Draw a chart above your answer, filled by a SELECT on the same database as query_database (functions and VALUES too). Columns in this order: the year or the name; the value; and for several series their name. line: a development over years, at most 4 series. bar: names compared, at most 25, already in the order to show, series for two or three years side by side. scatter: two measures against each other, x, y, name of the point. Use the short name of a school without «videregående skole».',
+      z.object({
+        kind: z.enum(['line', 'bar', 'scatter']), title: z.string().min(3).max(90).describe('what it shows, in the language of the answer, with the level, place and years'),
+        y: z.string().max(40).describe('what the value is, with its unit: «Poenggrense», «Sjanse i prosent»'), x: z.string().max(40).optional().describe('for scatter: what x is'),
+        sql: z.string().min(8).max(6000),
+        mark: z.object({ at: z.number(), name: z.string().max(30) }).optional().describe('a line across at one value, such as a pupil\'s points: { at: 38, name: «Elev A» }'),
+      }),
+      a => { if (drawn === 3) throw new Error('Three charts are enough for one answer.'); const { chart, told } = chartOf(a); drawn++; emit({ type: 'chart', chart }); return told; }),
+
+    tool('forecast_report',
+      'What Poengkart has published about its figures and its forecast model: how a forecast and a chance are worked out, what goes into them, how they were tested and how far they missed, what they cannot know, how the figures were collected and what differs between counties. Ask in a few English words («interval coverage», «new programme no history», «intake rounds Vestland»). For how the forecasts did in one county, school or programme use the backtest table instead.',
+      z.object({ query: z.string().min(3).max(120) }), ({ query: q }) => findReport(q)),
+
     tool('private_schools',
       'Private upper-secondary schools: what each states about admission, how and when to apply, fees, programmes and applicants. They publish no poenggrense, so there is never a threshold or a chance. A single match by name gives the full card.',
       z.object({ query: z.string().max(80).optional(), near: z.string().max(60).optional(), fylke: County,
@@ -325,6 +343,7 @@ export function whatOf(name: string, json: string): string {
     ? [...String(a.sql).matchAll(/'([^']{2,40})'/g)].map(m => data().counties.find(c => c.fylke === m[1])?.fylke || CATS[m[1]]?.no)
     : name === 'web_fetch' ? [(() => { try { return new URL(a.url).hostname.replace(/^www\./, ''); } catch { return ''; } })()]
     : name === 'check_wishes' ? (a.pupils?.length > 1 ? [] : names(a.pupils?.[0]?.wishes))
+    : name === 'draw_chart' ? [a.title]
     : name === 'average_needed' ? names(a.programmes)
     : [a.query, CATS[a.programme]?.no || a.programme, a.school, a.near || a.fylke, name === 'find_rules' ? '' : a.home?.split('/').pop()];
   const out = [...new Set(picked.filter((x): x is string => typeof x === 'string' && !!x))];

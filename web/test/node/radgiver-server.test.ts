@@ -215,13 +215,14 @@ describe('asking', () => {
     expect(JSON.stringify(await (await post({ do: 'talks' }, cookie)).json())).toContain('Et navn');
   });
   it('counts the price, and stops at the ceilings', async () => {
+    vi.stubEnv('RADGIVER_CREDIT_USD', '1');
     const cookie = await signIn('owner@example.no');
     await (await asks([{ ...answer, usage: { input_tokens: 1_000_000, output_tokens: 0 } } as Reply], {}, cookie)).r.text();
     expect(await (await post({ do: 'members' }, cookie)).json()).toMatchObject({ month: expect.closeTo(4, 3), cap: 50, members: [{ usd: expect.closeTo(4, 3), mon: expect.closeTo(4, 3), credit: 1, asked: 1 }] });
     expect(await (await post({ do: 'me' }, cookie)).json()).toMatchObject({ used: 1 });
     expect(await (await asks([answer], {}, cookie)).r.json()).toEqual({ error: 'credit' });
     // the owner gives more, and the next question goes through
-    expect(await (await post({ do: 'credit', email: 'owner@example.no', usd: 8 }, cookie)).json()).toMatchObject({ members: [{ credit: 8 }] });
+    expect(await (await post({ do: 'change', email: 'owner@example.no', usd: 8 }, cookie)).json()).toMatchObject({ members: [{ credit: 8 }] });
     const { r } = await asks([answer], {}, cookie);
     expect((await lines(r)).at(-1)).toMatchObject({ t: 'used', d: expect.closeTo(0.5, 1) });
     vi.stubEnv('RADGIVER_MONTH_USD', '4');
@@ -234,18 +235,64 @@ describe('asking', () => {
   });
 });
 
+describe('users and admins', () => {
+  type Team = { members: { email: string; credit: number; admin: boolean; owner: boolean; can: boolean; by?: string }[]; usual: number };
+  const list = async (c: string) => await (await post({ do: 'members' }, c)).json() as Team;
+  const row = async (c: string, email: string) => (await list(c)).members.find(m => m.email === email)!;
+
+  it('are chosen with the credit before the invitation goes out: a user with 5 dollars unless something else is said', async () => {
+    const owner = await signIn('owner@example.no');
+    await post({ do: 'invite', email: 'rad@skole.no' }, owner);
+    expect(mails.at(-1)!.text).not.toContain('administrator');
+    await post({ do: 'invite', email: 'sjef@skole.no', admin: true, usd: 12.5 }, owner);
+    expect(mails.at(-1)).toMatchObject({ to: 'sjef@skole.no', text: expect.stringContaining('Du er også administrator') });
+    expect((await list(owner)).usual).toBe(5);
+    expect(await row(owner, 'rad@skole.no')).toMatchObject({ credit: 5, admin: false, owner: false, can: true, by: 'owner@example.no' });
+    expect(await row(owner, 'sjef@skole.no')).toMatchObject({ credit: 12.5, admin: true, owner: false });
+    const n = mails.length;
+    for (const usd of [-1, 51, 'x', '']) expect((await post({ do: 'invite', email: 'ny@skole.no', admin: false, usd }, owner)).status).toBe(400);
+    // the form does not write over somebody who is there; the button that sends the mail again changes nothing
+    expect(await (await post({ do: 'invite', email: 'sjef@skole.no', admin: false, usd: 5 }, owner)).json()).toEqual({ error: 'already' });
+    expect(mails).toHaveLength(n);
+    await post({ do: 'invite', email: 'sjef@skole.no' }, owner);
+    expect(await row(owner, 'sjef@skole.no')).toMatchObject({ credit: 12.5, admin: true });
+  });
+  it('an admin invites users and sets their credit, and only the owner makes admins or touches one', async () => {
+    const owner = await signIn('owner@example.no');
+    await post({ do: 'invite', email: 'sjef@skole.no', admin: true, usd: 5 }, owner);
+    const admin = await signIn('sjef@skole.no');
+    expect(await (await post({ do: 'me' }, admin)).json()).toMatchObject({ admin: true, owner: false });
+    expect((await post({ do: 'invite', email: 'rad@skole.no', admin: false, usd: 2 }, admin)).status).toBe(200);
+    expect((await post({ do: 'change', email: 'rad@skole.no', usd: 3 }, admin)).status).toBe(200);
+    expect(await row(admin, 'rad@skole.no')).toMatchObject({ credit: 3, can: true, by: 'sjef@skole.no' });
+    expect(await row(admin, 'sjef@skole.no')).toMatchObject({ can: false });
+    for (const b of [
+      { do: 'invite', email: 'ny@skole.no', admin: true, usd: 5 }, { do: 'change', email: 'rad@skole.no', usd: 3, admin: true },
+      { do: 'change', email: 'sjef@skole.no', usd: 50 }, { do: 'change', email: 'owner@example.no', usd: 0 },
+      { do: 'revoke', email: 'owner@example.no' }, { do: 'revoke', email: 'sjef@skole.no' }, { do: 'invite', email: 'owner@example.no' },
+    ]) expect([b, (await post(b, admin)).status]).toEqual([b, 403]);
+    // the rights go at once, and so does the access
+    await post({ do: 'change', email: 'sjef@skole.no', usd: 5, admin: false }, owner);
+    expect((await post({ do: 'members' }, admin)).status).toBe(403);
+    expect((await post({ do: 'me' }, admin)).status).toBe(200);
+    expect((await post({ do: 'revoke', email: 'owner@example.no' }, owner)).status).toBe(403);
+    await post({ do: 'revoke', email: 'sjef@skole.no' }, owner);
+    expect(await (await post({ do: 'me' }, admin)).json()).toEqual({ in: false });
+  });
+});
+
 describe('the credit', () => {
-  it('is the owner\'s to set, person by person, and starts again each month', async () => {
+  it('is an admin\'s to set, person by person, and starts again each month', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-01-20T10:00:00Z') });
     try {
       const owner = await signIn('owner@example.no');
       await post({ do: 'invite', email: 'rad@skole.no' }, owner);
       const c = await signIn('rad@skole.no');
-      expect((await post({ do: 'credit', email: 'rad@skole.no', usd: 40 }, c)).status).toBe(403);
-      for (const usd of [-1, 51, 'x', null]) expect((await post({ do: 'credit', email: 'rad@skole.no', usd }, owner)).status).toBe(400);
-      await post({ do: 'credit', email: 'rad@skole.no', usd: 0 }, owner);
+      expect((await post({ do: 'change', email: 'rad@skole.no', usd: 40 }, c)).status).toBe(403);
+      for (const usd of [-1, 51, 'x', null]) expect((await post({ do: 'change', email: 'rad@skole.no', usd }, owner)).status).toBe(400);
+      await post({ do: 'change', email: 'rad@skole.no', usd: 0 }, owner);
       expect((await asks([answer], {}, c)).r.status).toBe(429);
-      await post({ do: 'credit', email: 'rad@skole.no', usd: 0.1 }, owner);
+      await post({ do: 'change', email: 'rad@skole.no', usd: 0.1 }, owner);
       await (await asks([{ ...answer, usage: { input_tokens: 90_000 } } as Reply, answer], {}, c)).r.text();
       expect((await (await post({ do: 'me' }, c)).json()).used).toBeGreaterThan(0.2);
       vi.setSystemTime(new Date('2027-02-01T10:00:00Z'));

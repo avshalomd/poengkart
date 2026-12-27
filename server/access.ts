@@ -1,4 +1,4 @@
-/* Who may use the rådgiver view. The owner invites an address; only that
+/* Who may use the rådgiver view. An admin invites an address; only that
    address can sign in, and it proves itself with a six-digit code sent to it.
    There are no passwords. What is kept about a person is one record (address,
    name, role, workplace, when they were invited and last here, what their
@@ -6,7 +6,12 @@
    (talks.ts).
 
    A request for a code answers the same whether or not the address is
-   invited, so the form cannot be used to find out who is. */
+   invited, so the form cannot be used to find out who is.
+
+   An admin is a user who can also invite others and set their credit. The
+   owners are the addresses in the environment: always admins, whatever the
+   record says, and the only ones who can make another person an admin or
+   change what an admin has. */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
 import { codeMail, inviteMail, type Lang, type Mail, send } from './mail.ts';
@@ -20,8 +25,11 @@ export interface Member {
   /** when they registered and accepted the terms */
   joined?: string;
   seen?: string; usd?: number; asked?: number;
-  /** dollars a month, where the owner has set another sum than the usual */
+  /** dollars a month, where an admin has set a sum */
   credit?: number;
+  admin?: boolean;
+  /** the admin who invited them */
+  by?: string;
 }
 
 const DAY = 86_400, SESSION = 30 * DAY, CODE_TTL = 600, TRIES = 5;
@@ -29,13 +37,16 @@ const MEMBERS = 'pk:members';
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');
 export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 
-export const admins = () => (process.env.RADGIVER_ADMINS || process.env.FEEDBACK_TO || '').split(/[,;\s]+/).map(s => s.toLowerCase()).filter(Boolean);
-export const isAdmin = (email: string) => admins().includes(email);
+export const owners = () => (process.env.RADGIVER_ADMINS || process.env.FEEDBACK_TO || '').split(/[,;\s]+/).map(s => s.toLowerCase()).filter(Boolean);
+export const isOwner = (email: string) => owners().includes(email);
+export const isAdmin = (m: Pick<Member, 'email' | 'admin'>) => !!m.admin || isOwner(m.email);
+/** May this admin invite, change or remove a person with (or without) an admin's rights? */
+export const mayManage = (who: Member, target: Pick<Member, 'email' | 'admin'>) => isAdmin(who) && (isOwner(who.email) || !isAdmin(target));
 
 export async function member(db: Store, email: string): Promise<Member | null> {
   const raw = await db.cmd<string | null>('HGET', MEMBERS, email);
   if (raw) return JSON.parse(raw);
-  return isAdmin(email) ? { email, lang: 'no', invited: new Date().toISOString() } : null;
+  return isOwner(email) ? { email, lang: 'no', invited: new Date().toISOString() } : null;
 }
 export const save = (db: Store, m: Member) => db.cmd('HSET', MEMBERS, m.email, JSON.stringify(m));
 /** Change a member's record, if they are still a member. */
@@ -51,11 +62,11 @@ export async function members(db: Store): Promise<Member[]> {
 type Sender = (to: string, m: Mail) => Promise<boolean>;
 
 /** Invite an address (again, if it is already invited: the mail is sent anew). */
-export async function invite(db: Store, email: string, lang: Lang, origin: string, mail: Sender = send) {
-  const m = await member(db, email) || { email, lang, invited: new Date().toISOString() };
+export async function invite(db: Store, email: string, lang: Lang, origin: string, first: Pick<Member, 'admin' | 'credit' | 'by'> = {}, mail: Sender = send) {
+  const m = await member(db, email) || { email, lang, invited: new Date().toISOString(), ...first };
   m.lang = lang;
   await save(db, m);
-  return { member: m, sent: await mail(email, inviteMail(lang, email, origin)) };
+  return { member: m, sent: await mail(email, inviteMail(lang, email, origin, isAdmin(m))) };
 }
 /** Take the access away and forget the person. A running session dies with
     the record, since every request looks it up. */

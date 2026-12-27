@@ -11,6 +11,10 @@
 !/data/applicants.csv
 !/data/model-backtest.csv
 !/data/regelverk.json
+!/docs
+/docs/*
+!/docs/technical-report.md
+!/docs/model.md
 !/web
 /web/dist
 /web/node_modules

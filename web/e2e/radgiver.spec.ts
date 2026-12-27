@@ -111,3 +111,52 @@ test('the conversations stand beside the chat, or on a page of their own', async
   expect(await serious(page)).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('a chart in an answer keeps to its column, shows its figures under the pointer, and has a table', async ({ page }) => {
+  const charts = [
+    { kind: 'line', title: 'Studiespesialisering i Oslo', y: 'Poenggrense', mark: { at: 47, name: 'Elev A' }, series: ['Foss', 'Ullern'].map((name, i) => ({ name, points: [2023, 2024, 2025, 2026].map((x, j) => [x, i && j === 1 ? null : 48 + i * 3 - j]) })) },
+    { kind: 'bar', title: 'Sjanse for plass', y: 'Sjanse i prosent', series: [{ name: '', points: [['Et svært langt skolenavn videregående skole', 93], ['Foss', 12]] }] },
+    { kind: 'bar', title: 'Endring', y: 'Poeng', series: [{ name: '', points: [['Foss', 4], ['Ullern', -3.5]] }] },
+  ];
+  await page.route('**/api/radgiver', r => {
+    const b = r.request().postDataJSON();
+    return b.do === 'chat' ? r.fulfill({ contentType: 'application/x-ndjson', body: [ANSWER[0], ...charts.map(chart => ({ t: 'action', action: { type: 'chart', chart } })), { t: 'text', d: 'Grensen gikk ned.' }, { t: 'done', full: false }].map(e => JSON.stringify(e)).join('\n') + '\n' })
+      : r.fulfill({ json: b.do === 'me' ? ME : { talks: [] } });
+  });
+  await boot(page, '/radgiver');
+  await page.locator('#adv-in').fill('Vis grafer');
+  await page.locator('#adv-send').click();
+  await expect(page.locator('#advisor .chart')).toHaveCount(3);
+  await settled(page);
+  expect(await serious(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.locator('#advisor .year').nth(1).hover();
+  await expect(page.locator('#advisor .tip')).toContainText('Ullern: ingen data');
+  // the figure of a fall stands beside its bar, not at the edge of the chart
+  const neg = page.locator('#advisor .b:has(.neg)'), bar = (await neg.locator('i').boundingBox())!, fig = (await neg.locator('b').boundingBox())!;
+  expect(Math.abs(fig.x + fig.width - bar.x)).toBeLessThan(2);
+  await page.locator('#advisor .chart summary').first().click();
+  await expect(page.locator('#advisor .chart table').first()).toContainText('2026');
+});
+
+test('an invitation goes out with a role and a credit', async ({ page }) => {
+  const asked: any[] = [], person = { email: 'ola@skole.no', invited: '2026-12-27', credit: 5, mon: 0.25, admin: true, can: true };
+  await page.route('**/api/radgiver', r => {
+    const b = r.request().postDataJSON(); asked.push(b);
+    return r.fulfill({ json: b.do === 'me' ? { ...ME, admin: true, owner: true } : b.do === 'talks' ? { talks: TALKS } : { sent: true, members: [person], month: 1, cap: 50, usual: 5 } });
+  });
+  await boot(page, '/radgiver');
+  if (!await page.evaluate(() => document.body.classList.contains('lv-wide'))) await page.locator('#advisor [data-do=list]').click();
+  await page.locator('[data-do=members]:visible').click();
+  await page.locator('#adv-invite').fill('ny@skole.no');
+  await page.getByRole('radio', { name: 'Administrator' }).first().check();
+  await page.locator('#adv-new-usd').fill('7,5');
+  await page.locator('[data-form=invite] .go').click();
+  await expect(page.locator('#advisor .said')).toContainText('sendt til ny@skole.no');
+  expect(asked.at(-1)).toMatchObject({ do: 'invite', email: 'ny@skole.no', admin: true, usd: 7.5 });
+  await page.locator('[data-do=change]').click();
+  await expect(page.locator('#adv-set-usd')).toHaveValue('5');
+  await settled(page);
+  expect(await serious(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

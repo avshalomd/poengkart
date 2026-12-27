@@ -19,6 +19,7 @@ const nearly = (f: string, n: string): School | null => {
 
 // links the chat may print: a school's own page, and the official sites
 export function allowedHref(u: string): { href: string; school?: School } | null {
+  if (u === '/report') return { href: u };
   // a model sometimes spells a path with the name's own letters (ullern-videregående-skole)
   const m = /^\/([^/\s]+)\/([^/\s]+)$/.exec(u);
   if (m) {
