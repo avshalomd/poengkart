@@ -76,9 +76,9 @@ export const TX = {
   thinking: { no: 'Tenker …', en: 'Thinking …' },
   steps: {
     no: { query_database: 'Spør databasen …', find_programmes: 'Finner skoler …', school_details: 'Slår opp skolen …', check_wishes: 'Regner ut sjansene …', average_needed: 'Regner ut snittet …',
-      county_info: 'Ser på reglene i fylket …', private_schools: 'Ser på privatskolene …', set_wish_list: 'Fyller ut ønskene …', web_search: 'Søker på offisielle sider …', web_fetch: 'Leser en offisiell side …' } as Record<string, string>,
+      county_info: 'Ser på reglene i fylket …', private_schools: 'Ser på privatskolene …', on_screen: 'Ser på ønskelisten din …', set_wish_list: 'Fyller ut ønskene …', web_search: 'Søker på offisielle sider …', web_fetch: 'Leser en offisiell side …' } as Record<string, string>,
     en: { query_database: 'Asking the database …', find_programmes: 'Finding schools …', school_details: 'Looking up the school …', check_wishes: 'Working out the chances …', average_needed: 'Working out the average …',
-      county_info: 'Reading the county’s rules …', private_schools: 'Looking at private schools …', set_wish_list: 'Filling in the wishes …', web_search: 'Searching official sites …', web_fetch: 'Reading an official page …' } as Record<string, string>,
+      county_info: 'Reading the county’s rules …', private_schools: 'Looking at private schools …', on_screen: 'Reading your wish list …', set_wish_list: 'Filling in the wishes …', web_search: 'Searching official sites …', web_fetch: 'Reading an official page …' } as Record<string, string>,
   },
   wishesSet: { no: n => n === 1 ? 'Ett ønske ligger nå i ønskelisten på Kart og Liste.' : `${n} ønsker ligger nå i ønskelisten på Kart og Liste.`, en: n => n === 1 ? 'One wish is now in the wish list on Map and List.' : `${n} wishes are now in the wish list on Map and List.` },
   undo: { no: 'Angre', en: 'Undo' },

@@ -10,6 +10,13 @@ import type { School } from './types';
 export const anyBySlug = (f: string, n: string): School | null =>
   schoolBySlug(f, n) || S.PRIV.find(x => schoolPath(x) === `/${f}/${n}`) || null;
 
+// «…-vidaregaende-skule»: bokmål and nynorsk mixed in one path, or the ending left out
+const core = (n: string) => n.replace(/-vid[ea]rega(e|a)nde-sk[ou]le$/, '');
+const nearly = (f: string, n: string): School | null => {
+  const hit = (S.DATA?.schools || []).filter(s => { const [, sf, sn] = schoolPath(s).split('/'); return sf === f && core(sn) === core(n); });
+  return hit.length === 1 ? hit[0] : null;
+};
+
 // links the chat may print: a school's own page, and the official sites
 export function allowedHref(u: string): { href: string; school?: School } | null {
   // a model sometimes spells a path with the name's own letters (ullern-videregående-skole)
@@ -17,7 +24,7 @@ export function allowedHref(u: string): { href: string; school?: School } | null
   if (m) {
     let f = m[1], n = m[2];
     try { f = decodeURIComponent(f); n = decodeURIComponent(n); } catch (e) { return null; }
-    const s = anyBySlug(slug(f), slug(n));
+    const s = anyBySlug(slug(f), slug(n)) || nearly(slug(f), slug(n));
     return s ? { href: schoolPath(s), school: s } : null;
   }
   let url: URL;

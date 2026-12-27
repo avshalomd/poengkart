@@ -48,13 +48,21 @@ cache, and $0.50 out (December 2026). One web search costs $0.01, as much as
 100,000 tokens in, so it is the search that counts:
 
 - The model opens the county's own page (`official_page` from `county_info`)
-  before it searches. Opening a page costs only its tokens. At most two
-  searches and three pages a question.
+  before it searches. Opening a page costs only its tokens. At most one search
+  and three pages a question. The intake areas of Akershus, Trøndelag and
+  Vestland come from `web/src/home.ts`, with the regulation, and need neither.
 - Lists reach the model as tables with the column names once (`compact()`).
 - The instructions and the tools are the same in every request, so they are
   read from the cache.
 - At 70,000 tokens the page asks for a new conversation. Over 100,000 Haiku
   costs five times as much per token.
+
+Measured on 27 December 2026 with 16 to 18 cases, four times: $0.0014 a
+question on average, $0.0044 at most, 1 to 23 seconds. A question that needs a
+search costs about a cent more. `RADGIVER_EFFORT=medium` doubled the cost
+($0.0035) and did not make the answers reliably better. The figures in the
+tables were right in every answer read; the slips were in the words around them
+(a wrong superlative, a rounded share), which is why the prompt asks for few.
 
 `npm run eval:radgiver` puts `evals/cases.json` to the real model and prints
 what each question cost. Every figure in an answer has to come from something

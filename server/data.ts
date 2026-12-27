@@ -12,6 +12,7 @@ import {
 import {
   guideMark, HELD_OUT, HISTORY_ONLY, isPrioOnly, isRecent, MISSING_COUNTIES, schoolNewest, schoolPath, slug, staleBefore, zeroIsFill,
 } from '../web/src/helpers.ts';
+import { areasOf, RULES } from '../web/src/home.ts';
 import { CATS } from '../web/src/i18n.ts';
 import type { CellValue, County, Dataset, Model, Program, School } from '../web/src/types.ts';
 
@@ -245,8 +246,8 @@ const COUNTY_MODEL: Record<string, string> = {
   Akershus: 'Fritt skolevalg within three regions (Asker/Bærum, Follo, Romerike); applicants are prioritised to their own region.',
   Buskerud: 'Fritt skolevalg; three utdanningsprogram and up to ten schools.',
   Rogaland: 'Open application across the county; up to three schools per utdanningsprogram; applicants from other counties come after the county\'s own.',
-  Vestland: 'Eight inntaksområder: you may apply anywhere in the county, but schools in your own area give you priority (area points); some programmes, such as Idrettsfag and Musikk, dans og drama, have none. Three intake rounds before August.',
-  Trøndelag: 'Nærskoleprinsipp outside Trondheim (you are placed close to home); fritt skolevalg on grades for Trondheim residents; Idrettsfag is county-wide. The rules are being changed from 2025–26.',
+  Vestland: 'Eight inntaksområder: you may apply anywhere in the county, but a school takes the residents of its own area first (area points). Three intake rounds before August.',
+  Trøndelag: 'Five inntaksområder under the regulation in force from 1 January 2027: a school takes the residents of its own area first.',
 };
 
 /** Each county's own page on applying, checked 27 Dec 2026. Web fetch only opens
@@ -267,7 +268,34 @@ const COUNTY_PAGE: Record<string, string> = {
   'Østfold': 'https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
 };
 
-export function countyFacts(fylkeTxt: string) {
+const AREA_LAW: Record<string, { law: string; county_wide_programmes: string }> = {
+  Akershus: { law: 'FOR-2025-02-13-354 § 4-1', county_wide_programmes: 'Vg1 programmes that are not offered in all three areas' },
+  Trøndelag: { law: 'FOR-2026-10-14-2285 § 1-1', county_wide_programmes: `${['FD', 'IM', 'ID', 'KD', 'MK', 'NA', 'RM'].map(k => CATS[k].no).join('; ')}; entreprenørskap` },
+  Vestland: { law: 'FOR-2020-09-29-3380 §§ 2-1 and 2-2', county_wide_programmes: `${['ID', 'MD', 'NA'].map(k => CATS[k].no).join('; ')}; forberedende IB; three-year programmes that give both a trade and studiekompetanse` },
+};
+/** The intake areas as the chances reckon with them (home.ts): one pupil's,
+    with the schools where they stand in the first queue, or all of them. */
+export function intakeAreas(fylke: string, home?: string | null) {
+  const r = RULES[fylke];
+  if (!r) return undefined;
+  const [f, k] = (home || '').split('/');
+  const rule = {
+    how: 'Residents of a school\'s own area are admitted first, by points among themselves. Someone from another area gets a place only when no resident is left waiting, however many points they have. So the area matters exactly where there is a waiting list.',
+    ...AREA_LAW[fylke],
+  };
+  if (f !== fylke || !k) return { ...rule, areas: Object.fromEntries(r.areas.map(a => [a.name, a.homes.join(', ')])) };
+  const mine = r.areas.filter(a => a.homes.includes(k)), names = mine.map(a => a.name), also = r.also?.[k] || [];
+  const all = data().schools.filter(s => s.fylke === fylke);
+  const own = all.filter(s => areasOf(s).some(a => names.includes(a)));
+  return {
+    ...rule, home: k, area: names.join(' and '), municipalities: mine.map(a => a.homes.join(', ')).join('; '),
+    own_area_schools: own.map(s => s.name).join(', '),
+    also_first_queue_at: all.filter(s => !own.includes(s) && also.some(x => x === s.name || x === `@${s.kommune}`)).map(s => s.name).join(', ') || undefined,
+    some_postcodes_also: r.postcodes?.[k]?.map(([ss, c]) => `${ss.join(', ')}: ${c}`).join('; '),
+  };
+}
+
+export function countyFacts(fylkeTxt: string, home?: string | null) {
   const c = findFylke(fylkeTxt);
   if (!c) {
     const miss = MISSING_COUNTIES.find(m => slug(m).startsWith(slug(fylkeTxt)));
@@ -282,6 +310,7 @@ export function countyFacts(fylkeTxt: string) {
     admission_model: COUNTY_MODEL[c.fylke] || (c.free_choice
       ? 'Fritt skolevalg: admission to a school is by points across the county.'
       : 'Not fully free choice: the county also weighs where the applicant lives (nærskole or inntaksområde rules).'),
+    intake_areas: intakeAreas(c.fylke, home),
     admission_model_caveat: 'County rules change from year to year: check vilbli.no and the county\'s own site for this year.',
     history_only: HISTORY_ONLY.has(c.fylke) || undefined,
     forecasts_less_certain: HELD_OUT.has(c.fylke) || undefined,

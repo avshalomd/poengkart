@@ -24,7 +24,7 @@ function readBy(messages: any[]): string {
 async function run(c: Case) {
   const t0 = Date.now(), tools: string[] = [];
   let text = '', usd = 0, first = 0, end: Out | null = null;
-  for await (const o of ask({ history: [], text: c.ask, context: { lang: 'no', average: null, home: null, wishes: [] }, spent: u => { usd += u; } })) {
+  for await (const o of ask({ history: [], text: c.ask, context: { lang: 'no', average: null, home: null, wishes: [], ...c.screen }, spent: u => { usd += u; } })) {
     if (o.t === 'text') { first ||= Date.now() - t0; text += o.d; }
     else if (o.t === 'step') tools.push(o.name);
     else if (o.t === 'cite') text += ` [${o.title}](${o.url})`;

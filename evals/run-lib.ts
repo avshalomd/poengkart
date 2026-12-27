@@ -22,16 +22,28 @@ export function figuresIn(text: string) {
 }
 export function ungrounded(text: string, sources: string[]) {
   const pool = new Set<number>();
-  for (const src of sources) for (const m of src.matchAll(/\d+(?:[.,]\d+)?/g)) {
+  // «82,34» is a decimal in a page's text and two cells in a tool's row: read it both ways
+  for (const src of sources) for (const re of [/\d+(?:[.,]\d+)?/g, /\d+(?:\.\d+)?/g]) for (const m of src.matchAll(re)) {
     const v = num(m[0]);
     for (const x of [v, v / 10, v * 10, v / 100, v * 100]) pool.add(Math.round(x * 100) / 100);
   }
   for (const c of [70, 35, 95, 100, 50]) pool.add(c);
   const near = (v: number, tol: number) => [...pool].some(p => Math.abs(p - v) <= tol);
-  return figuresIn(text).filter(f => !near(f.v, f.pct ? 1 : 0.051)).map(f => f.raw);
+  const read = (f: { v: number; pct: boolean }) => near(f.v, f.pct ? 1 : 0.051);
+  const all = figuresIn(text), sound = all.filter(read).map(f => f.v);
+  for (const m of text.matchAll(/(?<![\d.,])\d{1,3}(?![\d.,]*\d)/g)) sound.push(Number(m[0]));
+  // the rise from one figure in the answer to another is arithmetic, not invention
+  const rise = (v: number) => sound.some(x => sound.some(y => Math.abs(x - y - v) <= 0.051));
+  // nor is a share of two counts that stand on the same line: «40 av 60 (67 %)»
+  const share = (f: { raw: string; v: number }) => text.split('\n').some(l => {
+    const n = l.includes(f.raw) ? [...l.matchAll(/(?<![\d.,])\d{1,3}(?![\d.,]*\d| ?%)/g)].map(m => Number(m[0])) : [];
+    return n.some(a => n.some(b => b > 0 && a <= b && Math.abs(100 * a / b - f.v) <= 0.6));
+  });
+  return all.filter(f => !read(f) && !(f.pct ? share(f) : rise(f.v))).map(f => f.raw);
 }
 
-export interface Case { id: string; ask: string; tools?: string[]; no_web?: boolean; match?: string[]; not?: string[] }
+export interface Case { id: string; ask: string;
+  /** what the site's own fields hold */ screen?: object; tools?: string[]; no_web?: boolean; match?: string[]; not?: string[] }
 /** What is wrong with an answer: nothing, for one that passes. */
 export function failures(c: Case, text: string, tools: string[], sources: string[]): string[] {
   const out: string[] = [];

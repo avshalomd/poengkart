@@ -120,7 +120,7 @@ export function compact(v: unknown): unknown {
   return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, compact(x)])) : v;
 }
 /** The tools for one request. `emit` hands the page an action to carry out. */
-export function makeTools(emit: (a: Action) => void = () => {}) {
+export function makeTools(emit: (a: Action) => void = () => {}, screen: () => unknown = () => ({ wishes: [] })) {
   const tool = <S extends z.ZodType>(name: string, description: string, inputSchema: S, run: (a: z.infer<S>) => unknown) =>
     betaZodTool({ name, description, inputSchema, eager_input_streaming: true, run: async (a: z.infer<S>) => {
       try { return JSON.stringify(compact(run(a))); } catch (e) {
@@ -233,8 +233,8 @@ export function makeTools(emit: (a: Action) => void = () => {}) {
       }),
 
     tool('county_info',
-      'How a county admits, as Poengkart has it: free choice, areas or nearest school, which intake round its figures are from, which years and levels exist, and its own source. Call it when an answer depends on the county\'s rules; confirm what matters by opening its official_page with web_fetch.',
-      z.object({ fylke: z.string().max(40) }), ({ fylke }) => countyFacts(fylke)),
+      'How a county admits, as Poengkart has it: free choice, areas or nearest school, which intake round its figures are from, which years and levels exist, and its own source. With home (a kommune in Akershus, Trøndelag or Vestland) it names the pupil\'s intake area and the schools where they stand first in line. Call it when an answer depends on the county\'s rules; for dates, documents and this year\'s changes open its official_page with web_fetch.',
+      z.object({ fylke: z.string().max(40), home: Home }), ({ fylke, home }) => countyFacts(fylke, findHome(home))),
 
     tool('private_schools',
       'Private upper-secondary schools: what each states about admission, how and when to apply, fees, programmes and applicants. They publish no poenggrense, so there is never a threshold or a chance. A single match by name gives the full card.',
@@ -247,6 +247,10 @@ export function makeTools(emit: (a: Action) => void = () => {}) {
         const rows = pool.map(s => ({ s, d: centre ? km(centre, s) : undefined })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.s.name.localeCompare(b.s.name, 'nb'));
         return { matches: rows.length, schools: rows.slice(0, limit).map(({ s, d }) => ({ ...privateCard(s, rows.length === 1 && !!q), km: d })) };
       }),
+
+    tool('on_screen',
+      'The average, home and wish list in the site\'s own fields on the counsellor\'s screen. Only when they refer to them («listen min», «ønskene på kartet»): they may belong to another pupil than the one asked about.',
+      z.object({}), () => screen()),
 
     tool('set_wish_list',
       'Put a list into the site\'s own wish list («Ønsker») on the counsellor\'s screen, replacing what is there; the page offers an undo. Only when they ask for it.',

@@ -149,7 +149,7 @@ describe('the words of the view', () => {
   });
   it('name every tool the server has', async () => {
     const { TX } = await import('../src/radgiver-text');
-    for (const n of ['query_database', 'find_programmes', 'school_details', 'check_wishes', 'average_needed', 'county_info', 'private_schools', 'set_wish_list', 'web_search', 'web_fetch'])
+    for (const n of ['query_database', 'find_programmes', 'school_details', 'check_wishes', 'average_needed', 'county_info', 'private_schools', 'on_screen', 'set_wish_list', 'web_search', 'web_fetch'])
       for (const l of ['no', 'en'] as const) expect(TX.steps[l][n], n).toBeTruthy();
   });
 });
@@ -157,6 +157,10 @@ describe('the words of the view', () => {
 describe('the eval\'s own checks', () => {
   it('find a figure that stands nowhere', () => {
     expect(ungrounded('Grensen var 46,4, sjansen 34 %.', ['{"points":46.4,"chance":34}'])).toEqual([]);
+    // two cells of a row are not a decimal, and sums the reader can follow are not inventions
+    expect(ungrounded('Sjansen er 82 %.', ['[["Skedsmo",82,34.5]]'])).toEqual([]);
+    expect(ungrounded('Fra 22,2 til 36,0, altså 13,8 opp.', ['[22.2,36]'])).toEqual([]);
+    expect(ungrounded('40 av 60 (67 %)', ['[40,60]'])).toEqual([]);
     expect(ungrounded('Grensen var 41,2, sjansen 12 %.', ['{"points":46.4,"chance":34}'])).toEqual(['12 %', '41,2'].sort().reverse());
   });
   it('hold an answer to its case', () => {

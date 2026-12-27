@@ -10,7 +10,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage, BetaMessageParam, BetaToolUnion } from '@anthropic-ai/sdk/resources/beta';
 import { isOfficial } from '../web/src/advisor-shared.ts';
-import { Context, contextOf, DOMAINS, SYSTEM } from './prompt.ts';
+import { Context, contextOf, DOMAINS, screenOf, SYSTEM } from './prompt.ts';
 import { type Action, makeTools } from './tools.ts';
 
 /* Haiku, on the owner's credits (27 Dec 2026). RADGIVER_MODEL moves it up, to
@@ -69,7 +69,7 @@ export async function* ask({ history, text, context, signal, client = newClient(
   const actions: Action[] = [];
   const model = MODEL(), haiku = model.startsWith('claude-haiku');
   const web = { allowed_callers: ['direct' as const], allowed_domains: DOMAINS };
-  const question: BetaMessageParam = { role: 'user', content: [{ type: 'text', text: contextOf(context) }, { type: 'text', text }] };
+  const question: BetaMessageParam = { role: 'user', content: [{ type: 'text', text: contextOf(context, text) }, { type: 'text', text }] };
   const runner = client.beta.messages.toolRunner({
     model, max_tokens: MAX_TOKENS, max_iterations: MAX_STEPS, stream: true,
     // the whole conversation goes with each request: a message thread would
@@ -83,8 +83,8 @@ export async function* ask({ history, text, context, signal, client = newClient(
     betas: ['thinking-binding-controls-2026-08-01', ...(haiku ? [] : ['server-side-fallback-2026-07-01' as const])],
     ...(haiku ? {} : { fallbacks: 'default' as const }),
     tools: [
-      ...makeTools(a => actions.push(a)),
-      { type: 'web_search_20260318', name: 'web_search', max_uses: 2, user_location: { type: 'approximate', country: 'NO', timezone: 'Europe/Oslo' }, ...web } satisfies BetaToolUnion,
+      ...makeTools(a => actions.push(a), () => screenOf(context)),
+      { type: 'web_search_20260318', name: 'web_search', max_uses: 1, user_location: { type: 'approximate', country: 'NO', timezone: 'Europe/Oslo' }, ...web } satisfies BetaToolUnion,
       { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3, max_content_tokens: 8_000, ...web } satisfies BetaToolUnion,
     ],
     messages: [...history, question],
