@@ -114,7 +114,7 @@ In Vercel, for Production:
 |---|---|
 | `ANTHROPIC_API_KEY` | from the Console organization that holds the credit |
 | `DATABASE_URL` | set by connecting a Neon (Postgres) database from Vercel's Marketplace, to Production only; the table `radgiver` makes itself. Without it the view says that it is not set up |
-| `RESEND_API_KEY` | sends the mails; there already, for the feedback form |
+| `INVITES_RESEND_API_KEY` | sends the mails. It has to come from the Resend account where poengkart.no is verified; the feedback form's `RESEND_API_KEY` belongs to another account and is not read here |
 | `RADGIVER_FROM` | the sender, such as `Poengkart <post@poengkart.no>`. The domain has to be verified with Resend first: until then Resend delivers to the account's own address only |
 | `RADGIVER_REPLY_TO` | where an answer to a mail goes. Whoever gets a mail can see it. Without it answers bounce, as post@poengkart.no has no mailbox |
 | `RADGIVER_ADMINS` | the owners, separated by commas; `FEEDBACK_TO` when it is not set |

@@ -24,7 +24,7 @@ beforeEach(() => {
   db = new Memory(() => now);
   useStore(db);
   vi.stubEnv('RADGIVER_ADMINS', 'owner@example.no');
-  vi.stubEnv('RESEND_API_KEY', 're_test');
+  vi.stubEnv('INVITES_RESEND_API_KEY', 're_test');
   vi.stubEnv('ANTHROPIC_API_KEY', 'test');
   vi.stubEnv('VERCEL', '');
   vi.spyOn(console, 'error').mockImplementation(() => {});
