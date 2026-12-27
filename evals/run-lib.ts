@@ -43,6 +43,7 @@ export function ungrounded(text: string, sources: string[]) {
 }
 
 export interface Case { id: string; ask: string;
+  /** questions asked before it, answered in the same run */ before?: string[];
   /** what the site's own fields hold */ screen?: object; tools?: string[]; no_web?: boolean; match?: string[]; not?: string[] }
 /** What is wrong with an answer: nothing, for one that passes. */
 export function failures(c: Case, text: string, tools: string[], sources: string[]): string[] {

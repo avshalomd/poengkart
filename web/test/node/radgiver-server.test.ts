@@ -7,7 +7,7 @@ import { handle, useClient } from '../../../server/app.ts';
 import { costOf } from '../../../server/chat.ts';
 import { loadData } from '../../../server/data.ts';
 import { database } from '../../../server/db.ts';
-import { contextOf, langOf, screenOf, SYSTEM } from '../../../server/prompt.ts';
+import { contextOf, langOf, screenOf, SYSTEM, toldOfThree } from '../../../server/prompt.ts';
 import { findRules, loadRules } from '../../../server/rules.ts';
 import { Memory, useStore } from '../../../server/store.ts';
 import { whatOf } from '../../../server/tools.ts';
@@ -475,12 +475,18 @@ describe('small print', () => {
     expect(langOf('Which schools in Akershus are safe for a student with 4.0 who wants studiespesialisering and lives in Lillestrøm?')).toBe('en');
     expect(langOf('Her er klassen min, uten navn. Hvem mangler et trygt ønske?')).toBe('no');
     expect(langOf('Korleis verkar inntaksområda på Voss?')).toBe('no');
+    expect([langOf('hi'), langOf('hei')]).toEqual(['en', 'no']);
     expect(langOf('4,2?')).toBeNull();
     const c = { lang: 'no' as const, average: null, home: null, wishes: [] };
     expect(contextOf(c, 'What are the chances at Ullern?')).toContain('in English');
     expect(contextOf(c, '4,2?')).toContain('in Norwegian bokmål');
     expect(contextOf(c, 'Sjansen på Voss vidaregåande skule?')).toContain('bokmål');
     expect(contextOf(c, 'Kva snitt trengst på Voss gymnas?')).toContain('nynorsk');
+  });
+  it('know when an answer has said that a list needs three programmes', () => {
+    const said = (text: string) => toldOfThree([{ role: 'user', content: [{ type: 'text', text: 'three programmes' }] }, { role: 'assistant', content: [{ type: 'text', text }] }]);
+    expect(['A Vg1 list needs three different utdanningsprogram.', 'It still needs two more programmes.', 'Lista må ha tre ulike utdanningsprogram.', 'Den mangler to andre utdanningsprogram.'].map(said)).toEqual([true, true, true, true]);
+    expect(['It adds to the chance in other programmes.', 'Tre skoler er realistiske.'].map(said)).toEqual([false, false]);
   });
 });
 

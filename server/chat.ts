@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage, BetaMessageParam, BetaToolUnion } from '@anthropic-ai/sdk/resources/beta';
 import { firstWords } from '../web/src/advisor-shared.ts';
 import { identifiers } from '../web/src/identity.ts';
-import { Context, contextOf, DOMAINS, screenOf, SYSTEM } from './prompt.ts';
+import { Context, contextOf, DOMAINS, screenOf, SYSTEM, toldOfThree } from './prompt.ts';
 import { type Action, makeTools, whatOf } from './tools.ts';
 
 /* Haiku, on the owner's credits (27 Dec 2026). RADGIVER_MODEL moves it up, to
@@ -72,7 +72,7 @@ export async function* ask({ history, text, context, signal, client = newClient(
     betas: ['thinking-binding-controls-2026-08-01', ...(haiku ? [] : ['server-side-fallback-2026-07-01' as const])],
     ...(haiku ? {} : { fallbacks: 'default' as const }),
     tools: [
-      ...makeTools(a => actions.push(a), () => screenOf(context)),
+      ...makeTools(a => actions.push(a), () => screenOf(context), toldOfThree(history)),
       { type: 'web_fetch_20260318', name: 'web_fetch', max_uses: 3, max_content_tokens: 8_000, allowed_callers: ['direct'], allowed_domains: DOMAINS } satisfies BetaToolUnion,
     ],
     messages: [...history, question],
