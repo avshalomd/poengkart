@@ -34,8 +34,8 @@ for (const lang of ls.split(',')) for (const font of fs_.split(',')) {
   const tag = `${sys}-${id}-${lang}-${font}`; await go('/__blank?' + tag);
   await ask(`localStorage.clear(); localStorage.setItem('pk-intro-v1','1'); localStorage.setItem('pk-help-hint','9'); localStorage.setItem('pk-lang','${lang}'); ${font === 'n' ? '' : `localStorage.setItem('pk-font','${font}');`}`);
   const S = `tap($('#searchov-btn')); await z(900);`, H = `type('#ov-q', 'berg'); await z(600);`, C = `closeSearchOv(); await z(500);`;
-  const PICK = 'map,chance,legend-open,county,programme,search,search-hits,asks,settings,calc-filled,help,list-all,list-programmes,list-foot,wishes,school,school-row,school-foot,adv-hello,adv-answer,adv-charts,adv-list,adv-members,programme-page,county-page'.split(',');
-  const LIST = [...STATES, ...ADVISOR].filter(x => PICK.includes(x[0])); if (process.env.ONLY === undefined) LIST.push();
+
+  const LIST = [...STATES, ...ADVISOR]; if (process.env.ONLY === undefined) LIST.push();
   for (const [n, url, body, mode] of LIST) {
     try {
       if (url) { if (mode) await fetch(`${B}/__mode/${mode}`); if (n.startsWith('adv')) await ask(mode === 'out' ? `localStorage.removeItem('pk-adv')` : `localStorage.setItem('pk-adv','1')`); await go(url); await ask(`for (let i = 0; i < 100 && document.getElementById('panel') && !performance.getEntriesByName('pk:boot-done').length; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 900));`); }
