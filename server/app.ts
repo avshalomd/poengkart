@@ -2,14 +2,17 @@
    function with the request's `do` saying what. Only signed-in members reach
    the model, and three ceilings hold whatever happens: questions per person
    and ten minutes, each person's monthly credit, and dollars per month for
-   everybody. */
+   everybody. A text that shows who a pupil is goes no further than privacy.ts:
+   it is neither saved nor answered. */
 import { randomUUID } from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { firstWords, hasIdNumber, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
+import { firstWords, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
 import {
   cookieOf, Email, invite, isAdmin, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
 } from './access.ts';
 import { ask, newClient, titleOf } from './chat.ts';
+import { findIdentity } from './privacy.ts';
 import { Context } from './prompt.ts';
 import { type Store, store, under } from './store.ts';
 import { dropTalk, dropTalks, info, isTalkId, readTalk, saveInfo, saveTalk, type Talk, talks } from './talks.ts';
@@ -108,7 +111,9 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
       const t = isTalkId(b.id) ? await info(db, m.email, b.id) : null, title = String(b.title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
       if (!t) return json(404, { error: 'gone' });
       if (!title) return json(400, { error: 'bad' });
-      if (hasIdNumber(title)) return json(400, { error: 'idnumber' });
+      const g = await guard(db, m, title);
+      if (g.stop) return g.stop;
+      await bill(db, m, g.usd);
       await saveInfo(db, m.email, { ...t, title });
       return json(200, { talks: await talks(db, m.email) });
     }
@@ -140,10 +145,24 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
   return json(400, { error: 'bad' });
 }
 
+async function bill(db: Store, m: Member, usd: number) {
+  if (usd) for (const [key, ttl] of [[mine(m.email), 40], [all(), 100]] as const) { await db.cmd('INCRBYFLOAT', key, usd.toFixed(6)); await db.cmd('EXPIRE', key, ttl * 86_400); }
+}
+/** What the check cost, or the answer to send in place of going on. */
+async function guard(db: Store, m: Member, text: string): Promise<{ usd: number; stop?: Response }> {
+  let usd = 0, found: string[];
+  try { found = await findIdentity(text, client(), x => { usd += x; }); } catch (e) {
+    console.error('[radgiver] privacy', (e as Error).name);
+    return { usd, stop: json(503, { error: e instanceof Anthropic.AuthenticationError ? 'setup' : 'busy' }) };
+  }
+  if (!found.length) return { usd };
+  await bill(db, m, usd);
+  return { usd, stop: json(400, { error: 'names', found }) };
+}
+
 async function chat(db: Store, m: Member, b: any): Promise<Response> {
   const text = typeof b.text === 'string' ? b.text.trim() : '';
   if (!text || text.length > MAX_TEXT || (b.id != null && !isTalkId(b.id))) return json(400, { error: 'bad' });
-  if (hasIdNumber(text)) return json(400, { error: 'idnumber' });
   if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'setup' });
   if (!await under(db, `pk:asks:${m.email}`, PER_10_MIN, 600)) return json(429, { error: 'rate' });
   const [own, sofar] = await db.cmd<(string | null)[]>('MGET', mine(m.email), all());
@@ -157,6 +176,8 @@ async function chat(db: Store, m: Member, b: any): Promise<Response> {
   const from = Number.isInteger(b.from) && b.from >= 0 && b.from < talk.turns.length ? b.from as number : talk.turns.length;
   if (from < talk.turns.length) { talk.history = talk.history.slice(0, talk.turns[from].at); talk.turns = talk.turns.slice(0, from); talk.full = false; }
   if (talk.full) return json(400, { error: 'full' });
+  const checked = await guard(db, m, text);
+  if (checked.stop) return checked.stop;
   const turn: Talk['turns'][number] = { ask: text, text: '', steps: [], at: talk.history.length };
   talk.turns.push(turn);
   const now = () => new Date().toISOString();
@@ -165,7 +186,7 @@ async function chat(db: Store, m: Member, b: any): Promise<Response> {
   await Promise.all([saveTalk(db, m.email, head.id, talk), saveInfo(db, m.email, head)]);
 
   const stop = new AbortController(), c0 = client();
-  let usd = 0;
+  let usd = checked.usd;
   const spent = (x: number) => { usd += x; };
   const events = ask({ history: talk.history, text, context: Context.parse(b.context ?? {}), signal: stop.signal, client: c0, spent });
   const enc = new TextEncoder();
@@ -175,7 +196,7 @@ async function chat(db: Store, m: Member, b: any): Promise<Response> {
       // renamed or deleted while the answer came: that stands
       const on = await info(db, m.email, head.id);
       if (on) await Promise.all([saveTalk(db, m.email, head.id, talk), saveInfo(db, m.email, { ...on, at: now() })]);
-      for (const [key, ttl] of [[mine(m.email), 40], [all(), 100]] as const) { await db.cmd('INCRBYFLOAT', key, usd.toFixed(6)); await db.cmd('EXPIRE', key, ttl * 86_400); }
+      await bill(db, m, usd);
       await touch(db, m.email, x => { x.seen = now(); x.usd = +((x.usd || 0) + usd).toFixed(4); x.asked = (x.asked || 0) + 1; });
     } catch (e) { console.error('[radgiver] save', (e as Error).message); }
   };

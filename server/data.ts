@@ -206,6 +206,8 @@ export function wishChance(s: School, p: Program, points: number | null, home: s
     if (points != null) {
       const c = pr ? chanceOf(pr, points) : openChance(s, p, points);
       if (c !== null) { out.chance = pct(c); out.band = bucketOf(c); }
+      // which side of the forecast the pupil is on, so that nobody has to work it out
+      if (pr) out.pupil_against_forecast = `${+Math.abs(points - pr.m).toFixed(1)} points ${points >= pr.m ? 'above' : 'below'}`;
     }
     if (HELD_OUT.has(s.fylke)) out.caveat = `${s.fylke}'s forecasts rest on few years and were never tested against a known result`;
     return out;

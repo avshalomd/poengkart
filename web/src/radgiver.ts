@@ -7,10 +7,11 @@
    The conversations are kept on the reader's account (server/talks.ts). Those
    opened or begun here are also in `open`, each with its own request, so an
    answer goes on coming while the reader looks at another conversation. */
-import { firstWords, hasIdNumber, MAX_TEXT, take, type TalkInfo, type Turn } from './advisor-shared';
+import { firstWords, MAX_TEXT, take, type TalkInfo, type Turn } from './advisor-shared';
 import { onPoints, progKeyMap, setChoices } from './chance';
 import { anyBySlug, md, sofar } from './chatmd';
 import { esc, fmtAvg } from './helpers';
+import { identifiers, withLetters } from './identity';
 import { setView } from './listview';
 import { tx } from './radgiver-text';
 import { listLayout, openSide } from './sidebar';
@@ -31,7 +32,8 @@ let me: Me = { in: false }, page: Page = 'load', email = '', said = '', bad = fa
 const blank = (): Talk => ({ id: '', title: '', turns: [], full: false, since: 0, shown: 0 });
 let cur = blank(), draft = '', editing = -1;
 const open = new Map<string, Talk>();
-let list: TalkInfo[] | null = null, find = '', menu = '', naming = '';
+let list: TalkInfo[] | null = null, find = '', menu = '', naming = '', badName = '';
+let swap = '';      // the question with letters for the names that were found in it
 let team: { members: Member[]; month: number; cap: number } | null = null, pay = '';
 let putBack: { t: Turn; go: () => void } | null = null;
 
@@ -96,7 +98,7 @@ function leave() {
 }
 function go(p: Page) {
   if (page !== p && p !== 'down') { said = ''; bad = false; }
-  page = p; menu = naming = pay = '';
+  page = p; menu = naming = badName = pay = '';
   redraw();
   if (S.view !== 'adv' || p === 'talks' || p === 'account') return;
   // on a phone the keyboard would cover the examples
@@ -203,7 +205,7 @@ function group(at: string): string {
 }
 function rowHtml(t: TalkInfo): string {
   const here = t.id === cur.id && page === 'chat', busy = !!open.get(t.id)?.run;
-  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(t.title)}"></form></li>`;
+  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(badName || t.title)}"${badName ? ' aria-invalid="true" aria-describedby="adv-renbad"' : ''}>${badName ? `<p class="said bad" id="adv-renbad" role="alert">${esc(tx('namesTitle'))}</p>` : ''}</form></li>`;
   return `<li${here ? ' class="on"' : ''}><button type="button" class="row" data-do="talk" data-id="${esc(t.id)}"${here ? ' aria-current="true"' : ''}><span>${esc(t.title)}</span>${busy ? `<i class="ring"></i><span class="vh">${esc(tx('answering'))}</span>` : ''}</button>${
     round('menu', 'dots', tx('more', t.title), ` data-id="${esc(t.id)}" aria-expanded="${menu === t.id}"`)}${
     menu === t.id ? `<div class="links">${[['rename', tx('rename')], ['drop', tx('drop')]].map(([a, l]) => `<button type="button" class="lnk" data-do="${a}" data-id="${esc(t.id)}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
@@ -276,7 +278,7 @@ function turnHtml(c: Talk, i: number): string {
 }
 /** «Hei, Kari», the box to write in, and what one can ask. */
 const first = () => (me.name || '').trim().split(/\s+/)[0];
-const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><p class="lead">${esc(tx('hello'))}</p>`;
+const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><p class="lead">${esc(tx('hello'))}</p><p class="beta"><b>${esc(tx('beta'))}</b> <span>${esc(tx('betaText'))}</span></p>`;
 const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul aria-labelledby="adv-try">${
   (tx('examples') as string[][]).map(([name, x], i) => `<li><button type="button" data-do="try" data-i="${i}"><b>${esc(name)}</b><span>${esc(x)}</span></button></li>`).join('')}</ul></div>`;
 function chatHtml(): string {
@@ -286,7 +288,7 @@ function chatHtml(): string {
     <form data-form="ask" class="composer"><button type="button" class="ico toend" data-do="down" aria-label="${esc(tx('down'))}" title="${esc(tx('down'))}" hidden>${ICON.down}</button>
     <p class="note edit" ${editing < 0 ? 'hidden' : ''}>${esc(tx('editing'))} ${link('unedit', tx('cancel'))}</p>
     <div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
-    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note">${esc((me.used || 0) >= 0.9 ? usedText() : tx('note'))}</p></form>${fresh ? tries() : ''}`;
+    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note">${esc(`${(me.used || 0) >= 0.9 ? usedText() + ' ' : ''}${tx('note')}`)}</p></form>${fresh ? tries() : ''}`;
 }
 
 export function redraw() {
@@ -339,12 +341,19 @@ function grow() {
   i.style.height = Math.min(i.scrollHeight + 2, 220) + 'px';
 }
 function warn(code: string) { const p = q('#adv-said'); if (p) p.textContent = code ? errorText(code) : ''; }
+/** The question shows who somebody is: say what, and offer letters instead. */
+function warnNames(text: string, found: string[]) {
+  const p = q('#adv-said'), to = withLetters(text, found, tx('pupil'));
+  if (!p) return;
+  swap = to.text;
+  p.innerHTML = `${esc(tx('names', found.join(', ')))} ${to.names.length ? esc(tx('namesSchool')) + ' ' : ''}${link('swap', tx('namesSwap', to.names.join(', ')))}`;
+}
 
 const context = () => ({ lang: S.lang, average: S.myPoints == null ? null : S.myPoints / 10, home: S.home || null, wishes: S.choices.slice(0, 12).map(c => ({ f: c.f, s: c.s, k: c.k })) });
 
 /** Ask in a conversation; `from` puts the question in the place of an older one. */
 async function ask(c: Talk, text: string, from = c.turns.length) {
-  const kept = c.turns.length, t: Turn = { ask: text, text: '', steps: [] };
+  const before = c.turns, name = c.title, kept = before.length, t: Turn = { ask: text, text: '', steps: [] };
   c.turns = [...c.turns.slice(0, from), t];
   c.title ||= firstWords(text);
   const ac = c.run = new AbortController(), fresh = c.turns.length === 1;
@@ -354,7 +363,17 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
   try {
     const r = await post({ do: 'chat', text, ...(c.id ? { id: c.id } : {}), ...(from < kept ? { from } : {}), context: context() }, ac.signal);
     if (!r.ok || !r.body) {
-      const code = (await r.json().catch(() => ({}))).error || 'error';
+      const no = await r.json().catch(() => ({})), code = no.error || 'error';
+      if (code === 'names') {
+        // the question goes back in the box, and the conversation is as it was
+        c.turns = before; c.title = name; c.run = null;
+        if (cur !== c || page !== 'chat') { if (cur === c) draft = text; return; }
+        editing = from < kept ? from : -1; draft = text;
+        redraw();
+        warnNames(text, no.found);
+        q('#adv-in')?.focus();
+        return;
+      }
       if (code === 'out') { forget(); draft = text; me = { in: false }; go('email'); return; }
       t.error = code;
     } else {
@@ -443,7 +462,8 @@ async function onClick(ev: Event) {
     case 'fresh': enterTalk(blank()); return;
     case 'talk': await show(id); return;
     case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); return;
-    case 'rename': naming = id; menu = ''; drawRail(); return;
+    case 'rename': naming = id; menu = badName = ''; drawRail(); return;
+    case 'swap': write(swap); warn(''); return;
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
       const r = await call({ do: 'drop', id });
@@ -475,7 +495,8 @@ async function onSubmit(ev: Event) {
     if (cur.run) { cur.run.abort(); return; }
     const text = v('adv-in');
     if (!text || (cur.full && editing < 0)) return;
-    if (hasIdNumber(text)) { warn('idnumber'); return; }
+    const found = identifiers(text);
+    if (found.length) { warnNames(text, found); return; }
     if (text.length > MAX_TEXT) { warn('toolong'); return; }
     warn('');
     draft = ''; q<HTMLTextAreaElement>('#adv-in')!.value = ''; grow();
@@ -486,14 +507,18 @@ async function onSubmit(ev: Event) {
   if (kind === 'rename') {
     const id = f.dataset.id!, title = v('adv-ren'), t = list?.find(x => x.id === id);
     if (!title || !t) return;
-    if (hasIdNumber(title)) { q('#adv-ren')!.setAttribute('aria-invalid', 'true'); return; }
-    naming = ''; t.title = title;
-    const c = open.get(id);
-    if (c) c.title = title;
-    drawRail();
-    const h = cur.id === id && q('.bar0 .name');
-    if (h) h.textContent = title;
-    await call({ do: 'rename', id, title });
+    const was = t.title, show = (name: string) => {
+      const row = list?.find(x => x.id === id), c = open.get(id), h = cur.id === id && q('.bar0 .name');
+      if (row) row.title = name;
+      if (c) c.title = name;
+      if (h) h.textContent = name;
+      drawRail();
+    };
+    const no = (name: string) => { q('#adv-ren')?.remove(); naming = id; badName = name; show(was); };
+    if (identifiers(title).length) { no(title); return; }
+    naming = badName = ''; show(title);
+    // the new name stands at once, and goes if the server says it is somebody's
+    if ((await call({ do: 'rename', id, title })).error === 'names') { if (naming) show(was); else no(title); }
     return;
   }
   const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
@@ -543,7 +568,7 @@ function onInput(ev: Event) {
 }
 function onKey(ev: KeyboardEvent) {
   const id = (ev.target as HTMLElement).id;
-  if (ev.key === 'Escape' && id === 'adv-ren') { ev.stopPropagation(); naming = ''; drawRail(); return; }
+  if (ev.key === 'Escape' && id === 'adv-ren') { ev.stopPropagation(); naming = badName = ''; drawRail(); return; }
   if (ev.key === 'Escape' && id === 'adv-in' && editing >= 0) { ev.stopPropagation(); q('[data-do=unedit]')!.click(); return; }
   // Enter sends where there is a keyboard with a Shift to start a new line; on a phone it is a new line
   if (id === 'adv-in' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && matchMedia('(pointer: fine)').matches) {

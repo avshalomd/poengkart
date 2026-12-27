@@ -77,6 +77,8 @@ describe('the database', () => {
     const r = query('SELECT * FROM thresholds');
     expect(r.row_count).toBeLessThanOrEqual(200);
     expect(r.cut_off).toMatch(/more rows/);
+    expect(query('SELECT * FROM schools LIMIT 2').limit_reached).toMatch(/LIMIT 2/);
+    expect(query('SELECT * FROM schools LIMIT 1').limit_reached).toBeUndefined();
   });
 });
 
@@ -93,15 +95,29 @@ describe('the tools', () => {
   });
   it('check a class in one call, each pupil on their own', async () => {
     const r = await run('check_wishes', { pupils: [
-      { label: 'A', average: 2, wishes: [{ school: 'Blindern', programme: 'Studiespesialisering' }] },
+      { label: 'A', average: 2, wishes: [{ school: 'Blindern', programme: 'Studiespesialisering' }, { school: 'Asker', programme: 'ST' }] },
       { label: 'B', average: 5.5, wishes: [{ school: 'Sandvika', programme: 'ST' }, { school: 'Galtvort', programme: 'ST' }, { school: 'Asker', programme: 'ST' }] },
       { label: 'C', average: 4, home: 'Narnia', wishes: [{ school: 'Asker', programme: 'ST' }] },
     ] });
     expect(r.pupils[0].flags.join(' ')).toMatch(/no safe option/);
-    expect(r.pupils[0].flags.join(' ')).toMatch(/Only 1 different/);
+    expect(r.pupils[0].flags.join(' ')).toMatch(/only 1 different/);
+    expect(r.different_utdanningsprogram_of_the_3_a_vg1_list_needs).toBe('A has 1 and needs 2 more; B has 1 and needs 2 more');
+    expect(r.pupils[2].flags).toBeUndefined();
     expect(r.pupils[1].wishes.map((w: any) => !!w.error)).toEqual([false, true, false]);
     expect(r.pupils[1].at_least_one).toMatch(/%$/);
     expect(r.pupils[2].error).toMatch(/Narnia/);
+  });
+  it('one programme that was cut at its comma is one wish, and two programmes stay two', async () => {
+    const s = data().schools.find(x => x.programs.some(p => p.program === 'Elektro og datateknologi, SK 3 år') && x.programs.some(p => p.program === 'Elektro og datateknologi'))!;
+    const of = async (...p: string[]) => (await run('check_wishes', { pupils: [{ label: 'A', average: 4, wishes: p.map(programme => ({ school: s.name, fylke: s.fylke, programme })) }] })).pupils[0].wishes.map((w: any) => w.programme);
+    expect(await of('Elektro og datateknologi', 'SK 3 år (Vg1)')).toEqual(['Elektro og datateknologi, SK 3 år']);
+    expect(await of('Elektro og datateknologi', 'Elektro og datateknologi, SK 3 år')).toEqual(['Elektro og datateknologi', 'Elektro og datateknologi, SK 3 år']);
+  });
+  it('say nothing of a list when one wish is asked about, and leave a right order alone', () => {
+    const st = find('Bjertnes', 'Studiespesialisering');
+    expect(listFlags([st], [0.1])).toEqual([]);
+    expect(listFlags([st, find('Bjertnes', 'Elektro og datateknologi')], [0.1, 0.8]).join(' ')).toMatch(/order is right/);
+    expect(listFlags([st, find('Bjertnes', 'Elektro og datateknologi')], [0.8, 0.1]).join(' ')).not.toMatch(/order is right/);
   });
   it('say what a list breaks', () => {
     const rows = [find('Bjertnes', 'Elektro og datateknologi'), find('Bjertnes', 'Helse- og oppvekstfag'), find('Drammen', 'Idrettsfag'), find('Bjertnes', 'Salg, service og reiseliv')];

@@ -173,11 +173,40 @@ describe('a conversation', () => {
     await press('drop');
     expect(asked.at(-1)).toEqual({ do: 'drop', id: 'aaaaaaaa-7' });
   });
-  it('stops a national identity number before it leaves the page', async () => {
+  it('stops what shows who a pupil is before it leaves the page, and offers a letter', async () => {
     await open();
+    expect($('.beta').textContent).toContain('kan ta feil');
+    expect($('.composer').textContent).toContain('Beta');
     await put('Eleven er 01020312345');
     expect(asked.some(a => a.do === 'chat')).toBe(false);
-    expect($('#adv-said').textContent).toContain('fødselsnummer');
+    expect($('#adv-said').textContent).toContain('01020312345');
+    await put('Kari Berg har 3,5');
+    expect(asked.some(a => a.do === 'chat')).toBe(false);
+    await press('swap');
+    expect(($('#adv-in') as HTMLTextAreaElement).value).toBe('Elev A har 3,5');
+    expect($('#adv-said').textContent).toBe('');
+  });
+  it('takes a question back when the server finds a name in it', async () => {
+    await open();
+    answers.chat = new Response('{"error":"names","found":["Tewodros"]}', { status: 400 });
+    await put('Tewodros vil gå bygg');
+    expect(document.querySelectorAll('#advisor .turn')).toHaveLength(0);
+    expect(($('#adv-in') as HTMLTextAreaElement).value).toBe('Tewodros vil gå bygg');
+    expect($('#adv-said').textContent).toContain('Elev A i stedet');
+    expect(document.querySelector('.rail .row')).toBeNull();
+    // later on in a conversation, what stands there stays
+    answers.chat = stream([TALK, { t: 'text', d: 'Ja' }, { t: 'done', full: false }]);
+    await put('Hvor?');
+    answers.chat = new Response('{"error":"names","found":["Tewodros"]}', { status: 400 });
+    await put('Tewodros?');
+    expect(document.querySelectorAll('#advisor .turn')).toHaveLength(1);
+    answers.rename = { error: 'names' };
+    await press('menu'); await press('rename');
+    ($('#adv-ren') as HTMLInputElement).value = 'Tewodros';
+    $('.ren').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); await settle();
+    expect(($('#adv-ren') as HTMLInputElement).value).toBe('Tewodros');
+    expect($('#adv-renbad')).toBeTruthy();
+    expect($('.bar0 .name').textContent).toBe('Hvor?');
   });
   it('fills in the wish list and puts back what was there', async () => {
     const S = await open(), { progKeyMap } = await import('../src/forecast');

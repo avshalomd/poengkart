@@ -19,7 +19,7 @@ You can ask about poenggrenser, forecasts and the chances of a place at every sc
 Open ${link}
 and sign in with this address (${email}). You will be sent a code. There is no password.
 
-Do not write pupils' names or national identity numbers in the chat.
+Rådgiver is a beta: it can make mistakes, so check its answers before you use them. Never write a pupil's name or anything else that shows who the pupil is. "Pupil A with an average of 3.5" is fine.
 
 The invitation is for you alone. If you did not expect it, you can ignore this mail.
 
@@ -35,7 +35,7 @@ Her kan du spørre om poenggrenser, prognoser og sjansen for plass ved alle skol
 Åpne ${link}
 og logg inn med denne e-postadressen (${email}). Du får tilsendt en kode. Du trenger ikke noe passord.
 
-Ikke skriv navn eller fødselsnummer på elever i chatten.
+Rådgiver er i beta og kan ta feil, så sjekk svarene før du bruker dem. Skriv aldri navn eller annet som viser hvem en elev er. «Elev A med snitt 3,5» er greit.
 
 Invitasjonen er personlig. Hvis du ikke ventet den, kan du se bort fra denne e-posten.
 

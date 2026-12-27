@@ -17,7 +17,7 @@ import { CATS, type Cats, cell, chanceAt, data, km, pct, privateSchools, siteLin
 
 /** What the model is told about the tables; keep it in step with build(). */
 export const SCHEMA = `schools(id, fylke, name, kommune, town, lat, lon, link, website, publishes_now)
-  one public school. link is its page on the site. publishes_now = 0: the county has stopped publishing figures for it.
+  one public school. link is its page on the site. publishes_now = 0: the county has stopped publishing figures for it, but the school is there and its programmes count.
 programmes(id, school_id, fylke, school, programme, programme_en, level, category, category_name, offered_now, guide_only)
   one programme area at one school. level: Vg1, Vg2, Vg3, Vg4. category: ${Object.entries(CATS).map(([k, v]) => `${k} ${v.no}`).join(', ')}. guide_only = 1: admission also by interview, audition or skill, so no chance is computed.
 thresholds(programme_id, fylke, school, programme, level, category, year, round, points, status, admitted_mean)
@@ -34,7 +34,7 @@ private_schools(name, fylke, kommune, lat, lon, link, website)
   private schools publish no poenggrense.
 Functions:
   chance(programme_id, average [, home]) -> chance of a place in percent (0-100), NULL where the site gives none. average is a karaktersnitt 1-6. home is where the pupil lives, 'Fylke' or 'Fylke/kommune'; leave it out for a pupil from the school's own area.
-  fold(text) -> lower case without å/ø/æ, spaces as '-'; use it to match names: fold(school) LIKE '%' || fold('Jåttå') || '%'.
+  fold(text) -> lower case without å/ø/æ, spaces as '-'; use it to match names: fold(school) LIKE '%' || fold('Foss') || '%' ORDER BY length(school), so that Foss comes before Hønefoss.
   km(lat1, lon1, lat2, lon2) -> kilometres in a straight line.`;
 
 const csv = (path: string): Record<string, string>[] => {
@@ -189,5 +189,7 @@ export function query(sql: string) {
     if (rows.length === MAX_ROWS || chars > MAX_CHARS) { more = true; break; }
     rows.push(row);
   }
-  return { columns, rows, row_count: rows.length, ...(more ? { cut_off: `more rows exist; only the first ${rows.length} are shown: aggregate, filter or add LIMIT` } : {}) };
+  // its own LIMIT hid Foss behind Hønefoss and Raufoss, and the school was said not to exist
+  const lim = Number(/\blimit\s+(\d+)\s*$/i.exec(one)?.[1]);
+  return { columns, rows, row_count: rows.length, ...(!more && lim > 1 && rows.length === lim ? { limit_reached: `your LIMIT ${lim} was reached: there may be more rows, so do not say that anything is missing` } : {}), ...(more ? { cut_off: `more rows exist; only the first ${rows.length} are shown: aggregate, filter or add LIMIT` } : {}) };
 }

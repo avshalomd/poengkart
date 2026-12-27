@@ -7,7 +7,8 @@
    earlier thinking instead of costing the reader the conversation. */
 import Anthropic from '@anthropic-ai/sdk';
 import type { BetaMessage, BetaMessageParam, BetaToolUnion } from '@anthropic-ai/sdk/resources/beta';
-import { firstWords, hasIdNumber } from '../web/src/advisor-shared.ts';
+import { firstWords } from '../web/src/advisor-shared.ts';
+import { identifiers } from '../web/src/identity.ts';
 import { Context, contextOf, DOMAINS, screenOf, SYSTEM } from './prompt.ts';
 import { type Action, makeTools, whatOf } from './tools.ts';
 
@@ -130,7 +131,7 @@ export async function titleOf(text: string, client: Anthropic, spent: (usd: numb
       messages: [{ role: 'user', content: `<question>${text.slice(0, 800)}</question>` }] }, { signal, timeout: 15_000, maxRetries: 0 });
     spent(costOf(m));
     const name = m.content.map(b => b.type === 'text' ? b.text : '').join('').replace(/\s+/g, ' ').replace(/^["«“]+|["»”.]+$/g, '').trim();
-    if (m.stop_reason === 'end_turn' && name.length > 2 && name.length <= 70 && !hasIdNumber(name)) return name;
+    if (m.stop_reason === 'end_turn' && name.length > 2 && name.length <= 70 && !identifiers(name).length) return name;
   } catch (e) { if (!signal?.aborted) console.error('[radgiver] title', (e as Error).name); }
   return firstWords(text);
 }

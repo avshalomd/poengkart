@@ -11,7 +11,8 @@ import { contextOf, langOf, screenOf, SYSTEM } from '../../../server/prompt.ts';
 import { findRules, loadRules } from '../../../server/rules.ts';
 import { Memory, useStore } from '../../../server/store.ts';
 import { whatOf } from '../../../server/tools.ts';
-import { hasIdNumber, isOfficial } from '../../src/advisor-shared';
+import { isOfficial } from '../../src/advisor-shared';
+import { identifiers, withLetters } from '../../src/identity';
 import { type Reply, stub } from './claude-stub';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -124,11 +125,11 @@ describe('getting in', () => {
 });
 
 const answer: Reply = { stop_reason: 'end_turn', content: [{ type: 'thinking', signature: 'sig' }, { type: 'text', text: 'Sjansen er 71 %.' }] };
-async function asks(replies: Reply[], body: any = {}, cookie?: string, title?: string | null) {
-  const s = stub(replies, title);
+async function asks(replies: Reply[], body: any = {}, cookie?: string, title?: string | null, found?: string[] | null) {
+  const s = stub(replies, title, found);
   useClient(() => s.client);
   const r = await post({ do: 'chat', text: 'Hva er sjansen?', ...body }, cookie ?? await signIn('owner@example.no'));
-  return { r, sent: s.sent, named: s.named };
+  return { r, sent: s.sent, named: s.named, checked: s.checked };
 }
 const says = (text: string): Reply => ({ stop_reason: 'end_turn', content: [{ type: 'text', text }] });
 
@@ -188,11 +189,23 @@ describe('asking', () => {
       expect(again.sent[0].messages).toHaveLength(1);
     }
   });
-  it('stops a national identity number before it leaves', async () => {
-    const { r, sent } = await asks([answer], { text: 'Eleven 010112 12345 har 4,2' });
-    expect([r.status, sent.length]).toEqual([400, 0]);
-    expect(hasIdNumber('41011212345')).toBe(true);
-    expect(hasIdNumber('orgnr 974605236, tlf 22 33 44 55, 99999912345')).toBe(false);
+  it('neither saves nor answers a question that shows who a pupil is', async () => {
+    const cookie = await signIn('owner@example.no'), kept = async () => JSON.stringify([...(db as any).m]);
+    // by code, before anything is sent to the model
+    const a = await asks([answer], { text: 'Kari Nordmann har 4,2' }, cookie);
+    expect([a.r.status, await a.r.json(), a.sent.length, a.checked.length]).toEqual([400, { error: 'names', found: ['Kari Nordmann'] }, 0, 0]);
+    // by the model, for a name no list has; places it takes for names are let through
+    const b = await asks([answer], { text: 'Kan Tewodros gå på Gand?' }, cookie, undefined, ['tewodros', 'Gand', 'Ola']);
+    expect([await b.r.json(), b.sent.length, b.checked.length]).toEqual([{ error: 'names', found: ['Tewodros'] }, 0, 1]);
+    expect(await kept()).not.toMatch(/Nordmann|Tewodros/);
+    expect((await (await post({ do: 'members' }, cookie)).json()).month).toBeGreaterThan(0);     // the check is paid for too
+    // no check, no answer
+    const c = await asks([answer], { text: 'Kan Tewodros gå på Gand?' }, cookie, undefined, null);
+    expect([c.r.status, await c.r.json(), c.sent.length]).toEqual([503, { error: 'busy' }, 0]);
+    // nor may a conversation be called after somebody
+    const d = await asks([answer], {}, cookie), id = (await lines(d.r))[0].id;
+    expect(await (await post({ do: 'rename', id, title: 'Mohammed i 10B' }, cookie)).json()).toEqual({ error: 'names', found: ['Mohammed'] });
+    expect(JSON.stringify(await (await post({ do: 'talks' }, cookie)).json())).toContain('Et navn');
   });
   it('counts the price, and stops at the ceilings', async () => {
     const cookie = await signIn('owner@example.no');
@@ -357,5 +370,34 @@ describe('small print', () => {
     expect(contextOf(c, '4,2?')).toContain('in Norwegian bokmål');
     expect(contextOf(c, 'Sjansen på Voss vidaregåande skule?')).toContain('bokmål');
     expect(contextOf(c, 'Kva snitt trengst på Voss gymnas?')).toContain('nynorsk');
+  });
+});
+
+describe('who a pupil is, found by code', () => {
+  const finds = (s: string) => identifiers(s);
+  it('finds numbers, addresses, dates and names', () => {
+    expect(finds('Eleven 410112 12345 har 4,2')).toEqual(['410112 12345']);
+    expect(finds('Født 12.03.2011, bor i Storgata 5, ring 912 34 567 eller mor@epost.no')).toEqual(['mor@epost.no', '912 34 567', '12.03.2011', 'Storgata 5']);
+    expect(finds('Bjørn-Erik vil gå ST, og kari har 3,5')).toEqual(['Bjørn-Erik', 'kari']);
+    expect(finds('Even har 3,5. Ask i 10C vil gå idrett')).toEqual(['Even', 'Ask']);     // names that are also words
+  });
+  it('lets letters, figures, schools and offices through', () => {
+    for (const s of ['Elev A med snitt 3,5', 'KN 3,5 HO Gand', 'Poeng: 42 38 45 51', 'orgnr 974605236, tlf 22 33 44 55, 99999912345', 'Even om snittet er lavt, per i dag',
+      'Amalie Skram, St. Olav, Olav Duun og Lukas vgs', 'inntak@rogfk.no', 'Fristen er 1. mars 2027', 'nokon anna skule']) expect([s, finds(s)]).toEqual([s, []]);
+  });
+  it('finds nobody in the name or the place of any school', async () => {
+    const { data, privateSchools } = await import('../../../server/data.ts');
+    const all = [...data().schools, ...privateSchools()].flatMap(s => [s.name, s.kommune, s.sted, ...(s.programs || []).map(p => p.program)]);
+    expect(all.filter(x => x && finds(x).length)).toEqual([]);
+  });
+  it('puts letters that are free in their place', () => {
+    const t = 'Elev A har 3,2. Kari Berg har 4,1, eleven Ola har 3,0. Kari Berg vil gå ST. Tlf 912 34 567';
+    expect(withLetters(t, finds(t), 'Elev')).toEqual({ text: 'Elev A har 3,2. Elev B har 4,1, eleven C har 3,0. Elev B vil gå ST. Tlf …', names: ['Elev B', 'Elev C'] });
+    const u = 'Kari Berg har 3,5. Ring Kari på mandag, Karin ikke.';
+    expect(withLetters(u, ['Kari Berg'], 'Elev').text).toBe('Elev A har 3,5. Ring Elev A på mandag, Karin ikke.');
+  });
+  it('finds a name after the word that begins the sentence', () => {
+    expect(finds('Ring Kari på mandag')).toEqual(['Kari']);
+    expect(finds('Spør Ola Nordmann om det')).toEqual(['Ola Nordmann']);
   });
 });

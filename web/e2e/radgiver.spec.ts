@@ -71,6 +71,25 @@ test('a question is answered, and a school in the answer opens beside it', async
   expect(errors().filter(e => !/Failed to load|cartocdn|_vercel/.test(e))).toEqual([]);
 });
 
+test('a pupil\'s name stops the question, and a press puts a letter in its place', async ({ page }) => {
+  await serve(page, ME);
+  await boot(page, '/radgiver');
+  await expect(page.locator('.beta')).toBeVisible();
+  let chats = 0;
+  page.on('request', r => { if (r.url().endsWith('/api/radgiver') && r.postDataJSON().do === 'chat') chats++; });
+  await page.locator('#adv-in').fill('Kari Berg har 3,5 og vil gå helse. Kari Berg bor i Asker.');
+  await page.locator('#adv-send').click();
+  await expect(page.locator('#adv-said')).toContainText('Kari Berg');
+  await settled(page);
+  expect(await serious(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  expect(chats).toBe(0);
+  await page.locator('[data-do=swap]').click();
+  await expect(page.locator('#adv-in')).toHaveValue('Elev A har 3,5 og vil gå helse. Elev A bor i Asker.');
+  await page.locator('#adv-send').click();
+  await expect(page.locator('#advisor td').nth(1)).toHaveText('45 %');
+});
+
 test('the conversations stand beside the chat, or on a page of their own', async ({ page }) => {
   await serve(page, ME);
   await boot(page, '/radgiver');
