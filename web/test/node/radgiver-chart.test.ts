@@ -82,4 +82,10 @@ describe('the report', () => {
     expect(r.passages.map(p => p.section + p.text).join(' ')).toMatch(want);
     expect(JSON.stringify(r).length).toBeLessThan(12_000);
   });
+  // asked how far to trust a chance, the model took the thresholds' interval for it
+  it('says with every answer how the chances did, in all ten tenths', () => {
+    const did = findReport('how sure').how_the_chances_did.chance_given_and_share_who_got_a_place_2025_2026!;
+    expect(did.split('; ')).toHaveLength(10);
+    expect(did).toMatch(/^0–10%: \d.*; 90–100%: 9\d/);
+  });
 });

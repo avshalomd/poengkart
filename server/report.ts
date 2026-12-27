@@ -36,6 +36,9 @@ export const loadReport = (dir = join(process.cwd(), 'docs')) => kept ??= DOCS.f
 
 /** What every answer needs, whatever it was asked with: what the forecast is, and how good. */
 const BASIS = ['The question', 'Abstract'];
+/** What came of the chances: «0–10%: 5.3%; …», from the table in docs/model.md. */
+const outcomes = (all: Passage[]) => /\| predicted \| observed \|[^]*?\n\n|\| predicted \| observed \|[^]*$/.exec(all.find(p => p.text.includes('| predicted | observed |'))?.text || '')?.[0]
+  .split('\n').map(l => /^\| (\d+–\d+%) \| ([\d.]+%)/.exec(l)).filter(m => !!m).map(m => `${m[1]}: ${m[2]}`).join('; ');
 /** The passages that answer a question best, in the report's own words. */
 export function findReport(query: string) {
   const every = loadReport(), all = every.filter(p => !BASIS.includes(p.head)), want = [...new Set(words(query))].filter(w => !STOP.has(w));
@@ -46,7 +49,9 @@ export function findReport(query: string) {
     return sum + weight[i] * ((has(p.title, w) ? 2 : 0) + (n ? 1 + Math.log(n) / 3 : 0));
   }, 0) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score).slice(0, KEPT);
   return {
-    link: '/report', in_short: BASIS.map(h => every.find(p => p.head === h)?.text).join('\n\n'), passages: best.map(({ p }) => ({ from: p.from, section: p.head, text: p.text.slice(0, LONG * 1.5) })),
+    link: '/report',
+    how_the_chances_did: { chance_given_and_share_who_got_a_place_2025_2026: outcomes(every), say: 'Asked how far to trust a chance, answer with two or three of these pairs, exactly as they stand, then what is least sure. The 80% interval is about thresholds, not about chances.' },
+    in_short: BASIS.map(h => every.find(p => p.head === h)?.text).join('\n\n'), passages: best.map(({ p }) => ({ from: p.from, section: p.head, text: p.text.slice(0, LONG * 1.5) })),
     ...(best.length ? {} : { sections: [...new Set(all.map(p => p.head))].slice(0, 60), note: 'Nothing matched. Ask with words from one of these.' }),
   };
 }
