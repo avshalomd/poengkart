@@ -514,6 +514,8 @@
   #listview .cl { display: flex; align-items: center; gap: 10px; }
   #listview .cl b { min-width: 46px; font-size: 16px; font-weight: 650; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
   #listview .meter { flex: none; width: 96px; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+  /* the table has to fit a small tablet at the largest text */
+  @media (min-width: 561px) and (max-width: 760px) { :root[data-font="xl"] #listview .meter { width: 48px; } }
   #listview .meter i { display: block; height: 100%; border-radius: 3px; background: var(--b); }
   #listview .ch-cell .of { display: block; font-size: 12px; color: var(--ink-2); margin-top: 1px; }
   /* the row opens the school, and says so before the pointer is on it */
@@ -1794,23 +1796,40 @@
      169px), the points field used to wrap to a row of its own and stop at its
      label, with 270–420px empty beside it. It takes the whole row instead, as
      on a phone. The text sizes zoom the card, so they reach this sooner. */
-  @media (min-width: 561px) and (max-width: 599px) {
+  @media (min-width: 561px) and (max-width: 619px) {
     body.lv-stack #panel #pts-field { flex: 1 1 100%; margin-top: 10px; }
     body.lv-stack #panel > .field:not(#pts-field) { padding-top: 0; }
   }
-  @media (min-width: 561px) and (max-width: 685px) {
+  @media (min-width: 561px) and (max-width: 712px) {
     :root[data-font="lg"] body.lv-stack #panel #pts-field { flex: 1 1 100%; margin-top: 10px; }
     :root[data-font="lg"] body.lv-stack #panel > .field:not(#pts-field) { padding-top: 0; }
   }
-  @media (min-width: 561px) and (max-width: 771px) {
+  @media (min-width: 561px) and (max-width: 805px) {
     :root[data-font="xl"] body.lv-stack #panel #pts-field { flex: 1 1 100%; margin-top: 10px; }
     :root[data-font="xl"] body.lv-stack #panel > .field:not(#pts-field) { padding-top: 0; }
   }
-  /* at Ekstra stor under 600px the first row is too short as well, and help
+  /* at Ekstra stor under 660px the first row is too short as well, and help
      and settings fell under the title; the view switch takes a row of its own */
-  @media (min-width: 561px) and (max-width: 599px) {
+  @media (min-width: 561px) and (max-width: 660px) {
     :root[data-font="xl"] body.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
     :root[data-font="xl"] body.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
+    :root[data-font="xl"] body.lv-stack #panel #searchov-btn { max-width: none; }
+  }
+  /* and sooner with Rådgiver as a third part of the switch */
+  @media (min-width: 561px) and (max-width: 572px) {
+    body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
+    body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
+    body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
+  }
+  @media (min-width: 561px) and (max-width: 656px) {
+    :root[data-font="lg"] body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
+    :root[data-font="lg"] body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
+    :root[data-font="lg"] body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
+  }
+  @media (min-width: 661px) and (max-width: 744px) {
+    :root[data-font="xl"] body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
+    :root[data-font="xl"] body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
+    :root[data-font="xl"] body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
   }
   /* sideways the card keeps the phone's 12px sides, and its 4px bottom counted
      on the fade's 8px row gap; with the fade turned into the row break the
