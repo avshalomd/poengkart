@@ -80,6 +80,14 @@ export function toggleChoice(s, p) {
   say(t(i >= 0 ? 'choicesTaken' : 'choicesAdded', `${progName(p)}, ${s.name}`, S.choices.length));
 }
 const saveChoices = () => { try { localStorage.setItem('pk-choices', JSON.stringify(S.choices)); } catch (e) {} };
+/** Put back a whole list at once (the chat's undo after it removed several). */
+export function setChoices(list: typeof S.choices) {
+  S.choices = list.slice();
+  S.choicesNote = null;
+  saveChoices();
+  renderChoices();
+  syncPicks();
+}
 // A vigo application is ranked: the first wish is the one you get if you can.
 // A wish moves one place up or down; the list is redrawn and focus stays on
 // the arrow that was pressed, or its twin once the wish reaches an end.

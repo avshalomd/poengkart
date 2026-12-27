@@ -6,13 +6,16 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.83",
     "@resvg/resvg-wasm": "2.6.2",
+    "ai": "^7.0.124",
     "astro": "7.3.3",
     "happy-dom": "20.14.5",
     "maplibre-gl": "6.10.0",
     "postcss": "8.5.28",
     "satori": "0.33.4",
-    "supercluster": "9.1.0"
+    "supercluster": "9.1.0",
+    "zod": "^4.6.5"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -40,6 +43,7 @@
     "codemod": "tsx tools/codemod/split.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:radgiver": "tsx --env-file=.env.local evals/run.ts"
   }
 }
