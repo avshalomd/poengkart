@@ -287,7 +287,7 @@
                    padding: 11px 0; border-top: 1px solid var(--line); }
   #settings .row:first-child { border-top: 0; }
   .seg button svg { width: 15px; height: 15px; display: block; }
-  #settings .row .t { flex: 1 1 auto; width: min-content; font-size: 13px; font-weight: 550; line-height: 1.35; color: var(--ink); }
+  #settings .row .t { flex: 1 1 auto; width: min-content; font-size: 13px; font-weight: 550; color: var(--ink); }
   #settings .seg { margin-left: auto; }
   #settings .seg button { padding-inline: 10px; }
   /* what «Tekststørrelse» and its three choices need on a 375px or 390px phone */
