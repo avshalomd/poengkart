@@ -17,20 +17,21 @@ import { chartHtml, chartTip } from './radgiver-chart';
 import { tx } from './radgiver-text';
 import { listLayout, openSide } from './sidebar';
 import { S } from './state';
+import { moving, morph, Pace, wholeWords, wrapWords } from './radgiver-flow';
 import css from './styles/radgiver.css?inline';
 
 type Me = { in: boolean; email?: string; name?: string; role?: string; work?: string; joined?: boolean; admin?: boolean; owner?: boolean; used?: number };
 type Member = { email: string; name?: string; role?: string; work?: string; joined?: string; seen?: string; asked?: number; mon?: number; credit?: number; admin?: boolean; owner?: boolean; can?: boolean; by?: string };
 type Page = 'load' | 'email' | 'code' | 'join' | 'chat' | 'talks' | 'account' | 'members' | 'down';
 /** A conversation on this page. It has no id until the server has given it one. */
-interface Talk { id: string; title: string; turns: Turn[]; full: boolean; run?: AbortController | null; since: number; shown: number }
+interface Talk { id: string; title: string; turns: Turn[]; full: boolean; run?: AbortController | null; since: number; shown: number; pace: Pace }
 
 const HERE = 'pk-adv-c';
 const root = () => document.getElementById('advisor')!;
 const q = <T extends HTMLElement = HTMLElement>(sel: string) => root().querySelector<T>(sel);
 
 let me: Me = { in: false }, page: Page = 'load', email = '', said = '', bad = false;
-const blank = (): Talk => ({ id: '', title: '', turns: [], full: false, since: 0, shown: 0 });
+const blank = (): Talk => ({ id: '', title: '', turns: [], full: false, since: 0, shown: 0, pace: new Pace() });
 let cur = blank(), draft = '', editing = -1;
 const open = new Map<string, Talk>();
 let list: TalkInfo[] | null = null, find = '', menu = '', naming = '', badName = '';
@@ -65,7 +66,8 @@ export async function showAdvisor() {
   el.addEventListener('keydown', onKey);
   el.addEventListener('pointerover', chartTip);
   el.addEventListener('pointerdown', chartTip);
-  el.addEventListener('scroll', e => { if ((e.target as HTMLElement).classList?.contains('talk')) downButton(); }, true);
+  el.addEventListener('scroll', e => { if ((e.target as HTMLElement).classList?.contains('talk')) scrolled(e.target as HTMLElement); }, true);
+  for (const kind of ['wheel', 'touchmove']) el.addEventListener(kind, () => { stick = false; }, { passive: true });
   let was = '';
   addEventListener('resize', () => { if (S.view !== 'adv') return; placeRail(); const now = listLayout(); if (now !== was) { was = now; if (page === 'talks' && railed()) go('chat'); else redraw(); } else if (!cur.run && wide !== chartWidth() && cur.turns.some(t => t.charts)) { const y = q('.talk')?.scrollTop || 0; drawAll(); if (q('.talk')) q('.talk')!.scrollTop = y; } });
   redraw();
@@ -283,15 +285,15 @@ function workHtml(c: Talk, t: Turn): string {
 /** The room a chart has: the column, less its edges. */
 const chartWidth = () => { const el = q('#adv-log'); return Math.round(Math.min(640, el?.clientWidth || 640)); };
 let wide = 0;       // as the charts on the page were drawn
-function turnHtml(c: Talk, i: number): string {
+function turnHtml(c: Talk, i: number, text = c.turns[i].text): string {
   const t = c.turns[i], last = i === c.turns.length - 1, busy = last && !!c.run;
   const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${putBack?.t === t ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
   const err = t.error ? `<p class="said bad" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
   const how = !busy && t.steps.length ? `<details class="how"><summary>${esc(tx('how', t.steps.length))}</summary><ul class="work">${t.steps.map(s => `<li>${MARK.tick}<span>${esc(stepText(s))}</span></li>`).join('')}</ul></details>` : '';
   const at = ` data-i="${i}"`, charts = t.charts ? t.charts.map(x => chartHtml(x, wide = chartWidth())).join('') : '';
   return `<div class="ask">${c.run ? '' : round('edit', 'pen', tx('edit'), at)}<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div></div>
-    <div class="bot">${charts}${busy && !t.text ? workHtml(c, t) : ''}${md(busy ? sofar(t.text.slice(0, c.shown)) : t.text)}${wishes}${err}${
-    busy ? (t.text ? workHtml(c, t) : '') : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
+    <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy ? sofar(text) : text)}</div>${wishes}${err}${
+    busy ? workHtml(c, t) : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
 }
 /** «Hei, Kari», the box to write in, and what one can ask. */
 const first = () => (me.name || '').trim().split(/\s+/)[0];
@@ -317,32 +319,77 @@ export function redraw() {
   placeRail();
   if (page === 'chat') { drawAll(); grow(); }
 }
-function drawAll() {
-  const log = q('#adv-log')!;
-  if (cur.turns.length) log.innerHTML = cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p>` : '');
+function drawAll(mend = false) {
+  const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p>` : '');
+  seen = '';
+  // what has come of an answer under way is there at once when the page is drawn again
+  if (cur.run) cur.shown = cur.pace.shown = cur.turns[cur.turns.length - 1].text.length;
+  // a chart that is still being drawn goes on where it was
+  if (html && mend) { const next = log.cloneNode() as Element; next.innerHTML = html; morph(log, next); } else if (html) log.innerHTML = html;
+  const live = cur.run && moving() && log.querySelector('.live .md');
+  if (live) wrapWords(live);
   controls();
   toEnd();
 }
-/** While an answer comes, only its own turn is drawn, once a frame. The words
-    arrive in bursts and are let out evenly: a twelfth of what is waiting. */
-let frame = 0;
+/** While an answer comes, only its own turn is drawn, and what is there already
+    stays (radgiver-flow.ts). Without movement it is drawn once for what came. */
+let frame = 0, seen = '', stick = true;
 function animate() {
-  if (frame) return;
-  frame = requestAnimationFrame(() => {
-    frame = 0;
-    const c = cur, t = c.turns[c.turns.length - 1], el = root().querySelector('.turn:last-child');
-    if (!c.run || !t || !el || page !== 'chat') return;
-    const wait = t.text.length - c.shown;
-    if (wait > 0) c.shown += Math.max(2, Math.ceil(wait / 12));
-    const stay = atEnd();
-    el.innerHTML = turnHtml(c, c.turns.length - 1);
-    if (stay) toEnd(); else downButton();
-    if (c.shown < t.text.length) animate();
-  });
+  if (!frame) frame = requestAnimationFrame(step);
+}
+function step(now: number) {
+  frame = 0;
+  const c = cur, t = c.turns[c.turns.length - 1], el = root().querySelector('.turn:last-child');
+  if (!c.run || !t || !el || page !== 'chat') return;
+  const flow = moving(), text = flow ? wholeWords(t.text, c.pace.at(now, t.text.length, !!t.done)) : t.text;
+  c.shown = flow ? c.pace.shown : t.text.length;
+  const html = turnHtml(c, c.turns.length - 1, text);
+  if (html !== seen) {
+    seen = html;
+    const next = document.createElement('div');
+    next.className = el.className; next.innerHTML = html;
+    if (flow) wrapWords(next.querySelector('.md')!);
+    morph(el, next);
+  }
+  if (stick) follow(flow); else downButton();
+  if (flow) animate();
+}
+/** The reader's own hand lets go of the newest line, until they are back at it. */
+let top = 0;
+function scrolled(el: HTMLElement) {
+  if (el.scrollHeight - el.clientHeight - el.scrollTop < 24) stick = true; else if (el.scrollTop < top) stick = false;
+  top = el.scrollTop;
+  downButton();
+}
+/** Keep the newest line in sight: a little of the way each frame. */
+function follow(soft: boolean) {
+  const el = q('.talk');
+  if (!el) return;
+  const left = el.scrollHeight - el.clientHeight - el.scrollTop;
+  if (left > 0) el.scrollTop += soft ? Math.max(1, left * 0.14) : left;
+  downButton();
+}
+/** Do something that moves the conversation at once, and let the eye follow:
+    what was there slides from where it stood to where it now is. */
+function glide(i: number, change: () => void) {
+  const place = () => q(`.turn:nth-child(${i + 1}) .ask`)?.getBoundingClientRect().top, was = place();
+  change();
+  const is = place();
+  if (!moving() || was === undefined || is === undefined || Math.abs(was - is) < 2) return;
+  q('#adv-log')!.animate([{ transform: `translateY(${Math.max(-320, Math.min(320, was - is))}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .75, .2, 1)' });
+}
+/** The last words are let out before the answer is put down as finished. */
+async function letOut(c: Talk, t: Turn) {
+  const until = Date.now() + 1500;
+  while (moving() && !document.hidden && cur === c && page === 'chat' && c.shown < t.text.length && Date.now() < until) await new Promise(r => setTimeout(r, 40));
+  if (!moving() || document.hidden || cur !== c || page !== 'chat') return;
+  // the last word and the chart come to rest first; the ring turns for ever
+  const under = (root().querySelector('.live')?.getAnimations?.({ subtree: true }) || []).filter(a => a.effect?.getTiming().iterations !== Infinity);
+  await Promise.race([Promise.allSettled(under.map(a => a.finished)), new Promise(r => setTimeout(r, 1500))]);
 }
 const atEnd = () => { const el = q('.talk'); return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
 const toEnd = () => { const el = q('.talk'); if (el && cur.turns.length) el.scrollTop = el.scrollHeight; downButton(); };
-function downButton() { const b = q('.toend'); if (b) b.hidden = !cur.turns.length || atEnd(); }
+function downButton() { const b = q('.toend'); if (b) b.hidden = !cur.turns.length || atEnd() || (!!cur.run && stick); }
 function controls() {
   const b = q<HTMLButtonElement>('#adv-send'), i = q<HTMLTextAreaElement>('#adv-in');
   if (!b || !i) return;
@@ -374,8 +421,8 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
   c.turns = [...c.turns.slice(0, from), t];
   c.title ||= firstWords(text);
   const ac = c.run = new AbortController(), fresh = c.turns.length === 1;
-  c.since = Date.now(); c.shown = 0; editing = -1; putBack = null;
-  if (fresh) redraw(); else drawAll();
+  c.since = Date.now(); c.shown = 0; c.pace = new Pace(); stick = true; editing = -1; putBack = null;
+  if (fresh) redraw(); else glide(c.turns.length - 2, drawAll);
   const clock = setInterval(() => { if (cur === c) animate(); }, 1000);
   try {
     const r = await post({ do: 'chat', text, ...(c.id ? { id: c.id } : {}), ...(from < kept ? { from } : {}), context: context() }, ac.signal);
@@ -404,12 +451,13 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
         if (done) break;
       }
       if (!t.done && !t.error) t.error = 'net';
+      if (t.done) await letOut(c, t);
     }
   } catch (e) { t.error = ac.signal.aborted ? 'stopped' : 'net'; } finally { clearInterval(clock); }
   if (c.run !== ac) return;
   c.run = null;
   upsert(c);
-  if (cur === c && page === 'chat' && q('#adv-log')) { const stay = atEnd(), at = q('.talk')!.scrollTop; drawAll(); if (!stay) { q('.talk')!.scrollTop = at; downButton(); } }
+  if (cur === c && page === 'chat' && q('#adv-log')) glide(c.turns.length - 1, () => { const at = q('.talk')!.scrollTop; drawAll(true); if (!stick) { q('.talk')!.scrollTop = at; downButton(); } });
 }
 function event(c: Talk, t: Turn, e: any) {
   if (e.t === 'talk') { c.id = e.id; c.title = e.title; open.set(c.id, c); if (cur === c) try { sessionStorage.setItem(HERE, c.id); } catch (x) {} upsert(c); }

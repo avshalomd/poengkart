@@ -44,12 +44,29 @@ function bars(c: Chart): string {
   const px = (f: number) => `calc((100% - ${room}px) * ${f.toFixed(4)} + ${left}px)`, wide = (f: number) => `calc((100% - ${room}px) * ${f.toFixed(4)})`;
   const names = [...new Set(c.series.flatMap(s => s.points.map(p => p[0])))];
   const mark = c.mark ? `<i class="mark" style="left:${px(at(c.mark.at))}"></i>` : '';
-  return `<ul class="bars${c.series.length > 1 ? ' many' : ''}">${names.map(n => `<li><span class="n">${esc(name(n))}</span><span class="t">${mark}${c.series.map((s, i) => {
+  return `<ul class="bars${c.series.length > 1 ? ' many' : ''}">${names.map((n, at0) => `<li style="--i:${at0}"><span class="n">${esc(name(n))}</span><span class="t">${mark}${c.series.map((s, i) => {
     const v = s.points.find(p => p[0] === n)?.[1] ?? null;
     if (v === null) return `<span class="b none"><b style="left:${px(at(0))}">${esc(tx('chartNone'))}</b></span>`;
     const a = at(Math.min(0, v)), b = at(Math.max(0, v));
     return `<span class="b"><i class="c${i}${v < 0 ? ' neg' : ''}" style="left:${px(a)};width:${wide(b - a)}"></i><b style="${v < 0 ? `right:calc(100% - (${px(a).slice(5, -1)}))` : `left:${px(b)}`}">${s.name ? `<span class="vh">${esc(s.name)}: </span>` : ''}${esc(figure(v))}</b></span>`;
   }).join('')}</span></li>`).join('')}</ul>`;
+}
+
+/** A soft line through the points (monotone cubic): between two years it stays
+    between their two figures, so it shows no top or bottom that is not there. */
+export function curve(p: [number, number][]): string {
+  const f = (v: number) => v.toFixed(1), n = p.length;
+  if (!n) return '';
+  const s = p.slice(1).map((q, i) => (q[1] - p[i][1]) / (q[0] - p[i][0]));
+  const m = p.map((_, i) => {
+    if (!i || i === n - 1) return s[i ? i - 1 : 0] || 0;
+    const a = s[i - 1], b = s[i];
+    return a * b <= 0 ? 0 : 2 / (1 / a + 1 / b);
+  });
+  return `M${f(p[0][0])} ${f(p[0][1])}` + p.slice(1).map((q, i) => {
+    const h = (q[0] - p[i][0]) / 3;
+    return `C${f(p[i][0] + h)} ${f(p[i][1] + m[i] * h)} ${f(q[0] - h)} ${f(q[1] - m[i + 1] * h)} ${f(q[0])} ${f(q[1])}`;
+  }).join('');
 }
 
 function plot(c: Chart, w: number): string {
@@ -62,11 +79,12 @@ function plot(c: Chart, w: number): string {
   const L = 12 + 7 * Math.max(...ty.map(v => figure(v).length)), R = line ? 44 : 14, T = 14, B = line ? 26 : 42;
   const X = (v: number) => L + (v - x0) / (x1 - x0) * (w - L - R), Y = (v: number) => T + (hi - v) / (hi - lo) * (h - T - B), r = (v: number) => v.toFixed(1);
   const every = Math.ceil(wantX.length / Math.max(2, Math.floor((w - L - R) / 46)));
-  let out = ty.map(v => `<line class="grid" x1="${L}" x2="${w - R}" y1="${r(Y(v))}" y2="${r(Y(v))}"/><text x="${L - 8}" y="${r(Y(v) + 4)}" text-anchor="end">${esc(figure(v))}</text>`).join('');
+  let axes = ty.map(v => `<line class="grid" x1="${L}" x2="${w - R}" y1="${r(Y(v))}" y2="${r(Y(v))}"/><text x="${L - 8}" y="${r(Y(v) + 4)}" text-anchor="end">${esc(figure(v))}</text>`).join('');
   // counted from the last: the newest year is always named
-  out += wantX.map((v, i) => (wantX.length - 1 - i) % every ? '' : `<text x="${r(X(v))}" y="${h - B + 18}" text-anchor="middle">${esc(line ? name(v) : figure(v))}</text>`).join('');
-  if (!line && c.x) out += `<text x="${r((L + w - R) / 2)}" y="${h - 4}" text-anchor="middle">${esc(c.x)}</text>`;
-  if (c.mark) out += `<line class="mark" x1="${L}" x2="${w - R}" y1="${r(Y(c.mark.at))}" y2="${r(Y(c.mark.at))}"/>`;
+  axes += wantX.map((v, i) => (wantX.length - 1 - i) % every ? '' : `<text x="${r(X(v))}" y="${h - B + 18}" text-anchor="middle">${esc(line ? name(v) : figure(v))}</text>`).join('');
+  if (!line && c.x) axes += `<text x="${r((L + w - R) / 2)}" y="${h - 4}" text-anchor="middle">${esc(c.x)}</text>`;
+  if (c.mark) axes += `<line class="mark" x1="${L}" x2="${w - R}" y1="${r(Y(c.mark.at))}" y2="${r(Y(c.mark.at))}"/>`;
+  let out = '';
   if (!line) {
     const dots = all.filter(p => p[1] !== null) as [number, number, string?][];
     out += dots.map(p => `<circle class="c0" cx="${r(X(p[0]))}" cy="${r(Y(p[1]))}" r="4"/>`).join('')
@@ -75,8 +93,8 @@ function plot(c: Chart, w: number): string {
     const ends: number[] = [];
     c.series.forEach((s, i) => {
       // a year without a figure breaks the line; one between two gaps is still a dot
-      let d = '', up = true;
-      for (const p of s.points) if (p[1] === null) up = true; else { d += `${up ? 'M' : 'L'}${r(X(p[0] as number))} ${r(Y(p[1]))}`; up = false; }
+      let d = '', run: [number, number][] = [];
+      for (const p of [...s.points, [0, null] as const]) if (p[1] === null) { d += curve(run); run = []; } else run.push([X(p[0] as number), Y(p[1])]);
       const own = s.points.filter(p => p[1] !== null) as [number, number][], end = own[own.length - 1];
       if (!end) return;
       out += `<path class="c${i}" d="${d}"/>${own.map(p => `<circle class="c${i}" cx="${r(X(p[0]))}" cy="${r(Y(p[1]))}" r="4"/>`).join('')}`;
@@ -87,7 +105,9 @@ function plot(c: Chart, w: number): string {
     out += xs.map(x => `<g class="year"><line x1="${r(X(x))}" x2="${r(X(x))}" y1="${T}" y2="${h - B}"/><rect class="hit" x="${r(X(x) - half)}" y="0" width="${r(half * 2)}" height="${h - B}" data-tip="${
       esc(`${name(x)}\n${c.series.map(s => { const p = s.points.find(q => q[0] === x), v = p?.[1] ?? null; return `${s.name ? `${s.name}: ` : ''}${v === null ? tx('chartNone') : figure(v)}`; }).join('\n')}`)}"/></g>`).join('');
   }
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${esc(`${c.title}. ${tx('chartAlt')}`)}">${out}</svg>`;
+  // the figures lie in a picture of their own over the axes, so that they can be uncovered from the left
+  const svg = (attrs: string, inside: string) => `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" ${attrs}>${inside}</svg>`;
+  return svg(`role="img" aria-label="${esc(`${c.title}. ${tx('chartAlt')}`)}"`, axes) + svg('class="data" aria-hidden="true"', out);
 }
 
 const drawn = new WeakMap<Chart, { key: string; html: string }>();
@@ -96,7 +116,7 @@ export function chartHtml(c: Chart, width: number): string {
   const key = `${width} ${S.lang}`, was = drawn.get(c);
   if (was?.key === key) return was.html;
   const gaps = c.kind === 'line' && c.series.some(s => s.points.some(p => p[1] === null));
-  const html = `<figure class="chart"><figcaption><b>${esc(c.title)}</b><span>${esc(c.y)}</span></figcaption>${legend(c)}${
+  const html = `<figure class="chart" data-k="${esc(`${key} ${c.title}`)}"><figcaption><b>${esc(c.title)}</b><span>${esc(c.y)}</span></figcaption>${legend(c)}${
     c.kind === 'bar' ? bars(c) : `<div class="plot">${plot(c, width)}<p class="tip" hidden></p></div>`}${gaps ? `<p class="note">${esc(tx('chartGaps'))}</p>` : ''}${
     c.kind === 'bar' && c.series.length < 2 ? '' : tableOf(c)}</figure>`;
   drawn.set(c, { key, html });

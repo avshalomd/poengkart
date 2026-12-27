@@ -9,7 +9,7 @@ import { chartOf } from '../../../server/figure.ts';
 import { findReport, loadReport } from '../../../server/report.ts';
 import { type Action, makeTools } from '../../../server/tools.ts';
 import { take, type Turn } from '../../src/advisor-shared';
-import { chartHtml, ticks } from '../../src/radgiver-chart';
+import { chartHtml, curve, ticks } from '../../src/radgiver-chart';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 beforeAll(() => { loadData(path.join(here, '../data')); database(path.join(here, '../../../data')); loadReport(path.join(here, '../../../docs')); });
@@ -68,6 +68,16 @@ describe('a chart', () => {
     for (const action of got) take(t, { t: 'action', action });
     expect(t.charts).toHaveLength(3);
     expect(t.wishes).toBeUndefined();
+  });
+  it('draws a soft line that goes through every point and never beyond two neighbours', () => {
+    const p: [number, number][] = [[0, 10], [10, 40], [20, 42], [30, 5], [40, 5]], n = curve(p).match(/-?[\d.]+/g)!.map(Number);
+    expect(curve([])).toBe('');
+    expect(curve([[3, 4]])).toBe('M3.0 4.0');
+    p.slice(1).forEach(([x, y], i) => {
+      const [, y1, , y2, x3, y3] = n.slice(2 + i * 6, 8 + i * 6), lo = Math.min(p[i][1], y), hi = Math.max(p[i][1], y);
+      expect([x3, y3]).toEqual([x, y]);
+      for (const v of [y1, y2]) { expect(v).toBeGreaterThanOrEqual(lo); expect(v).toBeLessThanOrEqual(hi); }
+    });
   });
   it('puts round figures on the axis', () => {
     expect(ticks(37.2, 45.1, 4)).toEqual([36, 38, 40, 42, 44, 46]);
