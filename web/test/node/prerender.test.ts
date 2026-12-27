@@ -81,7 +81,7 @@ describe('what a crawler that runs no script reads', () => {
     const lines = s.programs.map(p => forecastLine(s, p)).filter(Boolean);
     expect(lines.length).toBeGreaterThan(0);
     for (const l of lines) {
-      expect(l).toMatch(/^Forventet poenggrense 2027\/28: ca\. \d+,\d ± \d+,\d/);
+      expect(l).toMatch(/^Forventet poenggrense 2027\/28: ca\.\s\d+,\d\s±\s\d+,\d/);
       expect(recordHtml(s)).toContain(`<dd>${l}</dd>`);
     }
     expect(html).toMatch(/<span class="fc">Forventet poenggrense 2027\/28/);

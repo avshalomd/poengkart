@@ -30,7 +30,35 @@ export function framePad(): Pad {
   return { left: cap(p.right + 12, innerWidth * 0.32), top: 12, right: 12, bottom };
 }
 
+let sbw = -1;
+function scrollbarWidth() {
+  if (sbw >= 0) return sbw;
+  const d = document.createElement('div');
+  d.style.cssText = 'position:absolute;visibility:hidden;width:50px;height:50px;overflow:scroll;scrollbar-width:thin';
+  document.body.append(d);
+  sbw = Math.min(16, d.offsetWidth - d.clientWidth);
+  d.remove();
+  return sbw;
+}
+
 export function layControls() {
+  const root = document.documentElement.style, panel = document.getElementById('panel')!;
+  // what a scrollbar takes here: 0 where it lies over the page (a phone, a Mac)
+  root.setProperty('--sbw', scrollbarWidth() + 'px');
+  // held sideways the notes under the points field run under all three fields
+  const ps = getComputedStyle(panel), inner = panel.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+  if (inner > 0) root.setProperty('--fields', Math.floor(inner) + 'px');
+  // An opened legend takes what the control card leaves at its full height, and
+  // at least a good third of the window: at 1280x640 it squeezed the card until the points
+  // field was out of sight, and on a phone held sideways it lay over it.
+  const lg = document.getElementById('legend');
+  if (lg?.querySelector('.more[open]')) {
+    const zoom = parseFloat(getComputedStyle(lg).zoom) || 1, pr = panel.getBoundingClientRect();
+    const foot = innerHeight - lg.getBoundingClientRect().bottom;
+    const whole = pr.top + panel.scrollHeight * (parseFloat(getComputedStyle(panel).zoom) || 1);
+    const credit = innerWidth <= 560 ? 32 : 0;     // the map's credit line stands between the two
+    root.setProperty('--legend-max', Math.round(Math.max(innerHeight * .36, innerHeight - whole - 12 - credit - foot) / zoom) + 'px');
+  }
   // The rect and not offsetHeight: the text-size setting puts a `zoom` on the
   // legend, and offsetHeight reports the height BEFORE that zoom — 125px for a
   // legend really 162px tall at the largest step. Both numbers below were then

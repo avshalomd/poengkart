@@ -4,7 +4,7 @@ import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
 import { placeToast } from "./locate";
-import { anyClusters, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
+import { anyClusters, foldPanel, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
 import { bindTitleTips, say } from "./tips";
 
@@ -16,7 +16,6 @@ export function renderPanel() {
   document.getElementById('view-list')!.textContent = t('viewList');
   document.getElementById('view-adv')!.textContent = t('viewAdv');
   const over = document.querySelectorAll('#view-toggle .over span');
-  document.getElementById('searchov-t')!.textContent = t('searchPh');
   over[0].textContent = t('viewMap'); over[1].textContent = t('viewList'); over[2].textContent = t('viewAdv');
   document.getElementById('view-toggle')!.setAttribute('aria-label', t('viewLabel'));
   const co = document.getElementById('calc-open');
@@ -161,6 +160,14 @@ export function initChrome() {
     say(t(S.allLevels ? 'levelsSaidAll' : 'levelsSaidVg1'));
   });
   // the legend's height feeds the panel's reserve and the control lift, so an
-  // unfolded legend has to be measured again
-  document.getElementById('legend-more')!.addEventListener('toggle', liftMapControls);
+  // unfolded legend has to be measured again. On a phone the two do not both
+  // fit unfolded: the control card gives way, as it does to a touch on the map
+  // and comes back when the legend closes.
+  let gave = false;
+  document.getElementById('legend-more')!.addEventListener('toggle', ev => {
+    const open = (ev.target as HTMLDetailsElement).open, folded = () => document.body.classList.contains('panel-folded');
+    if (open && !folded()) { foldPanel(true); gave = folded(); }
+    else if (!open && gave) { foldPanel(false); gave = false; }
+    liftMapControls();
+  });
 }

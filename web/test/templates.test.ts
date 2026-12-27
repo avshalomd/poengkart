@@ -229,7 +229,7 @@ describe('the chance explains itself', () => {
     const d = document.createElement('div'); d.innerHTML = html;
     const rows = [...d.querySelectorAll('.prow')].filter(r => r.querySelector('.ch:not(.none)'));
     expect(rows.length).toBeGreaterThan(0);
-    for (const r of rows) expect(r.querySelector('.fc')!.textContent).toMatch(/^Forventet poenggrense \d{4}.*: ca\. \d+,\d ± \d+,\d/);
+    for (const r of rows) expect(r.querySelector('.fc')!.textContent).toMatch(/^Forventet poenggrense \d{4}.*: ca\.\s\d+,\d\s±\s\d+,\d/);
     S.myPoints = null;
   });
   it('a row the county footnotes as only a guide prints the county’s sentence and no chance', () => {

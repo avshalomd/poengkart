@@ -8,7 +8,7 @@ import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./help
 import { homeSelect, saveHome } from './homeui';
 import { t } from "./i18n";
 import { toast } from "./locate";
-import { mapZoom, recolourMap, viewSchool } from "./map";
+import { foldIfCrowded, mapZoom, recolourMap, viewSchool } from "./map";
 import { EASE, easeOut, play, still } from "./motion";
 import { syncPicks } from "./programs";
 import { openSide, renderSide } from "./sidebar";
@@ -442,6 +442,19 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
+  // Where the card cannot hold the figure and the note under it together, or at
+  // a larger text size cannot hold them without cutting its first row, it folds
+  // to one line and the figure. Not under one it could not read: that asks a
+  // question.
+  if (S.myPoints !== null && !S.ptsBad && (document.documentElement.dataset.font || noteHidesFigure())) foldIfCrowded();
+}
+function noteHidesFigure() {
+  const panel = document.getElementById('panel'), box = document.getElementById('my-points'), home = document.getElementById('home-row');
+  if (!panel || !box) return false;
+  const under = home?.getClientRects().length ? home : document.getElementById('pts-note');
+  if (!under?.getClientRects().length) return false;
+  const fade = parseFloat(getComputedStyle(panel, '::after').height) || 0;
+  return under.getBoundingClientRect().bottom - box.getBoundingClientRect().top + fade > panel.getBoundingClientRect().height;
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the
@@ -486,6 +499,8 @@ function commitPoints() {
       const note = document.getElementById(id);
       if (note && !note.hidden && note.getClientRects().length) note.scrollIntoView?.({ block: 'nearest' });
     }
+    // folded, the note is not shown: the figure itself is what has to be in sight
+    if (document.body.classList.contains('panel-folded')) document.getElementById('my-points')?.scrollIntoView?.({ block: 'nearest' });
   }));
 }
 // The first chips an open sheet shows count up from 0 to their figure, 50ms
