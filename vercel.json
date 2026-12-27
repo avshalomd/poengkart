@@ -4,6 +4,15 @@
   "outputDirectory": "web/dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "regions": [
+    "fra1"
+  ],
+  "functions": {
+    "api/radgiver.js": {
+      "maxDuration": 300,
+      "includeFiles": "{web/public/data/{schools,model,private}.json,data/{applicants.csv,model-backtest.csv,regelverk.json},docs/{technical-report,model}.md}"
+    }
+  },
   "images": {
     "sizes": [
       960

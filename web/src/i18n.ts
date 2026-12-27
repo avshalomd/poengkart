@@ -154,6 +154,7 @@ export const T = {
   zoomOut:   { no: 'Zoom ut', en: 'Zoom out' },
   viewMap:  { no: 'Kart', en: 'Map' },
   viewList: { no: 'Liste', en: 'List' },
+  viewAdv:  { no: 'Rådgiver', en: 'Advisor' },
   noMapWebGL: { no: 'Kartet trenger WebGL, som denne nettleseren ikke har. Skolene vises som liste.',
                 en: 'The map needs WebGL, which this browser does not have. Schools are shown as a list.' },
   listCount: { no: n => `${n} ${n === 1 ? 'skole' : 'skoler'}, siste publiserte år`,

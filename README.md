@@ -11,7 +11,9 @@ school requires. 288 schools in the twelve counties that publish the figures,
 released them on request or once printed them, 2012–2026, in Norwegian and
 English. It is for pupils choosing where to apply, their parents, and the
 school counsellors who plan each pupil's programmes and schools with them.
-There are no accounts: everything a reader enters stays in their browser.
+There are no accounts: everything a reader enters stays in their browser. The
+one exception is an invited view for counsellors, *Rådgiver*, with a chat that
+reads the database, the admission rules and the counties' own pages ([docs/radgiver.md](docs/radgiver.md)).
 
 The map also carries 87 private schools in the same counties, as hollow rings.
 They run their own intake and publish almost no thresholds, so each has an
@@ -109,7 +111,8 @@ and CSV: `samples` is every cell with its county, inntak and Grep code,
 `forecasts` the model's expected threshold, spread and fill probability per
 programme (`held_out` marks Telemark's and Vestfold's, which the backtest never scores), and
 `model-backtest.csv` every walk-forward forecast behind the accuracy claims. The data is published under
-[NLOD 2.0](https://data.norge.no/nlod/no/2.0); the code is MIT.
+[NLOD 2.0](https://data.norge.no/nlod/no/2.0); the code is MIT. `data/regelverk.json`
+holds admission rules from Lovdata's free download (api.lovdata.no, also NLOD 2.0).
 
 Each (school, programme, year) cell is one of:
 

@@ -16,7 +16,11 @@ const html = document.documentElement, map = document.getElementById('map')!;
 const store = (k: string) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
 const off = store('pk-lang') === 'en' || /^#(kart-)?en$/.test(location.hash) || /[?&#][fcls]=/.test(location.search + location.hash);
-const list = store('pk-view') === 'list';
+// the rådgiver view is laid out as the list is, for whoever has signed in here
+const here = location.pathname === '/radgiver', known = !!store('pk-adv');
+const adv = here || (known && store('pk-view') === 'adv'), list = adv || store('pk-view') === 'list';
+document.body.classList.toggle('has-adv', here || known);
+document.body.classList.toggle('view-adv', adv);
 const part = store('pk-points') || store('pk-alllevels') === '1' || store('pk-showstale') === '1'
   || store('pk-showold') === '1' || store('pk-private') === '0';
 if (off || part) html.dataset.still = off ? 'off' : 'part';

@@ -79,9 +79,11 @@
     <div class="seg" id="view-toggle" role="group">
       <button id="view-map" type="button" onclick="setView('map')" aria-pressed="true"></button>
       <button id="view-list" type="button" onclick="setView('list')" aria-pressed="false"></button>
-      <!-- the pressed half is this filled copy of the labels, clipped to it:
+      <!-- for those who are invited (body.has-adv, radgiver.ts) -->
+      <button id="view-adv" type="button" onclick="setView('adv')" aria-pressed="false"></button>
+      <!-- the pressed part is this filled copy of the labels, clipped to it:
            the clip slides, so the colour changes exactly where the pill is -->
-      <span class="over" aria-hidden="true"><span></span><span></span></span>
+      <span class="over" aria-hidden="true"><span></span><span></span><span></span></span>
     </div>
   </div>
   <!-- on a phone the two selects fold into this line once the reader starts
@@ -127,6 +129,8 @@
 </div>
   <div id="map"></div>
   <div id="listview" hidden></div>
+  <!-- the rådgiver view; radgiver.ts is fetched and fills it when it is first opened -->
+  <section id="advisor" hidden></section>
   <aside id="side">
     <div class="scroll">
       <div class="photo" id="s-photo"></div>

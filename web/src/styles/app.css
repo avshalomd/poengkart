@@ -379,6 +379,26 @@
     clip-path: inset(0 50% 0 0 round 999px); transition: clip-path 240ms var(--ease-io);
   }
   body.view-list #view-toggle .over { clip-path: inset(0 0 0 50% round 999px); }
+  /* the third part, Rådgiver, for those who are invited: thirds of one width,
+     so the pill keeps its size as it moves */
+  body:not(.has-adv) :is(#view-adv, #view-toggle .over span:nth-child(3)) { display: none; }
+  body.has-adv :is(#view-toggle, #view-toggle .over) { display: grid; grid-template-columns: repeat(3, 1fr); }
+  body.has-adv #view-toggle :is(button, .over span) { min-width: 0; padding-inline: 10px; }
+  :root[data-font="xl"] body.has-adv #view-toggle :is(button, .over span) { padding-inline: 6px; }
+  body.has-adv #searchov-btn { min-width: 38px; }     /* the three parts leave it its icon */
+  @media (max-width: 340px) {
+    body.has-adv #view-toggle :is(button, .over span) { padding-inline: 6px; }
+    /* larger text and three parts leave search no room beside them: it takes a row of its own */
+    :root[data-font="lg"] body.has-adv .viewrow { flex-wrap: wrap; }
+    :root[data-font="lg"] body.has-adv .viewrow > * { flex: 1 0 100%; }
+  }
+  @media (max-width: 390px) {
+    :root[data-font="xl"] body.has-adv .viewrow { flex-wrap: wrap; }
+    :root[data-font="xl"] body.has-adv .viewrow > * { flex: 1 0 100%; }
+  }
+  body.has-adv #view-toggle .over { clip-path: inset(0 66.667% 0 0 round 999px); }
+  body.has-adv.view-list #view-toggle .over { clip-path: inset(0 33.333% 0 33.333% round 999px); }
+  body.has-adv.view-adv #view-toggle .over { clip-path: inset(0 0 0 66.667% round 999px); }
   #view-toggle .over span { flex: 1; min-width: 0; display: grid; place-items: center;
     padding: 0 12px; font-size: 13px; font-weight: 600; }
   /* the copy lies over the buttons, and over the ring .seg draws inside them:
@@ -395,6 +415,11 @@
   body.view-list #app { background: var(--surface-solid); }
   body.view-list #map, body.view-list #legend { display: none; }
   body.view-list .maplibregl-control-container { display: none; }
+  /* the filters say nothing about a conversation (its own styles: radgiver.css) */
+  body.view-adv #panel > :not(.brand, .viewrow) { display: none; }
+  body.view-adv #panel .viewrow { margin-bottom: 0; }
+  #advisor { flex: 1; min-width: 0; min-height: 0; background: var(--surface-solid); }
+  #advisor[hidden] { display: none; }
   #listview .card { max-width: 860px; margin-inline: auto; padding: 8px 0 12px; }
   /* only the table scrolls sideways on a phone — header and footer stay put */
   /* the text of the first column starts where the heading above it does, and the
@@ -1628,6 +1653,7 @@
     body.lv-stack #panel .brand .util { order: 1; margin-left: 0; }
     body.lv-stack #panel .viewrow { flex: 1 1 0; justify-content: flex-end; margin: 0; }
     body.lv-stack #panel #searchov-btn { max-width: 260px; }
+    body.has-adv.lv-stack #panel .viewrow { min-width: 276px; }
     body.lv-stack #panel #view-toggle button, body.lv-stack #panel #view-toggle .over span { min-width: 64px; }
     body.lv-stack #panel::after {
       display: block; content: ''; order: 2; flex: 0 0 100%; height: 12px;
@@ -1925,3 +1951,4 @@
     #s-photo { position: relative; top: 0; }
   }
   [hidden] { display: none !important; }
+

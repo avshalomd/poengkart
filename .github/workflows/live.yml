@@ -117,7 +117,7 @@ jobs:
         if: github.event_name == 'schedule'
         continue-on-error: true
         run: |
-          for w in live.yml forecast-year.yml; do
+          for w in live.yml forecast-year.yml radgiver-sources.yml; do
             gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$w/enable" --silent
           done
 

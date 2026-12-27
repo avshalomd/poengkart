@@ -1,5 +1,5 @@
 import { defineConfig } from 'astro/config';
-import { build } from 'vite';
+import { build, loadEnv } from 'vite';
 import postcss from 'postcss';
 import { VERSION as MAPLIBRE_VER } from './tools/vendor-maplibre.mjs';
 
@@ -40,6 +40,44 @@ const inPage = {
   },
 };
 
+// The rådgiver view's server on the dev server, from its source. On the site it
+// is one function, api/radgiver.js, built by server/build.mjs. Its keys are
+// read from .env.local; without RESEND_API_KEY the mails are printed here, and
+// without a store the members last until the server stops.
+function radgiverDev() {
+  return {
+    name: 'radgiver-dev',
+    apply: 'serve',
+    configureServer(server) {
+      const env = loadEnv('development', process.cwd(), '');
+      for (const k in env) if (/^(ANTHROPIC_API_KEY|RESEND_API_KEY|FEEDBACK_TO|FEEDBACK_FROM|RADGIVER_\w+|DATABASE_URL)$/.test(k)) process.env[k] ??= env[k];
+      server.middlewares.use('/api/radgiver', async (req, res) => {
+        const ac = new AbortController();
+        res.on('close', () => { if (!res.writableEnded) ac.abort(); });
+        try {
+          const chunks = [];
+          for await (const c of req) chunks.push(c);
+          const headers = new Headers();
+          for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
+          const request = new Request(`http://localhost${req.originalUrl || req.url}`, {
+            method: req.method, headers, signal: ac.signal,
+            body: chunks.length ? Buffer.concat(chunks) : undefined,
+          });
+          const response = await (await server.ssrLoadModule('/server/app.ts')).default.fetch(request);
+          res.statusCode = response.status;
+          response.headers.forEach((v, k) => res.setHeader(k, v));
+          if (response.body) for await (const chunk of response.body) res.write(chunk);
+          res.end();
+        } catch (e) {
+          console.error('[radgiver]', e);
+          if (!res.headersSent) { res.statusCode = 500; res.setHeader('content-type', 'application/json'); }
+          res.end('{"error":"server"}');
+        }
+      });
+    },
+  };
+}
+
 // The site is static HTML plus one client script. Astro owns the build so a
 // page per school can be prerendered from the dataset; it adds no runtime.
 export default defineConfig({
@@ -63,7 +101,7 @@ export default defineConfig({
   // makes a production stack trace readable in devtools. It is fetched only
   // when devtools asks for it.
   vite: {
-    plugins: [inPage],
+    plugins: [inPage, radgiverDev()],
     build: {
       target: 'es2022', sourcemap: true,
       // MapLibre is not bundled: the page imports /maplibre/<v>/maplibre-gl.mjs,

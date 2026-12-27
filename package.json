@@ -6,16 +6,20 @@
     "node": ">=22.12"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@neondatabase/serverless": "1.2.2",
     "@resvg/resvg-wasm": "2.6.2",
     "astro": "7.3.3",
     "happy-dom": "20.14.5",
     "maplibre-gl": "6.10.0",
     "postcss": "8.5.28",
     "satori": "0.33.4",
-    "supercluster": "9.1.0"
+    "supercluster": "9.1.0",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
+    "@electric-sql/pglite": "0.6.4",
     "@playwright/test": "1.63.0",
     "@types/node": "22.20.3",
     "@types/supercluster": "7.1.3",
@@ -31,7 +35,7 @@
     "dev": "astro dev",
     "prebuild": "node tools/vendor-maplibre.mjs",
     "build": "astro build",
-    "postbuild": "node tools/minify-data.mjs && node tools/keep-live-assets.mjs",
+    "postbuild": "node server/build.mjs && node tools/minify-data.mjs && node tools/keep-live-assets.mjs",
     "preview": "astro preview",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
@@ -40,6 +44,7 @@
     "codemod": "tsx tools/codemod/split.ts",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval:radgiver": "tsx evals/run.ts"
   }
 }
