@@ -334,11 +334,12 @@ export function renderChoices() {
   // warning sign, and opens on a tap; the fold button exists only at those
   // sizes (CSS), so a wider screen shows the whole list as before.
   const brief = chanceMode() && n ? anyChanceBrief(1 - pNone, n) + (L ? '' : ' ⚠') : '';
+  const words = brief.replace(/ [^ ]+\s?[\d<>].*$/, '');      // the figure is the news: where there is no room the words give way
   box!.classList.toggle('folded', !S.choicesOpen);
   box!.innerHTML = `<div class="h"><span>${esc(t('choicesHead', items.length))}</span>` +
     `<button id="choices-fold" type="button" aria-expanded="${S.choicesOpen}" aria-controls="choices-list"` +
       ` aria-label="${esc(t('choicesFoldLabel', S.choicesOpen))}">` +
-      `<span class="brief">${esc(brief)}</span><span class="tg">${esc(t(S.choicesOpen ? 'choicesHide' : 'choicesShow'))}</span></button>` +
+      `<span class="brief">${brief && `<span class="w">${esc(words)}</span> <b>${esc(brief.slice(words.length).trim())}</b>`}</span><span class="tg">${esc(t(S.choicesOpen ? 'choicesHide' : 'choicesShow'))}</span></button>` +
     `<span class="acts"><button id="choices-copy" type="button">${esc(t('choicesCopy'))}</button>` +
     `<button id="choices-clear">${esc(t('choicesClear'))}</button></span></div>` +
     `<div class="list" id="choices-list">${rows}</div>` +
@@ -430,6 +431,7 @@ export function onPoints(v) {
   ptsText = String(v == null ? '' : v).trim();
   setPoints(ptsText);
   commitPoints();
+  fitCard();
 }
 /* Typed, the field does nothing until the reader submits it: the ✓ beside it,
    Enter, or leaving the field. It used to act once the typing paused for
@@ -449,8 +451,11 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
-  // Where the card cannot hold the figure and the note under it, it folds to one
-  // line and the figure. Not under one it could not read: that asks a question.
+  fitCard();
+}
+// Where the card cannot hold the figure and the note under it, it folds to one
+// line and the figure. Not under one it could not read: that asks a question.
+function fitCard() {
   if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
   reframeCard();
 }

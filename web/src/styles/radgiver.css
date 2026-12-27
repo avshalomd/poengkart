@@ -285,9 +285,9 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
   #advisor .md :is(th, td):last-child { padding-right: 0; }
   #advisor .md :is(th, td):first-child { position: sticky; left: 0; z-index: 1; max-width: 38vw; background: var(--surface-solid); }
   /* account and the way out, under every conversation ever held */
-  #advisor .narrow > .foot { position: sticky; bottom: -24px; margin-top: auto; padding: 12px 0 24px; background: var(--surface-solid); border-top: 1px solid var(--line); }
+  #advisor .talk.narrow { scroll-padding-bottom: 72px; }
+  #advisor .narrow > .foot { position: sticky; z-index: 1; bottom: -24px; margin: auto -8px 0; padding: 12px 8px 24px; background: var(--surface-solid); border-top: 1px solid var(--line); }
 }
-/* a phone held sideways, or with its keyboard up: the box and the answer need the room */
 /* on a phone a warning takes the examples' place, not the beta notice's */
 @media (max-width: 480px) { #advisor .hello:has(#adv-said:not(:empty)) .tries { display: none; } }
 /* the smallest phones: the beta notice needs the room more than the introduction */

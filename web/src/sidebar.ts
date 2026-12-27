@@ -3,7 +3,7 @@ import { renderChartCard } from "./chart";
 import { liftMapControls, renderCatNote, renderLegend, renderPanel } from "./chrome";
 import { capFirst, esc, fmt, fmtAvg, HELD_OUT, isVg1, round1, sheetLens, shownPrograms, shownSchools } from "./helpers";
 import { CATS, t } from "./i18n";
-import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSettled, panSchoolInside, prefersStill, reframe,
+import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, foldIfCrowded, hideMapTip, onceSettled, panSchoolInside, prefersStill, reframe,
          resizeMap } from "./map";
 import { renderList } from "./programs";
 import { listRow } from "./listview";
@@ -15,7 +15,7 @@ import { layControls, phoneSheet } from './layout';
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
-import { bindTitleTips, hideTip } from "./tips";
+import { bindTitleTips, byTouch, hideTip } from "./tips";
 
 /* ================= sidebar ================= */
 // Put the filters named in the address back on the controls. Used at boot and
@@ -307,7 +307,7 @@ export function closeSide(fromHistory?) {
   if (st.pkLanding) { try { history.replaceState(null, '', location.href); } catch (e) {} }
   setUrlSchool(null);
   liftMapControls();                       // the legend is visible again
-  if (phoneSheet()) reframe(false);        // …and an average entered in the sheet has made it taller
+  if (phoneSheet()) { foldIfCrowded(); reframe(false); }   // …and an average or a wish from the sheet has made the card taller
   side!.setAttribute('inert', '');          // keep 17 hidden controls out of Tab
   const opener: any = openedName
     ? mapKeyed().find(e => (e.getAttribute('aria-label') || '').startsWith(openedName + '.')) || null
@@ -324,7 +324,8 @@ export function closeSide(fromHistory?) {
     : null;
   // Otherwise the first of these on screen: with a phone's panel folded both
   // selects are hidden, and focus() on a hidden one left focus on <body>.
-  const fallback = [ret, 'map-fylke', 'map-cat', 'panel-sum', 'searchov-btn']
+  // Not after a tap: it stood ringed as if chosen, and an iPhone opens a focused select.
+  const fallback = byTouch() ? ret || document.getElementById('panel') : [ret, 'map-fylke', 'map-cat', 'panel-sum', 'searchov-btn']
     .map(e => typeof e === 'string' ? document.getElementById(e) : e).find((e: any) => e && e.offsetParent)
     || document.getElementById('panel');
   // A row that a rotation or a text size moved off screen is scrolled to; one

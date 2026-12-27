@@ -163,3 +163,41 @@ for (const lang of ['no', 'en']) test(`the note and «Hvor bor du?» share a lin
   await expect(page.locator('#home-row .homesel, #home-row button').first()).toBeVisible();
   expect(Math.abs(await mid('#pts-note') - await mid('#home-row'))).toBeLessThan(6);
 });
+
+test('turning the phone frames the map again and throws nothing', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await start(page, SIZES[2]);
+  await average(page);
+  for (const [width, height] of [[750, 340], [402, 714]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(500);
+  }
+  await expect(page.locator('#panel-sum')).toBeHidden();
+  const under = await page.evaluate(() => {
+    const p = document.getElementById('panel')!.getBoundingClientRect().bottom, l = document.getElementById('legend')!.getBoundingClientRect().top;
+    return [...document.querySelectorAll('.maplibregl-marker')].map(e => e.getBoundingClientRect()).filter(r => r.width >= 28 && (r.top + r.height / 2 < p || r.top + r.height / 2 > l)).length;
+  });
+  expect(under).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('a school closed after an average and a wish leaves a card that fits', async ({ page }) => {
+  await start(page, SIZES[0], {}, '/akershus/asker');
+  await page.locator('#s-points').fill('4,1');
+  await page.locator('#s-points').press('Enter');
+  await page.locator('#s-list .pick').first().tap();
+  await page.locator('#s-photo .close:not(.bug)').tap();
+  await expect(page.locator('#side')).not.toHaveClass(/open/);
+  await page.waitForTimeout(400);
+  expect(await page.evaluate(() => { const p = document.getElementById('panel')!; return p.scrollHeight - p.clientHeight; })).toBeLessThanOrEqual(6);
+  // and no menu stands ringed as if it had been chosen
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe('SELECT');
+});
+
+test('Rådgiver has no field for the average', async ({ page }) => {
+  await start(page, SIZES[2], { 'pk-adv': '1' });
+  await page.locator('#view-adv').tap();
+  await expect(page.locator('#advisor')).toBeVisible();
+  await expect(page.locator('#pts-field')).toBeHidden();
+});

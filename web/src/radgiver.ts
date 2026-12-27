@@ -60,7 +60,7 @@ export async function showAdvisor() {
     const at = top, end = stick;
     redraw();
     const el = q('.talk');
-    if (el && !end) { el.scrollTop = at; stick = false; downButton(); }
+    if (el && !end && page === 'chat') { el.scrollTop = at; stick = false; downButton(); }
     return;
   }
   opened = true;
@@ -124,6 +124,12 @@ async function show(id: string, quiet = false) {
     const r = await call({ do: 'open', id });
     if (r.error) {
       if (r.error === 'gone') { try { sessionStorage.removeItem(HERE); } catch (e) {} if (quiet) return; await refresh(); }
+      if (page === 'talks' && r.error !== 'gone') {         // the list stays, and says it under the name that was pressed
+        const b = q(`.col .rows [data-do=talk][data-id="${id}"]`);
+        b?.querySelector('.ring')?.remove(); b?.closest('li')?.querySelector('.said')?.remove();
+        b?.closest('li')?.insertAdjacentHTML('beforeend', `<p class="said bad" role="alert">${esc(errorText(r.error))}</p>`);
+        return;
+      }
       if (!quiet) { cur = blank(); go('chat'); warn(r.error); }
       return;
     }
@@ -178,7 +184,7 @@ function pageHtml(): string {
       <p class="quota">${esc(usedText())}</p><div class="bar" aria-hidden="true"><i style="width:${Math.max(1, Math.round((me.used || 0) * 100))}%"></i></div><form data-form="account" novalidate>${who()}
       <button class="go" type="submit">${esc(tx('save'))}</button>${status()}</form>${terms()}
       <div class="links">${link('out', tx('signOut'))}${link('dropall', tx('dropAll'))}${link('forget', tx('forget'))}</div>`;
-    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))}</p>` : `<form data-form="invite" novalidate>
+    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))} ${bad ? link('members', tx('retry')) : ''}</p>` : `<form data-form="invite" novalidate>
       ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
       ${access('adv-new', false, team.usual)}
       <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}${me.owner ? keyHtml() : ''}`);
@@ -272,6 +278,8 @@ function drawRail() {
   box.innerHTML = rowsHtml();
   if (naming) { const i = q<HTMLInputElement>('#adv-ren'); i?.focus(); if (i && typed != null) i.value = typed; else i?.select(); } else if (key) box.querySelector<HTMLElement>(key)?.focus();
 }
+/** What a press opened in the list, clear of the links that stand at its foot. */
+const rowInSight = () => q('.col .rows li:has(> .links, .ren)')?.scrollIntoView({ block: 'nearest' });
 /** The list begins under the panel the page keeps docked there. */
 function placeRail() {
   const p = document.getElementById('panel'), r = q('.rail'), t = q('.talk');
@@ -304,11 +312,11 @@ let wide = 0;       // as the charts on the page were drawn
 function turnHtml(c: Talk, i: number, text = c.turns[i].text): string {
   const t = c.turns[i], last = i === c.turns.length - 1, busy = last && !!c.run;
   const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${putBack?.t === t ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
-  const err = t.error ? `<p class="said${t.error === 'stopped' ? '' : ' bad'}" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
+  const err = t.error ? `<p class="said${t.error === 'stopped' ? '' : ' bad'}" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy && !['credit', 'month', 'setup'].includes(t.error) ? link('retry', tx('retry')) : ''}</p>` : '';
   const how = !busy && t.steps.length ? `<details class="how"><summary>${esc(tx('how', t.steps.length))}</summary><ul class="work">${t.steps.map(s => `<li>${MARK.tick}<span>${esc(stepText(s))}</span></li>`).join('')}</ul></details>` : '';
   const at = ` data-i="${i}"`, charts = t.charts ? t.charts.map(x => chartHtml(x, wide = chartWidth())).join('') : '';
   return `<div class="ask">${c.run ? '' : round('edit', 'pen', tx('edit'), at)}<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div></div>
-    <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy ? sofar(text) : text)}</div>${wishes}${err}${
+    <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy || t.error ? sofar(text) : text)}</div>${wishes}${err}${
     busy ? workHtml(c, t) : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
 }
 /** «Hei, Kari», the box to write in, and what one can ask. */
@@ -316,15 +324,17 @@ const first = () => (me.name || '').trim().split(/\s+/)[0];
 const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><p class="lead">${esc(tx('hello'))}</p><p class="beta"><b>${esc(tx('beta'))}</b> <span>${esc(tx('betaText'))}</span></p>`;
 const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul aria-labelledby="adv-try">${
   (tx('examples') as string[][]).map(([name, x], i) => `<li><button type="button" data-do="try" data-i="${i}"><b>${esc(name)}</b><span>${esc(x)}</span></button></li>`).join('')}</ul></div>`;
+/** One line: near the end of the credit, that comes first. */
+const footText = () => (me.used || 0) >= 0.9 ? usedText() : cur.turns.length ? tx('note') : '';
 function chatHtml(): string {
   // the first page says it at more length under its greeting
-  const fresh = !cur.turns.length, foot = [(me.used || 0) >= 0.9 && usedText(), !fresh && tx('note')].filter(Boolean).join(' ');
+  const fresh = !cur.turns.length, foot = footText();
   return `<div class="bar0">${round('list', 'menu', tx('talks'))}<h2 class="name">${esc(fresh ? '' : cur.title)}</h2>${round('fresh', 'plus', tx('fresh'), fresh ? ' disabled' : '')}</div>
     <div class="talk" tabindex="0" role="region" aria-label="${esc(tx('talk'))}"><div id="adv-log">${fresh ? hello() : ''}</div></div>
     <form data-form="ask" class="composer"><button type="button" class="ico toend" data-do="down" aria-label="${esc(tx('down'))}" title="${esc(tx('down'))}" hidden>${ICON.down}</button>
     <p class="note edit" ${editing < 0 ? 'hidden' : ''}>${esc(tx('editing'))} ${link('unedit', tx('cancel'))}</p>
     <div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
-    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p>${foot ? `<p class="note">${esc(foot)}</p>` : ''}</form>${fresh ? tries() : ''}`;
+    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note" id="adv-foot"${foot ? '' : ' hidden'}>${esc(foot)}</p></form>${fresh ? tries() : ''}`;
 }
 
 let drawn: Page | '' = '', drawnTalk: Talk | null = null;     // the page as it was drawn last: the same one again keeps its place
@@ -413,7 +423,7 @@ async function letOut(c: Talk, t: Turn) {
   await Promise.race([Promise.allSettled(under.map(a => a.finished)), new Promise(r => setTimeout(r, 1500))]);
 }
 const atEnd = () => { const el = q('.talk'); return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
-const toEnd = () => { const el = q('.talk'); if (el && cur.turns.length) el.scrollTop = el.scrollHeight; downButton(); };
+const toEnd = () => { const el = q('.talk'); if (el && cur.turns.length) { el.scrollTop = el.scrollHeight; top = el.scrollTop; } downButton(); };
 function downButton() { const b = q('.toend'); if (b) b.hidden = !cur.turns.length || atEnd() || (!!cur.run && stick); }
 function controls() {
   const b = q<HTMLButtonElement>('#adv-send'), i = q<HTMLTextAreaElement>('#adv-in');
@@ -492,7 +502,7 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
 function event(c: Talk, t: Turn, e: any) {
   if (e.t === 'talk') { c.id = e.id; c.title = e.title; open.set(c.id, c); if (cur === c) try { sessionStorage.setItem(HERE, c.id); } catch (x) {} upsert(c); }
   else if (e.t === 'title') { c.title = e.d; upsert(c); const h = cur === c && q('.bar0 .name'); if (h) h.textContent = c.title; }
-  else if (e.t === 'used') me.used = e.d;
+  else if (e.t === 'used') { me.used = e.d; const p = q('#adv-foot'); if (p) { p.textContent = footText(); p.hidden = !p.textContent; } }
   else if (e.t === 'action' && e.action.type === 'wishes') carryOut(c, t, e.action);
   else { take(t, e); if (e.t === 'done') c.full = e.full; }
   if (cur === c) animate();
@@ -521,6 +531,7 @@ function sure(b: HTMLElement, words: string): boolean {
   armed.add(b);
   b.textContent = words;
   b.classList.add('sure');
+  b.scrollIntoView({ block: 'nearest' });      // the longer words may have wrapped under the edge
   return false;
 }
 function write(text: string) {
@@ -573,15 +584,15 @@ async function onClick(ev: Event) {
     case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
     case 'keymake': case 'keynew':
       if (b.dataset.do === 'keynew' && !sure(b, tx('keyNewSure'))) return;
-      showTeam(await call({ do: 'key' })); q<HTMLInputElement>('#adv-key')?.select(); return;
+      showTeam(await call({ do: 'key' })); q<HTMLInputElement>('#adv-key')?.select(); q('[data-do=keycopy]')?.scrollIntoView({ block: 'nearest' }); return;
     case 'keydrop': if (sure(b, tx('keyDropSure'))) showTeam(await call({ do: 'key', drop: true })); return;
     case 'keycopy': try { await navigator.clipboard.writeText(team!.secret!); b.textContent = tx('copied'); } catch (e) { q<HTMLInputElement>('#adv-key')?.select(); } return;
     // the conversations
     case 'fresh': enterTalk(blank()); return;
     case 'talk': if (!open.get(id)) b.insertAdjacentHTML('beforeend', '<i class="ring"></i>'); await show(id); return;
-    case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); return;
-    case 'rename': naming = id; menu = badName = ''; drawRail(); return;
-    case 'unname': naming = badName = ''; drawRail(); return;
+    case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); rowInSight(); return;
+    case 'rename': naming = id; menu = badName = ''; drawRail(); rowInSight(); return;
+    case 'unname': { const was = naming; naming = badName = ''; drawRail(); q(`[data-do=menu][data-id="${was}"]`)?.focus({ preventScroll: true }); return; }
     case 'swap': write(swap); warn(''); return;
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
@@ -623,6 +634,8 @@ async function onSubmit(ev: Event) {
     warn('');
     draft = ''; q<HTMLTextAreaElement>('#adv-in')!.value = ''; grow();
     q('.composer .edit')!.hidden = true;
+    // a phone's keyboard would lie over the answer
+    if (!matchMedia('(pointer: fine)').matches) (document.activeElement as HTMLElement | null)?.blur();
     ask(cur, text, editing < 0 ? undefined : editing);
     return;
   }
@@ -636,7 +649,7 @@ async function onSubmit(ev: Event) {
       if (h) h.textContent = name;
       drawRail();
     };
-    const no = (name: string) => { q('#adv-ren')?.remove(); naming = id; badName = name; show(was); };
+    const no = (name: string) => { q('#adv-ren')?.remove(); naming = id; badName = name; show(was); rowInSight(); };
     if (identifiers(title).length) { no(title); return; }
     naming = badName = ''; show(title);
     // the new name stands at once, and goes if the server says it is somebody's
@@ -644,7 +657,7 @@ async function onSubmit(ev: Event) {
     return;
   }
   const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
-  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = f.querySelector<HTMLElement>('.said') || q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); } };
+  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = f.querySelector<HTMLElement>('.said') || q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); if (words) p.scrollIntoView({ block: 'nearest' }); } };
   btn.disabled = true;
   try {
     if (kind === 'email') {

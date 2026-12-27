@@ -915,6 +915,7 @@ export function onMapFylke(v) {
   // obvious way to have no map on screen; a hidden tab or a pane still laying
   // out is another. And without WebGL there is no map at all.
   if (S.view !== 'map' || !S.map || !S.map.getContainer().clientWidth) { S.refitPending = true; return; }
+  foldIfCrowded();
   fitVisible(!prefersStill());
 }
 
@@ -1034,6 +1035,9 @@ export function foldIfCrowded() {
   if (S.view !== 'map' || !cardCrowded() || document.body.classList.contains('panel-folded')) return;
   foldPanel(true);
   byCrowding = true;
+  // the select that was just used is folded away with the rest: its line takes the focus
+  const a = document.activeElement as HTMLElement | null;
+  if (a?.closest('#panel') && !a.offsetParent) document.getElementById('panel-sum')?.focus({ preventScroll: true });
 }
 // the phone was turned: a card folded for want of room is tried whole again
 export function refoldPanel() {

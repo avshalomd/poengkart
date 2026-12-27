@@ -51,7 +51,7 @@ describe('tooltips', () => {
     const host = document.body.appendChild(document.createElement('div'));
     host.innerHTML = '<span class="tipped" title="Et inntak">1. inntak</span><p>annet</p>';
     bindTitleTips(host);
-    const touch = (e: HTMLElement) => { e.dispatchEvent(new Event('touchstart', { bubbles: true })); e.click(); };
+    const touch = (e: HTMLElement) => { e.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'touch' })); e.click(); };
     touch(host.querySelector<HTMLElement>('.tipped')!);
     expect(tip().hidden).toBe(false);
     touch(host.querySelector<HTMLElement>('p')!);
@@ -113,8 +113,10 @@ describe('tooltips', () => {
     expect(at.mock.contexts.some(e => (e as Element).matches('th.col-value') && (e as Element).isConnected)).toBe(true);
     // a mouse has read the title already
     hideTip();
-    vi.spyOn(window, 'matchMedia').mockImplementation(((q: string) => ({ matches: true, media: q })) as any);
-    (document.querySelector('#listview th.col-value button') as any).click();
+    initTips();
+    const press = document.querySelector('#listview th.col-value button') as any;
+    press.dispatchEvent(Object.assign(new Event('pointerdown', { bubbles: true }), { pointerType: 'mouse' }));
+    press.click();
     expect(tip().hidden).toBe(true);
   });
 });

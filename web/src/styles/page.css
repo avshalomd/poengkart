@@ -64,7 +64,7 @@ tbody td.n.w { font-size: 13px; font-weight: 600; hyphens: manual; overflow-wrap
    under the row, which a fourth column would have squeezed to one word a line */
 table.has-fc :is(td.n, th.n) { width: 17%; }
 table.has-fc .fc { width: 32%; padding-left: 36px; }
-td.fc b { font-weight: 550; white-space: nowrap; }
+td.fc b { font-weight: 550; white-space: nowrap; margin-right: 8px; }
 td.fc small { display: block; font-size: 12px; line-height: 1.35; }
 @media (max-width: 600px) {
   h1 { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
@@ -83,18 +83,21 @@ td.fc small { display: block; font-size: 12px; line-height: 1.35; }
   table.has-fc td.fc { grid-column: 1 / -1; width: auto; padding: 0 0 9px; font-size: 13px; color: var(--ink-2); }
   .chips a { padding: 7px 12px; font-size: 13px; }
   td.fc::before { content: attr(data-l) ': '; }
-  td.fc small { display: inline-block; margin-left: 8px; }
+  td.fc small { display: inline-block; }
   table.has-fc :is(thead .fc, td.fc.none) { display: none; }
   /* a school is a way in: the arrow says so, and the whole row takes the tap */
-  tbody tr:has(th a) { position: relative; }
-  tbody th a::before { content: ''; position: absolute; inset: 0; }
+  table.has-fc tbody tr { position: relative; }
+  table.has-fc tbody th a::before { content: ''; position: absolute; inset: 0; }
+}
+@media (max-width: 600px), (pointer: coarse) {
   :is(section.school h2, tbody th) a::after { content: '\a0\a0\a0\a0'; font-size: 14px; background: var(--chev) no-repeat right center / 12px 12px; }
 }
-/* at Ekstra stor the name takes the row's whole width, over its two figures */
+/* at Ekstra stor a long name takes the row's whole width, over its two figures */
 @media (max-width: 480px) {
-  :root[data-font="xl"] table.has-fc tbody th { grid-column: 1 / -1; padding-bottom: 0; }
-  :root[data-font="xl"] table.has-fc tbody td.n { padding-top: 0; }
-  :root[data-font="xl"] table.has-fc tbody td.n:nth-child(2) { grid-column: 2; }
+  :root[data-font="xl"] table.has-fc tbody tr { display: flex; flex-wrap: wrap; justify-content: flex-end; column-gap: 8px; }
+  :root[data-font="xl"] table.has-fc tbody th { flex: 1 1 auto; max-width: 100%; padding-bottom: 0; }
+  :root[data-font="xl"] table.has-fc tbody td.n { flex: 0 0 72px; padding-top: 8px; }
+  :root[data-font="xl"] table.has-fc tbody td.fc { flex: 0 0 100%; }
 }
 /* a touch leaves a bare :hover standing on what was tapped */
 @media (hover: hover) and (pointer: fine) {

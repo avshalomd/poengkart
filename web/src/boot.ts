@@ -72,6 +72,8 @@ export async function main() {
     S.lang = 'en';
     try { localStorage.setItem('pk-lang', 'en'); } catch (e) {}
   }
+  // an English address cut short or misspelt is answered in English
+  else if (!localStorage.getItem('pk-lang') && /^\/en(\/|$)/.test(location.pathname)) S.lang = 'en';
   try { S.showOld = localStorage.getItem('pk-showold') === '1'; } catch (e) {}
   try { S.showStale = localStorage.getItem('pk-showstale') === '1'; } catch (e) {}
   try { S.allLevels = localStorage.getItem('pk-alllevels') === '1'; } catch (e) {}
@@ -209,18 +211,18 @@ export async function main() {
     if (el && el !== panelEl && panelEl!.contains(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   panelEl!.addEventListener('focusin', () => requestAnimationFrame(keepPanelFocusInView));
-  let reframe, wide = innerWidth;
+  let resized, wide = innerWidth, high = innerHeight;
   addEventListener('resize', () => {
-    clearTimeout(reframe);
-    reframe = setTimeout(() => {
+    clearTimeout(resized);
+    resized = setTimeout(() => {
       resizeMap(); liftMapControls(); keepPanelFocusInView();
       // turned on its side, a phone's card has to fit again as it did at boot; a
       // keyboard changes the height alone, and a reader in a field keeps the card
       if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) {
         refoldPanel();
         reframe(false);    // and the map is framed again, unless something has moved it since
-      }
-      wide = innerWidth;
+      } else if (innerHeight > high + 100) { refoldPanel(); reframe(false); }   // a keyboard that shrank the window is gone
+      wide = innerWidth; high = innerHeight;
       sideTrap(document.body.classList.contains('side-open'));   // a rotation crosses the breakpoint
     }, 200);
   });

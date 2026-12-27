@@ -86,7 +86,7 @@ export function setView(v) {
     if (S.refitPending) { S.refitPending = false; fitVisible(false); } else reframe(false);
     if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
-  if (moved) pushView(v);
+  if (moved) { hideTip(); pushView(v); }
 }
 // The view comes in from the side the pill went to — the list from the right,
 // the map from the left — 10% of the way, as it fades in. With less motion

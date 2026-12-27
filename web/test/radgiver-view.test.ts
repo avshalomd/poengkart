@@ -260,9 +260,11 @@ describe('a conversation', () => {
     answers.chat = new Response('{"error":"credit"}', { status: 429 });
     await put('Hi');
     expect($('.said.bad').textContent).toContain('month');
+    expect($('[data-do=retry]')).toBeNull();                    // it can only fail again until then
     answers.chat = stream([{ t: 'text', d: 'Hal' }]);           // cut off
-    await press('retry'); await settle();
-    expect($('.said.bad').textContent).toContain('No connection');
+    await put('Hi'); await settle();
+    expect([...document.querySelectorAll('#adv-log .said.bad')].pop()!.textContent).toContain('No connection');
+    expect($('[data-do=retry]')).toBeTruthy();
     answers.chat = new Response('{"error":"out"}', { status: 401 });
     await put('Hi');
     expect($('#adv-email')).toBeTruthy();

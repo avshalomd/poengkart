@@ -16,7 +16,7 @@ import type { StillData } from './prestill';
 const html = document.documentElement, map = document.getElementById('map')!;
 const store = (k: string) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 
-const off = store('pk-lang') === 'en' || /^#(kart-)?en$/.test(location.hash) || /[?&#][fcls]=/.test(location.search + location.hash);
+const off = store('pk-lang') === 'en' || /^#(kart-)?en$/.test(location.hash) || /^\/en(\/|$)/.test(location.pathname) || /[?&#][fcls]=/.test(location.search + location.hash);
 // the rådgiver view is laid out as the list is, for whoever has signed in here
 const here = location.pathname === '/radgiver', known = !!store('pk-adv');
 const adv = here || (known && store('pk-view') === 'adv'), list = adv || store('pk-view') === 'list';

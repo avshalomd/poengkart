@@ -18,6 +18,9 @@ export function say(msg: string) {
    covers most of the people this map is for. Hover explains it on a pointer;
    tap explains it on a touch screen without also selecting the programme row
    the chip sits inside. */
+// what pressed last: a mouse has the hover, and its click goes to what is under it
+let mouse = false;
+export const byTouch = () => document.documentElement.dataset.by === 'touch';
 export function showTip(el, html) {
   if (!el?.isConnected) return;
   const tip = document.getElementById('tip');
@@ -48,6 +51,7 @@ export function bindTips(root) {
     el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
     el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
     el.addEventListener('click', ev => {
+      if (mouse) return;
       ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
@@ -68,6 +72,7 @@ export function bindTips(root) {
     el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
     el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
     el.addEventListener('click', ev => {
+      if (mouse) return;
       ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
@@ -86,10 +91,8 @@ export function bindTitleTips(root) {
     const txt = el.getAttribute('title');
     // a figure in a row that opens a school: the school is the answer to that tap
     if (!txt || el.closest('tr[data-i]')) return;
-    const sorts = el.matches('th');
     el.addEventListener('click', ev => {
-      // a mouse has read the head's title before it presses
-      if (sorts && matchMedia('(hover: hover)').matches) return;
+      if (mouse) return;                // it has read the title before it presses
       // The guard above walks UPWARDS, so it clears an element sitting inside a
       // control but not one wrapped AROUND it — a <th> holding its own sort
       // button, a value chip inside a clickable row. For those, preventDefault
@@ -110,5 +113,14 @@ export function bindTitleTips(root) {
 
 export function initTips() {
   // the next tap anywhere puts a tapped tip away; one on another word opens that
-  document.addEventListener('touchstart', () => { if (!document.getElementById('tip')?.hidden) hideTip(); }, { capture: true, passive: true });
+  document.addEventListener('pointerdown', ev => {
+    mouse = ev.pointerType === 'mouse';
+    // rings are for a keyboard: a button the script focuses after a tap wore one (app.css)
+    document.documentElement.dataset.by = mouse ? '' : 'touch';
+    if (!mouse && !document.getElementById('tip')?.hidden) hideTip();
+  }, { capture: true, passive: true });
+  document.addEventListener('keydown', ev => {
+    mouse = false;
+    if (ev.key === 'Tab' || !(ev.target as Element).closest?.('input, textarea')) document.documentElement.dataset.by = '';
+  }, { capture: true, passive: true });
 }
