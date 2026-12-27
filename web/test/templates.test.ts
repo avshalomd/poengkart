@@ -52,7 +52,7 @@ describe('the sheet renders what the templates say', () => {
     const before = document.body.innerHTML;
     const a = photoHtml(s) + metaHtml(s) + heroHtml(s, null).hero + listHtml(s, null);
     expect(document.body.innerHTML).toBe(before);
-    expect(a).toContain('<h2>Asker</h2>');
+    expect(a).toContain('>Asker</h2>');
     expect(a).toContain('class="prow');
   });
   it('a row after an unusual step says so, with both figures, and only that row', () => {
@@ -88,7 +88,7 @@ describe('the sheet renders what the templates say', () => {
   });
   it('says Vg1 once, in the hero, while every row is Vg1', () => {
     expect(listHtml(asker(), null)).not.toContain('class="lv');
-    expect(heroHtml(asker(), null).hero).toMatch(/på Vg1 i \d{4}/);
+    expect(heroHtml(asker(), null).hero).toMatch(/på\sVg1\si\s\d{4}/);
   });
   it('the lens narrows the hero and the list the same way it does on screen', () => {
     const s = asker();

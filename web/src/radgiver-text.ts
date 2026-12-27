@@ -5,7 +5,7 @@ import { S } from './state';
 export const TX = {
   title: { no: 'Rådgiver', en: 'Advisor' },
   loading: { no: 'Henter …', en: 'Loading …' },
-  back: { no: 'Tilbake til samtalen', en: 'Back to the conversation' },
+  back: { no: 'Tilbake til samtalen', en: 'Back' },
 
   /* signing in */
   inLead: { no: 'For rådgivere, rektorer og ledere i skolen og i kommuner og fylker. Du må være invitert.', en: 'For counsellors, head teachers and managers in schools and in municipalities and counties. You need an invitation.' },
@@ -73,8 +73,8 @@ export const TX = {
   send: { no: 'Send spørsmålet', en: 'Send the question' },
   stop: { no: 'Stopp svaret', en: 'Stop the answer' },
   beta: { no: 'Beta', en: 'Beta' },
-  betaText: { no: 'Rådgiver er ny og kan ta feil. Sjekk svarene før du bruker dem. Skriv aldri hvem en elev er: «Elev A med snitt 3,5» er nok.', en: 'Advisor is new and can make mistakes. Check its answers before you use them. Never write who a pupil is: “Pupil A with an average of 3.5” is enough.' },
-  note: { no: 'Beta: Rådgiver kan ta feil. Sjekk svarene, og skriv aldri hvem en elev er.', en: 'Beta: Advisor can make mistakes. Check its answers, and never write who a pupil is.' },
+  betaText: { no: 'Rådgiver er ny og kan ta feil. Sjekk svarene før du bruker dem. Skriv aldri hvem en elev er: «Elev A med snitt 3,5» er\u00a0nok.', en: 'Advisor is new and can make mistakes. Check its answers before you use them. Never write who a pupil is: “Pupil A with an average of 3.5” is\u00a0enough.' },
+  note: { no: 'Beta som kan ta feil: Sjekk svarene. Skriv aldri hvem en elev er.', en: 'Beta, can be wrong: check its answers. Never write who a pupil is.' },
   /* a question that shows who somebody is */
   names: { no: f => `Dette ser ut til å vise hvem noen er: ${f}. Spørsmålet er verken lagret eller besvart.`, en: f => `This seems to show who somebody is: ${f}. The question was neither saved nor answered.` },
   namesSchool: { no: 'Er det en skole, skriv «vgs» bak navnet.', en: 'If it is a school, write “vgs” after the name.' },
@@ -94,7 +94,7 @@ export const TX = {
   thinking: { no: 'Tenker', en: 'Thinking' },
   reading: { no: 'Leser det som ble funnet', en: 'Reading what was found' },
   writing: { no: 'Skriver svaret', en: 'Writing the answer' },
-  secs: { no: n => `${n} s`, en: n => `${n} s` },
+  secs: { no: n => `${n}\u00a0s`, en: n => `${n}\u00a0s` },
   how: { no: n => n === 1 ? 'Bygger på ett oppslag' : `Bygger på ${n} oppslag`, en: n => n === 1 ? 'Based on one look-up' : `Based on ${n} look-ups` },
   steps: {
     no: { query_database: 'Spør databasen', find_programmes: 'Finner skoler', school_details: 'Slår opp skolen', check_wishes: 'Regner ut sjansene', average_needed: 'Regner ut snittet som trengs',
@@ -118,6 +118,7 @@ export const TX = {
   when: { no: ['I dag', 'I går', 'Siste 7 dager', 'Siste 30 dager'], en: ['Today', 'Yesterday', 'Last 7 days', 'Last 30 days'] },
   more: { no: n => `Valg for «${n}»`, en: n => `Options for “${n}”` },
   rename: { no: 'Gi nytt navn', en: 'Rename' },
+  renameSave: { no: 'Lagre', en: 'Save' },
   renameLabel: { no: 'Nytt navn på samtalen', en: 'New name for the conversation' },
   drop: { no: 'Slett', en: 'Delete' },
   dropSure: { no: 'Ja, slett samtalen', en: 'Yes, delete it' },
@@ -127,7 +128,7 @@ export const TX = {
   answering: { no: 'svarer nå', en: 'answering now' },
 
   /* the monthly credit */
-  used: { no: (p, d) => `Du har brukt ${p} % av kvoten din denne måneden. Den fylles på ${d}.`, en: (p, d) => `You have used ${p}% of this month’s credit. It is filled up on ${d}.` },
+  used: { no: (p, d) => `Du har brukt ${p}\u00a0% av kvoten din denne måneden. Den fylles på ${d}.`, en: (p, d) => `You have used ${p}% of this month’s credit. It is filled up on ${d}.` },
   wishesSet: { no: n => n === 1 ? 'Ett ønske ligger nå i ønskelisten på Kart og Liste.' : `${n} ønsker ligger nå i ønskelisten på Kart og Liste.`, en: n => n === 1 ? 'One wish is now in the wish list on Map and List.' : `${n} wishes are now in the wish list on Map and List.` },
   undo: { no: 'Angre', en: 'Undo' },
   undone: { no: 'Ønskelisten er som før.', en: 'The wish list is as it was.' },

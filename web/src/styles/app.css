@@ -30,6 +30,8 @@
     /* --sel is what is chosen and what to press.
        --track is the ground of a control that has no border of its own */
     --sel: var(--accent); --on-sel: var(--on-accent); --track: #eceff3;
+    /* what opens over a card, not over the page: in dark a card on a card needs a ground of its own */
+    --pop: #ffffff;
     /* 4.42:1 on white missed 4.5 in both directions: white 12.5px on the
        accent (Kart/Liste, every primary button, the mid threshold chip) and
        accent on white (the sorted column header, links in the school panel) */
@@ -68,7 +70,7 @@
       --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4c0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
       --shade: rgba(0,0,0,.5);
       --on-accent: #0f1720;        /* 4.96:1 on #3987e5, where white is 3.64:1 */
-      --sel: var(--accent); --on-sel: var(--on-accent); --track: #252b33;
+      --sel: var(--accent); --on-sel: var(--on-accent); --track: #252b33; --pop: #252b33;
       --accent: #3987e5; --accent-soft: rgba(57,135,229,.14); --accent-ink: #7fb3f0;
       --context: #3a4553;
       --seq-250:#9ec5f4; --seq-350:#6da7ec; --seq-450:#3987e5; --seq-550:#256abf; --seq-700:#184f95;
@@ -93,7 +95,7 @@
       --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a9b4c0' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
       --shade: rgba(0,0,0,.5);
       --on-accent: #0f1720;        /* 4.96:1 on #3987e5, where white is 3.64:1 */
-      --sel: var(--accent); --on-sel: var(--on-accent); --track: #252b33;
+      --sel: var(--accent); --on-sel: var(--on-accent); --track: #252b33; --pop: #252b33;
       --accent: #3987e5; --accent-soft: rgba(57,135,229,.14); --accent-ink: #7fb3f0;
       --context: #3a4553;
       --seq-250:#9ec5f4; --seq-350:#6da7ec; --seq-450:#3987e5; --seq-550:#256abf; --seq-700:#184f95;
@@ -151,6 +153,8 @@
      in the text's grey, in both themes */
   * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-3) 55%, transparent) transparent; }
   html, body { height: 100%; }
+  /* a phone turned sideways must not enlarge some of the text by its own rules */
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body {
     font-family: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
     background: var(--page); color: var(--ink);
@@ -161,6 +165,9 @@
        geometricPrecision lays text out unhinted there; elsewhere it is a no-op. */
     text-rendering: geometricPrecision;
   }
+  /* a control does not take the body's text-rendering by itself: its label was laid
+     out on the pixel grid, up to a tenth wider than the text beside it */
+  button, input, select, textarea { text-rendering: inherit; }
   button { font: inherit; color: inherit; }
   #app { display: flex; height: 100%; }
   /* isolate: the panel now comes before the map in the document (Tab order),
@@ -290,31 +297,17 @@
   #settings .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 14px;
                    padding: 11px 0; border-top: 1px solid var(--line); }
   #settings .row:first-child { border-top: 0; }
-  .seg button svg { width: 15px; height: 15px; display: block; }
+  .seg button svg { width: 15px; height: 15px; display: block; margin: 0 auto; }
   #settings .row .t { flex: 1 1 auto; width: min-content; font-size: 13px; font-weight: 550; color: var(--ink); }
   #settings .seg { margin-left: auto; }
   #settings .seg button { padding-inline: 10px; }
-  /* what «Tekststørrelse» and its three choices need on a 375px or 390px phone */
-  @media (max-width: 400px) {
-    #settings .row { column-gap: 8px; }
-    #settings .seg button { padding-inline: 8px; }
-  }
-  /* «Fargeblindvennlig» whole down to 320px; still larger than at the normal size */
-  @media (max-width: 440px) {
-    :root[data-font="xl"] #settings .seg { zoom: .85; }
-    :root[data-font="xl"] #settings .seg button { padding-inline: 5px; min-width: 30px; }
-  }
-  @media (max-width: 340px) {
-    :root[data-font="xl"] #settings .seg { zoom: .82; }
-    :root[data-font="xl"] #settings .seg button { padding-inline: 2px; }
-  }
   /* max-width and min-width: 0: at Ekstra stor on a 320px phone the one-word
      «Fargeblindvennlig» could not shrink, ran 31px off the sheet and scrolled it
      sideways; it now breaks at a syllable inside its button */
   .seg { display: inline-flex; max-width: 100%; border-radius: 999px; padding: 3px; background: var(--track); }
   .seg button {
     border: none; border-radius: 999px; background: none; padding: 6px 12px; font-size: 13px; font-weight: 600;
-    color: var(--ink-2); cursor: pointer; min-width: 0; hyphens: auto; -webkit-hyphens: auto;
+    color: var(--ink-2); cursor: pointer; min-width: 0; hyphens: manual; -webkit-hyphens: manual;
   }
   .seg button.on { background: var(--sel); color: var(--on-sel); }
   /* the way in to the rådgiver view: as tall as the choices above it */
@@ -342,10 +335,6 @@
   #calc .sum .v { font-size: 24px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   #calc .sum .l { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
   #calc .foot .cta { width: auto; margin: 0; padding: 11px 16px; }
-  /* where the answer, «Tøm» and the button do not share a line, the button has its
-     own from the start: it used to drop there as the first grade was pressed */
-  @media (max-width: 380px) { #calc .foot .cta:not(.ghost) { flex: 1 0 100%; } }
-  @media (max-width: 480px) { :root[data-font] #calc .foot .cta:not(.ghost) { flex: 1 0 100%; } }
   /* ---------- search overlay (design C trial) ---------- */
   #searchov { align-items: flex-start; }
   #searchov .x { top: 16px; right: 16px; }
@@ -387,6 +376,8 @@
     display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
     padding: 11px 14px; border-radius: 20px; cursor: pointer; font-size: 14px; font-weight: 550;
   }
+  /* the hits' text starts where the text in the field above does */
+  #searchov.inline #ov-list :is(.opt, .none) { padding-inline: 9px; }
   #ov-list .opt .fy { font-size: 13px; font-weight: 450; color: var(--ink-3); flex: none; }
   #ov-list :is(.opt.county, .opt.place) { color: var(--accent-ink); }
   #ov-list .opt.act { background: var(--accent-soft); }
@@ -422,11 +413,11 @@
     border-radius: 20px; box-shadow: var(--shadow); animation: fade .14s ease-out;
     /* not quite solid: under a solid scroller Chromium leaves out the map canvas as
        far as the unscrolled rows reach, which showed as a pale box below the list */
-    background: color-mix(in srgb, var(--surface-solid) 99.6%, transparent);
+    background: color-mix(in srgb, var(--pop) 99.6%, transparent);
   }
   /* a name and its place take two lines where the card is narrow */
   #searchov.inline #ov-list { container-type: inline-size; overflow-x: hidden; }   /* Safari's zoom rounds a row 1px too wide */
-  @container (max-width: 400px) { #searchov.inline #ov-list .opt { flex-direction: column; gap: 0; padding-block: 8px; } }
+  @container (max-width: 400px) { #searchov.inline #ov-list .opt { flex-direction: column; justify-content: center; gap: 0; padding-block: 8px; } }
   #searchov.inline.closing { animation: none; }
   #searchov.inline.closing .ovbox { animation: none; }
   #searchov.inline.closing .ovbox::before { animation: ov-back .16s var(--ease-io) forwards; }
@@ -484,8 +475,8 @@
   }
   /* the list is a page, not cards on one: no frames, no shadow, one column wide
      enough for its four figures and no wider */
-  body.view-list #app { background: var(--surface-solid); }
-  body.view-list #map, body.view-list #legend { display: none; }
+  body.view-list #app, body:is(.view-list, .view-adv) { background: var(--surface-solid); }   /* the body shows where Safari lets the page bounce */
+  body.view-list :is(#map, #legend, #cat-note) { display: none; }   /* the note counts the schools; the list's title does too */
   body.view-list .maplibregl-control-container { display: none; }
   /* the filters say nothing about a conversation (its own styles: radgiver.css) */
   body.view-adv #panel > :not(.brand, .viewrow) { display: none; }
@@ -540,8 +531,7 @@
   #listview .word { font-size: 13px; color: var(--ink-2); }
   /* a rising threshold is not good news for the reader: no valence colours,
      the sign and magnitude carry the message */
-  #listview .up { color: var(--ink); }
-  #listview .dn { color: var(--ink-2); }
+  #listview :is(.up, .dn) { color: var(--ink-2); }
   #listview .none-v { color: var(--ink-3); }
   /* the chance: the figure and its bar, and the word under them */
   #listview .ch-cell { white-space: nowrap; }
@@ -579,17 +569,27 @@
   #listview td.pk { width: 1px; padding-left: 4px; }
   #listview td.ch-cell .ch { cursor: default; }
   @media (max-width: 560px) {
-    #listview .lhead .t { font-size: 19px; }
+    #listview .lhead .t { font-size: 19px; text-wrap: balance; }
+    /* the names get what the figures leave, and share it over their lines */
+    #listview th.col-name { width: 100%; }
+    #listview .sc a { text-wrap: balance; }
+    #listview td.cut .word { display: inline-block; width: min-content; }
+    #listview .none-v[title] { font-size: 12px; }
+    /* the two controls on one line, one height */
+    #listview .lctl { flex-wrap: nowrap; }
+    #listview .lctl .seg { flex: none; }
+    #listview .near { min-height: 46px; padding-inline: 12px 14px; }
     #listview :is(.col-dist, td.dist) { display: none; }
     #listview .sc .far { display: inline; }
     /* the forecast is on the school's own sheet, and the threshold moves under
        the name: the chance is what the row is for */
-    #listview table.areas.has-chance :is(.col-fc, td.fc, .col-value, td.cut) { display: none; }
+    #listview table.areas.has-chance :is(.col-value, td.cut) { display: none; }
     #listview table.areas.has-chance .sc .gr { display: inline; }
-    /* with no average entered the forecast stays, but on a small phone it pushed
-       the row's + out of the table, behind a swipe nothing asked for */
-    @media (max-width: 400px) { #listview table.areas:not(.has-chance) :is(.col-fc, td.fc) { display: none; } }
+    /* with no average entered either: it left the names 100px */
+    #listview table.areas :is(.col-fc, td.fc) { display: none; }
     #listview .tblwrap { --out: 5px; }
+    /* «Grense» ends where «Sjanse» begins: 10px between the two read as one word */
+    #listview table:not(.areas).has-chance :is(th.col-value button, td.cut) { padding-right: 12px; }
     #listview td, #listview th button { padding-left: 5px; padding-right: 5px; }
     #listview :is(.fig, .cl b) { font-size: 16px; }
     /* the figure is coloured by its word and dot; the bar has no room */
@@ -601,6 +601,10 @@
     :root[data-font] #listview .sc { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }
     /* the first column stays put if the table does run wider than the screen */
     #listview th:first-child, #listview td:first-child { position: sticky; left: 0; z-index: 1; background-color: var(--surface-solid); }
+    /* at the sizes where it never does, the heads stay in sight instead, and no
+       shadow at the edge says that there is more */
+    :root:not([data-font="xl"]) #listview .tblwrap { overflow-x: clip; background: none; }
+    :root:not([data-font="xl"]) #listview thead th, :root:not([data-font="xl"]) #listview thead td { position: sticky; top: 0; z-index: 2; background-color: var(--surface-solid); }
   }
   /* With an average entered a phone has no room for the change as well: it is
      the figure the school's own sheet repeats. A reader who sorted by it keeps it. */
@@ -661,7 +665,7 @@
   body.lv-wide #panel { max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); }
   :root[data-font="lg"] body.lv-wide #panel { max-height: calc((100dvh - 14px) / 1.15 - 14px); }
   :root[data-font="xl"] body.lv-wide #panel { max-height: calc((100dvh - 14px) / 1.3 - 14px); }
-  body.lv-stack #app { flex-direction: column; overflow-y: auto; position: relative; }
+  body.lv-stack #app { overflow-anchor: none; flex-direction: column; overflow-y: auto; position: relative; }
   body.lv-stack #panel { flex: none; }    /* the giant table must not crush it */
   /* the controls share the table's column */
   body.lv-stack #panel { position: static; order: -1; margin: 10px auto 0; width: calc(100% - 32px); max-width: 860px; max-height: none;
@@ -694,6 +698,12 @@
   .maplibregl-ctrl-bottom-right { margin-bottom: var(--ctrl-lift, 0px); }
   /* on a phone an opened legend and the control card take the height between them */
   @media (max-width: 560px) { body:has(#legend-more[open]) .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group { display: none; } }
+  /* Ekstra stor on the smallest phones: card and colour key keep to Stor, as they
+     do sideways, and two fingers do what + and − would */
+  @media (max-width: 380px) and (max-height: 600px) {
+    :root[data-font="xl"] body:not(.view-list, .view-adv) :is(#panel, #legend) { zoom: 1.15; }
+    :root[data-font="xl"] .maplibregl-ctrl-group:has(.pk-zoom) { display: none; }
+  }
   /* larger text on a phone: locate stands beside the zoom buttons, not over them.
      The column's 138px and the taller legend left the control card too short for
      the average that was just typed in it */
@@ -721,7 +731,7 @@
      short of the zoom and locate column (42px + 10px margin + 10px gap), which
      a toast twelve seconds long would otherwise cover */
   @media (max-width: 760px) {
-    #toast { bottom: calc(20px + var(--ctrl-lift, 0px)); left: 10px; right: 62px; transform: none; width: auto; max-width: none; }
+    #toast { bottom: calc(20px + var(--ctrl-lift, 0px)); left: 6px; right: 62px; transform: none; width: auto; max-width: none; }
   }
   #pts-note { font-size: 12px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; }
   /* Chance bands are semantic colours, deliberately not the blue threshold
@@ -821,7 +831,6 @@
   #choices .row .mv svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2;
                           stroke-linecap: round; stroke-linejoin: round; }
   #choices .row .mv[disabled] { visibility: hidden; }
-  #choices .row .mv:hover { color: var(--ink); background: var(--accent-soft); }
   #choices .row .mv:focus-visible, #choices .row .rm:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   #choices .h .acts { display: inline-flex; gap: 12px; }
   /* the fold button is a phone's (below); wider screens show the whole list */
@@ -919,15 +928,17 @@
   /* the title and the ✕ stay while the sheet scrolls: at Ekstra stor help is three
      screens long, and the way out left with the first of them */
   .modal .sheet .x { position: sticky; top: -12px; right: auto; z-index: 3; float: right; margin: -12px -12px 0 0; }   /* measured from inside the padding */
-  .modal .sheet { scroll-padding-top: 40px; }   /* a focused control stops below the title */
+  .modal .sheet { scroll-padding-top: 96px; }   /* a focused control stops below the title, its label in sight */
   .modal .head { position: sticky; top: -26px; z-index: 2; margin: -26px -26px 0; padding: 26px 26px 10px; background: var(--surface-solid); }
   .modal h2 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+  .modal h3 { text-wrap: balance; }
+  #intro-h:focus { outline: none; }   /* takes the focus as the sheet opens, for a screen reader; not a control */
   #intro .step { margin-top: 18px; }
   #intro .step + .step { margin-top: 26px; }
   #intro .step h3 { font-size: 16px; font-weight: 700; letter-spacing: -.01em; margin: 10px 0 4px; }
   #intro .step p { font-size: 14px; line-height: 1.5; color: var(--ink-2); }
   #intro .calc { display: flex; align-items: baseline; gap: 10px; font-size: 24px; color: var(--ink-3); }
-  #intro .calc b { font-size: 24px; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  #intro .calc b { white-space: nowrap; font-size: 24px; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
   #intro .ramp { display: flex; height: 14px; border-radius: 7px; overflow: hidden; }
   #intro .ramp i { flex: 1; }
   #intro .ramp i[class] { background: var(--b); }
@@ -936,7 +947,8 @@
   #intro .keyrow { display: flex; gap: 8px 16px; flex-wrap: wrap; }
   #intro .key { display: flex; align-items: center; gap: 7px; color: var(--ink-2); }
   #intro .key .swatch { flex: none; }
-  #intro .words { display: grid; gap: 10px; }
+  #intro .words { display: grid; gap: 2px; }   /* a word sits with its own meaning */
+  #intro .words dt:not(:first-of-type) { margin-top: 12px; }
   #intro .words dt { font-weight: 650; color: var(--ink); }
   #intro .words dd { margin: 0; }
   #intro .fold a { color: var(--accent-ink); }
@@ -948,6 +960,45 @@
   }
   .modal .cta.ghost {
     margin-top: 4px; background: none; color: var(--ink-2); font-weight: 600;
+  }
+
+  /* On a phone the sheets keep 10px to the screen, as the cards over the map do,
+     and 20px inside; every setting keeps to one line, and so does the grade
+     scale with its subject. Larger text takes the room from the choices, which
+     stay larger than they are at the normal size. */
+  @media (max-width: 560px), (max-height: 480px) {
+    .modal:not(#searchov) { padding: 10px; }
+    .modal .sheet { padding: 16px 20px; border-radius: 22px; max-height: calc(100dvh - 20px); }
+    :root[data-font="lg"] .modal .sheet { max-height: calc((100dvh - 20px) / 1.15); }
+    :root[data-font="xl"] .modal .sheet { max-height: calc((100dvh - 20px) / 1.3); }
+    .modal .head { top: -16px; margin: -16px -20px 0; padding: 16px 56px 10px 20px; }
+    .modal .sheet .x { top: -1px; margin: -1px -4px 0 0; }
+    #calc .foot { bottom: -16px; margin: 0 -20px -16px; padding: 12px 20px 16px; }
+  }
+  @media (max-width: 560px) {
+    #settings .row { column-gap: 8px; }
+    #settings .seg { flex: none; }
+    #settings .seg button { padding-inline: 8px; min-width: 38px; white-space: nowrap; }
+    :root[data-font="lg"] #settings :is(.seg, .door) { zoom: .9; }
+    :root[data-font="lg"] #settings .seg button { padding-inline: 6px; }
+    :root[data-font="xl"] #settings :is(.seg, .door) { zoom: .8; }
+    :root[data-font="xl"] #settings .seg button { padding-inline: 5px; }
+    :root[data-font="xl"] .modal .sheet { padding-inline: 16px; }
+    :root[data-font="xl"] .modal .head { margin-inline: -16px; padding-left: 16px; }
+    :root[data-font="xl"] .modal h2 { font-size: 19px; }
+    :root[data-font="lg"] #calc .grades { zoom: .87; }
+    :root[data-font="xl"] #calc .grades { zoom: .8; }
+    :root[data-font="xl"] #calc .grades button { font-size: 16px; }
+    :root[data-font="xl"] #calc .foot { margin-inline: -16px; padding-inline: 16px; }
+    /* the button has a line of its own from the start: it used to drop there as
+       the first grade was pressed */
+    :root[data-font="xl"] #calc .foot .cta:not(.ghost) { flex: 1 0 100%; }
+  }
+  @media (max-width: 440px) { :root[data-font] #intro .calc, :root[data-font] #intro .calc b { font-size: 19px; } }
+  @media (max-width: 380px) { :root[data-font="xl"] #calc .grades { zoom: .75; } }
+  @media (max-width: 340px) {
+    #settings .seg button { padding-inline: 6px; min-width: 32px; }
+    #calc .foot .cta:not(.ghost) { flex: 1 0 100%; }
   }
 
   /* ---------- utility buttons (inside the control panel) ---------- */
@@ -1016,6 +1067,7 @@
   #c-extra:has(#c-year) { display: grid; grid-template-columns: 1fr 96px; gap: 0 10px; }
   #c-extra > :first-child { grid-column: 1 / -1; }
   #contact textarea { min-height: 108px; resize: vertical; line-height: 1.45; border-radius: 20px; }
+  #contact [aria-invalid] { border-color: var(--danger); }
   #contact .hint { font-size: 12px; color: var(--ink-3); margin: 0 0 6px; line-height: 1.45; }
   /* the bug report says what it carries, in the open; the list is long, so it folds */
   #contact .ctx { font-size: 12px; color: var(--ink-3); margin: 0 0 12px; line-height: 1.45; }
@@ -1028,7 +1080,7 @@
     border-top: 1px solid var(--line); padding-top: 11px; margin-top: 18px;
   }
   #contact .err {
-    margin-top: 12px; padding: 9px 11px; border-radius: 9px; font-size: 13px;
+    margin-top: 8px; padding: 9px 11px; border-radius: 9px; font-size: 13px;
     background: rgba(200,40,40,.12); color: var(--danger);
   }
   /* was scoped to #contact, so the calculator's own primary button — the
@@ -1099,6 +1151,9 @@
   /* Vis mer is accent text already, and the brighter accent would drop 11px
      text under 4.5:1 on the chance box's tint: it underlines instead */
   .more > summary:hover .mt, .more > summary:hover .lt { text-decoration: underline; text-underline-offset: 2px; }
+  #choices .row .mv:hover { color: var(--ink); background: var(--accent-soft); }
+  .pk-dot.pk-priv:hover::before { border-color: var(--accent); }
+  .photo .credit a:hover, .pv-link a:hover, .pv-table a:hover { text-decoration: underline; }
   /* white on a photo: the accent would fail there, so the glass darkens */
   .photo .close:hover { background: rgba(15,23,32,.75); }
   }
@@ -1209,6 +1264,7 @@
   #legend .bin:first-child .sw { border-radius: 999px 0 0 999px; }
   #legend .bin:last-child .sw { border-radius: 0 999px 999px 0; }
   #legend .bl { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  #legend #legend-zoom { margin: -3px 0 6px; }   /* it belongs to the scale above it */
   #legend .none { display: flex; align-items: center; gap: 6px; margin-top: 7px; color: var(--ink-3); }
   #legend .none .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--context); flex: none; }
   #legend .none .dot.open-dot { background: var(--accent-soft); border: 1.5px dashed var(--accent); }
@@ -1241,7 +1297,7 @@
                     background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent); padding: 0 6px; }
   button.round.lv svg { width: 10px; height: 10px; margin-left: 3px; vertical-align: -1px; fill: none; stroke: currentColor;
                         stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-  button.round.lv::after { content: ""; position: absolute; inset: -11px -14px; }
+  button.round.lv::after { content: ""; position: absolute; inset: -5px -14px -11px -4px; }   /* up only to the title's tip beside it */
   button.round.lv:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   /* ---------- map marker & tooltip ---------- */
@@ -1269,7 +1325,7 @@
     background: var(--surface-solid); border: 2.5px solid var(--ink-3);
     box-shadow: 0 1px 3px rgba(0,0,0,.25);
   }
-  .pk-dot.pk-priv:hover::before, .pk-dot.pk-priv:focus-visible::before { border-color: var(--accent); }
+  .pk-dot.pk-priv:focus-visible::before { border-color: var(--accent); }
   #legend .none .dot.priv-dot { background: var(--surface-solid); border: 2px solid var(--ink-3); }
   .round.priv { background: transparent; color: var(--ink-2); border: 1px solid var(--ink-3); cursor: default; }
   /* the private school's info page: the blocks that read thresholds are not drawn */
@@ -1298,7 +1354,7 @@
   .pv-dl dt { color: var(--ink-2); }
   .pv-dl dd { margin: 0; color: var(--ink); font-weight: 600; }
   .pv-link a, .pv-table a { color: var(--accent); text-decoration: none; }
-  .pv-link a:hover, .pv-table a:hover { text-decoration: underline; }
+  .pv-link a { display: inline-block; padding: 8px 0; }
   .pv-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; line-height: 1.35; }
   .pv-table th { text-align: left; font-weight: 500; color: var(--ink); padding: 5px 8px 5px 0; vertical-align: top; }
   .pv-table td { text-align: right; padding: 5px 0; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; vertical-align: top; }
@@ -1408,7 +1464,7 @@
   .photo .bar .close { pointer-events: auto; }
   .photo.stuck { box-shadow: 0 2px 10px rgba(0,0,0,.18); }
   .photo.stuck .veil { background: rgba(10,14,18,.55); }
-  .photo.stuck .name { right: 90px; bottom: 21px; }
+  .photo.stuck .name { right: 90px; bottom: 23px; }
   .photo.stuck .name h2 { font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .photo.stuck :is(.where, .credit) { display: none; }
   .photo #s-minimap { position: absolute; inset: 0; z-index: 0; }
@@ -1418,7 +1474,9 @@
   .photo #s-minimap.maplibregl-map, .photo #s-minimap.off { background: var(--page); }
   .photo img { width: 100%; height: 100%; object-fit: cover;
                object-position: var(--photo-pos, center); display: block; }
-  .photo .veil { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgba(10,14,18,.62)); }
+  /* dark at the top as well, for the credit and the buttons over a bright sky */
+  .photo .veil { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,14,18,.5), transparent 64px),
+                 linear-gradient(180deg, transparent 40%, rgba(10,14,18,.62)); }
   .photo .close {
     position: absolute; top: 12px; right: 12px; width: 30px; height: 30px; border-radius: 50%;
     border: none; cursor: pointer; font-size: 16px; line-height: 1;
@@ -1438,11 +1496,11 @@
   .photo .close.bug svg { width: 1em; height: 1em; display: block; }
   .photo .name { position: absolute; left: 18px; right: 18px; bottom: 12px; color: #fff; }
   .photo .name h2 { font-size: 24px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; text-wrap: balance; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .photo .name h2:focus { outline: none; }   /* takes the focus as the sheet opens; not a control */
   .photo .name .where { margin-top: 3px; font-size: 13px; text-shadow: 0 1px 3px rgba(0,0,0,.7); }
   /* the licence asks for the credit, not for a place beside the name */
   .photo .credit { position: absolute; left: 18px; top: 10px; max-width: calc(100% - 116px); font-size: 12px; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.8), 0 0 8px rgba(0,0,0,.5); }
   .photo .credit a { color: inherit; text-decoration: none; }
-  .photo .credit a:hover { text-decoration: underline; }
 
   /* baseline: on a phone the website link grows 8px of touch padding above
      its text, and top-aligned it sat a line lower than the address beside it */
@@ -1451,6 +1509,7 @@
 
   /* what the county did to this school: a merger, a disputed figure, a year
      published from a different intake round */
+  #s-list + .notes { margin-top: 16px; }
   .notes > p { margin: 0 18px 10px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
   /* what stands behind the figures, folded: one kind of line for all of it */
   .fold { margin: 0 18px; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.5; color: var(--ink-2); }
@@ -1531,6 +1590,7 @@
   .prow.sel { background: var(--track); border-top-color: transparent; }
   /* a group of one, with no heading of its own: the rule is where it begins */
   .prow.solo { border-top: 1px solid var(--line); }
+  #s-list > .prow.solo { margin-top: 14px; }
   /* 8em, not 0: from a zero basis the name gave up all the width to the chips
      beside it and broke «Informasjonsteknologi og medieproduksjon» over 13 lines
      27px wide on a 320px phone. Now the chips move to a line of their own first,
@@ -1549,8 +1609,10 @@
   .prow .fc { flex-basis: 100%; font-size: 13px; line-height: 1.4; color: var(--ink-3);
               font-variant-numeric: tabular-nums; margin-top: -8px; }
   .fcnote { margin: 12px 18px 4px; font-size: 12px; line-height: 1.45; color: var(--ink-3); }
+  .hero .cell .l, #chart-sub, .fcnote, .notes > p, #s-list :is(.oldnote, .lvnote) { text-wrap: pretty; }
   .prow .lv { font-size: 12px; font-weight: 600; color: var(--ink-3); border: 1px solid var(--line);
               border-radius: 999px; padding: 1px 6px; flex: none; }
+  .prow .fc .lv { border: 0; padding: 0; }   /* a word at the head of the line */
   .fbadge { font-size: 12px; color: var(--ink-3); border: 1px dashed var(--line); border-radius: 999px;
             padding: 1px 5px; margin-left: 7px; cursor: help; white-space: nowrap; }
   .prow.muted .nm, .prow.muted .val { color: var(--ink-3); }
@@ -1563,7 +1625,10 @@
      carrying one borrows the width from the name; the numbers keep the fixed
      column so they stay in line. */
   .prow .val:has(.soft) { width: auto; min-width: 68px; max-width: 92px; }
-  .prow .jump { font-size: 12px; color: var(--warn); white-space: nowrap; margin-right: 6px; }
+  /* one word keeps its line; «Ingen venteliste» takes two in the figures' own column */
+  .prow .val:has(.soft[data-tip]) { max-width: none; white-space: nowrap; }
+  .prow .val:has(.soft:not([data-tip])) { width: 68px; min-width: 0; max-width: 68px; line-height: 1.2; }
+  .prow .jump { font-size: 12px; color: var(--warn); white-space: nowrap; }
   /* not a chip: this says why there is no percentage, so no pill around it */
   .ch.none { background: none; padding: 0; color: var(--ink-3); font-weight: 500; }
   .record dl { margin: 0; }
@@ -1626,9 +1691,10 @@
      brand and utilities on one row, the two selects side by side underneath. */
   @media (max-width: 560px) {
     #panel {
-      /* 10px from the screen on every side, and 12px inside on every side: the
-         top used to sit 14px down and the card's own top inset was 11px */
-      top: 10px; left: 10px; right: 10px; width: auto; padding: 12px calc(12px - min(12px, var(--sbw, 0px))) 4px 12px; border-radius: 22px;
+      /* 6px from the screen, a 1px rim and 9px inside: 16px, where the list's own
+         controls and its text begin, so that the row with Kart/Liste stands
+         still when the view changes */
+      top: 6px; left: 6px; right: 6px; width: auto; padding: 9px calc(9px - min(9px, var(--sbw, 0px))) 4px 9px; border-radius: 22px;
       /* 2:3, not halves: the programme names run to 140px («Alle
          utdanningsprogram»), the county names stop at 81px («Trøndelag (31)»)
          — only «Møre og Romsdal» pays with an ellipsis */
@@ -1636,10 +1702,13 @@
       gap: 8px; align-items: end;
     }
     /* folded, the halves are the summary and the points box: back to even */
-    /* 180px: the field, ✕ and the calculator. Half a 360px phone's card left the
-       field 53px, and «4,25» read «4,» */
-    body.panel-folded:not(.view-list) #panel { grid-template-columns: minmax(0, 1fr) minmax(180px, 1fr); }
+    /* 130px: the field and one button. The rest names the county and programme */
+    body.panel-folded:not(.view-list) #panel { grid-template-columns: minmax(0, 1fr) minmax(130px, auto); }
+    body.panel-folded:not(.view-list) #pts-field { width: 130px; }
     body.panel-folded:not(.view-list) .ptsrow input { padding-inline: 14px; }
+    /* with an average in it the field needs its ✕, not the calculator */
+    body.panel-folded:not(.view-list) #pts-act:not([hidden]) + #calc-open { display: none; }
+    body.panel-folded:not(.view-list) #panel-sum { min-height: 44px; }
     #panel .brand { grid-column: 1 / -1; }
     #panel .viewrow { grid-column: 1 / -1; margin-bottom: 0; }
     #panel .brand h1 { font-size: 16px; }
@@ -1662,7 +1731,7 @@
        item on a row of its own, and a grid row cannot be shorter than nothing,
        so the 8px row gap above it stays: the card's 4px bottom padding plus
        that gap make the 12px, and the fade reaches back over both. */
-    #panel::after { grid-column: 1 / -1; height: 12px; margin: -8px calc(-12px + min(12px, var(--sbw, 0px))) -4px -12px; bottom: -4px; }
+    #panel::after { grid-column: 1 / -1; height: 12px; margin: -8px calc(-9px + min(9px, var(--sbw, 0px))) -4px -9px; bottom: -4px; }
     #cat-note { grid-column: 1 / -1; margin-top: 0; min-height: 0; }
     #pts-field { grid-column: 1 / -1; margin-top: 4px; }
     #pts-note { margin-top: 4px; }
@@ -1680,9 +1749,14 @@
     #panel select { background-position: right 8px center; padding-right: 26px; }
 
     /* clears the map's attribution strip, which the taller box overlapped */
-    #legend { left: 10px; right: 10px; bottom: 16px; width: auto; padding: 11px 14px 10px; }
+    #legend { left: 6px; right: 6px; bottom: 12px; width: auto; padding: 11px 9px 10px; }
+    .maplibregl-ctrl-bottom-right > .maplibregl-ctrl { margin-right: 6px; }
+    /* the open list of wishes is what is being read: the colour key and the zoom
+       buttons give it their room, as the filters do for the map */
+    body:not(.view-list):has(#choices:not(.folded, [hidden])) :is(#legend, .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group) { display: none; }
     /* a 16px chip is a poor tap target; the tooltip is worth reaching */
     .prow .lv { padding: 4px 7px; }
+    .prow .fc .lv { padding: 4px 0; }
     /* the history tag stacks under its chip: side by side it pushed the
        figure and the pick button off a 375px row. And a name column that
        could not break "Studiespesialisering," is what overflowed first, so
@@ -1692,11 +1766,14 @@
        the Norwegian (or English) dictionary the lang attribute names, so the
        break lands at a syllable and carries a hyphen; anywhere stays as the
        last resort for a word no dictionary can split. */
-    .prow .nm { overflow-wrap: anywhere; hyphens: auto; -webkit-hyphens: auto; }
+    /* the long words carry their own soft hyphens (soft, templates.ts): left to the
+       dictionary, Safari cut words that had room on the next line */
+    .prow .nm { overflow-wrap: anywhere; hyphens: manual; -webkit-hyphens: manual; }
     /* fingers, not cursors: everything worth pressing gets a real target */
     .photo .close { width: 40px; height: 40px; font-size: 16px; }
     .photo .close.bug { right: 62px; }
     .photo.stuck .name { right: 112px; }
+    .prow .val { width: 48px; }
     .meta a { display: inline-block; padding: 8px 0; }
     .prow { padding-top: 11px; padding-bottom: 11px; }
   }
@@ -1711,7 +1788,10 @@
     #legend { padding: 8px 12px 7px; }
     #legend .t { font-size: 12px; margin-bottom: 5px; }
     #legend .sizenote { display: none; }
+    /* the photo took 200 of 340px, and the sheet's first figure was under the fold */
+    .photo { height: 128px; top: -64px; }
   }
+  @media (max-height: 325px) { #panel { padding-top: 7px; } }   /* 320px: the line under the fields ended 4px down in the card's fade */
   @media (max-height: 480px) and (min-width: 561px) {
     #panel {
       /* 5:7:6, not thirds: the programme names run to 140px, the county's
@@ -1762,14 +1842,17 @@
   @media (max-height: 480px) and (min-width: 561px) {
     body:not(.view-list, .view-adv) #panel .brand { grid-row: 1; }
     body:not(.view-list, .view-adv) #panel :is(.brand, .viewrow) { align-self: center; }
-    body:not(.view-list, .view-adv) #panel .viewrow { position: relative; }
+    body:not(.view-list, .view-adv) #panel .viewrow { position: relative; justify-content: flex-end; }
+    body:not(.view-list, .view-adv) #panel #view-toggle { flex: none; }
   }
   @media (max-height: 480px) and (min-width: 561px) { :root:not([data-font]) body:not(.view-list, .view-adv, .has-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; } }
   @media (max-height: 480px) and (min-width: 640px) { :root[data-font="lg"] body:not(.view-list, .view-adv, .has-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; } }
+  @media (max-height: 480px) and (min-width: 730px) { :root[data-font="lg"] body.has-adv:not(.view-list, .view-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; } }
+  @media (max-height: 400px) and (min-width: 730px) and (max-width: 799px) { :root[data-font="xl"] body.has-adv:not(.view-list, .view-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; } }
   @media (max-height: 480px) and (min-width: 700px) { :root:not([data-font]) body.has-adv:not(.view-list, .view-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; } }
   /* A small phone sideways has room for one row of the card at Ekstra stor and
      none for the filters: there the card and the colour key keep to Stor. */
-  @media (max-height: 400px) and (min-width: 640px) and (max-width: 719px) {
+  @media (max-height: 400px) and (min-width: 640px) and (max-width: 799px) {
     :root[data-font="xl"] body:not(.view-list, .view-adv) :is(#panel, #legend) { zoom: 1.15; }
     :root[data-font="xl"] body:not(.view-list, .view-adv) #panel { width: min(640px, (100vw - 63px) / 1.15 - 14px); }
     :root[data-font="xl"] body:not(.view-list, .view-adv, .has-adv) #panel .viewrow { grid-row: 1; margin: 0 134px 0 136px; }
@@ -1894,7 +1977,9 @@
     #choices #choices-fold .tg { flex: none; font-size: 12px; font-weight: 600; color: var(--accent); }
     #choices #choices-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
     #choices.folded :is(.list, .bar, .sum, .acts) { display: none; }
-    #choices:not(.folded) #choices-fold .brief { visibility: hidden; }
+    #choices:not(.folded) #choices-fold { justify-content: flex-end; }
+    #choices:not(.folded) #choices-fold .brief { display: none; }
+    #choices:not(.folded) .h { gap: 12px; }
     #choices:not(.folded) .acts { position: relative; z-index: 1; }
   }
   @media (max-width: 560px), (max-height: 480px) {
@@ -1942,7 +2027,7 @@
      with help, settings, search and the points field under the sheet. It gets
      the phone's full sheet; phoneSheet() applies the same query. */
   @media (max-width: 760px), (max-width: 1023px) and (max-height: 480px) {
-    #side.open { width: 100vw; }
+    #side.open { width: 100vw; border-left-width: 0; }
     /* The sheet covers the whole screen here, so it lies over the map instead
        of beside it and slides in on transform. The map keeps its size under it:
        it used to shrink to nothing, and was laid out again on every frame. */
@@ -2003,7 +2088,7 @@
      screen. #ov-q was already set to 16px for exactly this reason; these four
      were missed. Last in the sheet so it beats the phone-size rules above. */
   @media (pointer: coarse) {
-    .ptsrow input, #contact input, #contact textarea { font-size: 16px; }
+    .ptsrow input, #contact :is(input, select, textarea) { font-size: 16px; }
     /* Touch targets, on touch devices only — the visible controls keep the size
        the design gives them and grow an invisible ::after out to 44px, so
        nothing on a mouse-driven screen loosens up. Each pays sideways only as
@@ -2116,4 +2201,3 @@
     #s-photo { position: relative; top: 0; }
   }
   [hidden] { display: none !important; }
-

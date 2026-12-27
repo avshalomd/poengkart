@@ -19,6 +19,11 @@ const data = loadDataset(), en = lang === 'en', f = county.fylke, app = en ? '#e
 const elsewhere = programPages(data).filter(p => p.cat === cat && p.county.fylke !== f);
 const siblings = countyPrograms(countyView(county, data, lang), data).filter(p => p.cat !== cat);
 const v = programView(county, cat, data, lang), name = v.name, inText = lowerFirst(name);   // last: it leaves the language t() speaks
+// «Studiespesialisering – realfag» under a page of that name is «Realfag»
+const variant = (prog: string) => {
+  const rest = prog.startsWith(name) ? prog.slice(name.length).replace(/^(?: [–—-]|,|:) /, '') : '';
+  return rest && rest !== prog.slice(name.length) ? rest[0].toUpperCase() + rest.slice(1) : prog;
+};
 const w = en ? {
   up: `All schools in ${f}`, about: 'About the figures', h1: `${name} in ${f}: admission thresholds ${v.year}`,
   lead: `The points of the last applicant who got a place at Vg1, the first year, at ${v.schools} schools. Your points are your grade average times ten.`,
@@ -40,7 +45,7 @@ const w = en ? {
   {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
   <a class="cta" href={`/?f=${encodeURIComponent(f)}&c=${cat}#kart${en ? '-en' : ''}`}>{w.cta}</a>
   <section class="school">
-    <Figures head={w.school} v={v} rows={v.rows.map(r => ({ ...r, name: r.school.name, href: r.path + app, sub: r.plain ? '' : r.prog }))} />
+    <Figures head={w.school} v={v} rows={v.rows.map(r => ({ ...r, name: r.school.name, href: r.path + app, sub: r.plain ? '' : variant(r.prog) }))} />
   </section>
   <h2 id="om">{w.about}</h2>
   <Notes county={county} lang={lang} fcNote={v.fcYear ? v.fcNote : ''} />

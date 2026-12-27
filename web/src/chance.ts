@@ -1,5 +1,5 @@
 export { BANDS, ZQ_GRID, errCdf, chanceOf, bucketOf, pct, pctS, chanceMode, modelEntry, predFor, schoolChance, finalRoundBridge, chanceFinal, okChoice, progKeyMap, isChosen, OPEN_CHANCE, OPEN_CHANCE_LOW, CHANCE_CAP, openOnly, openChance, targetYear } from './forecast';
-import { renderLegend } from "./chrome";
+import { liftMapControls, renderLegend } from "./chrome";
 import { bucketOf, CHANCE_CAP, chanceMode, chanceOf, openChance, okChoice, pct, pctS, predFor, progKeyMap } from "./forecast";
 
 const UP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
@@ -350,7 +350,11 @@ export function renderChoices() {
   document.getElementById('choices-fold')!.onclick = () => {
     S.choicesOpen = !S.choicesOpen;
     renderChoices();
-    document.getElementById('choices-fold')?.focus();
+    // opened on a phone the wishes take the legend's place as well (app.css)
+    liftMapControls();
+    const card = document.getElementById('panel');
+    if (card && S.choicesOpen && S.view === 'map') card.scrollTop = 0;
+    document.getElementById('choices-fold')?.focus({ preventScroll: true });
   };
   box!.querySelectorAll('.rm').forEach((b: any) => b.onclick = () => {
     const i = +b.dataset.i, { s, p } = items[i];
@@ -442,19 +446,9 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
-  // Where the card cannot hold the figure and the note under it together, or at
-  // a larger text size cannot hold them without cutting its first row, it folds
-  // to one line and the figure. Not under one it could not read: that asks a
-  // question.
-  if (S.myPoints !== null && !S.ptsBad && (document.documentElement.dataset.font || noteHidesFigure())) foldIfCrowded();
-}
-function noteHidesFigure() {
-  const panel = document.getElementById('panel'), box = document.getElementById('my-points'), home = document.getElementById('home-row');
-  if (!panel || !box) return false;
-  const under = home?.getClientRects().length ? home : document.getElementById('pts-note');
-  if (!under?.getClientRects().length) return false;
-  const fade = parseFloat(getComputedStyle(panel, '::after').height) || 0;
-  return under.getBoundingClientRect().bottom - box.getBoundingClientRect().top + fade > panel.getBoundingClientRect().height;
+  // Where the card cannot hold the figure and the note under it, it folds to one
+  // line and the figure. Not under one it could not read: that asks a question.
+  if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the

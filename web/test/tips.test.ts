@@ -9,6 +9,7 @@ import { t } from '../src/i18n';
 import { S } from '../src/state';
 
 const tip = () => document.getElementById('tip')!;
+const mouse = (el: Element, type: string) => el.dispatchEvent(new PointerEvent(type, { pointerType: 'mouse' }));
 
 describe('tooltips', () => {
   it('a tip is placed over the element and taken away again', () => {
@@ -31,13 +32,13 @@ describe('tooltips', () => {
     openSide(DATA.schools.find((s: any) => shownPrograms(s).length > 1));
     const lv = document.querySelector('#s-list .prow .lv') as any;
     expect(lv.classList.contains('tipped')).toBe(true);
-    lv.dispatchEvent(new MouseEvent('mouseenter'));
+    mouse(lv, 'pointerenter');
     expect(tip().hidden).toBe(false);
     expect(tip().textContent).toContain(t('levels')[lv.textContent.trim()][0]);
-    lv.dispatchEvent(new MouseEvent('mouseleave'));
+    mouse(lv, 'pointerleave');
     expect(tip().hidden).toBe(true);
     // touch gets whatever hover gets, for as long as the text takes to read
-    lv.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
+    lv.click();
     expect(tip().hidden).toBe(false);
     vi.advanceTimersByTime(4000);
     expect(tip().hidden).toBe(false);
@@ -50,10 +51,10 @@ describe('tooltips', () => {
     const host = document.body.appendChild(document.createElement('div'));
     host.innerHTML = '<span class="tipped" title="Et inntak">1. inntak</span><p>annet</p>';
     bindTitleTips(host);
-    const touch = (e: Element) => e.dispatchEvent(new Event('touchstart', { bubbles: true, cancelable: true }));
-    touch(host.querySelector('.tipped')!);
+    const touch = (e: HTMLElement) => { e.dispatchEvent(new Event('touchstart', { bubbles: true })); e.click(); };
+    touch(host.querySelector<HTMLElement>('.tipped')!);
     expect(tip().hidden).toBe(false);
-    touch(host.querySelector('p')!);
+    touch(host.querySelector<HTMLElement>('p')!);
     expect(tip().hidden).toBe(true);
   });
 
@@ -64,9 +65,9 @@ describe('tooltips', () => {
     document.body.appendChild(host);
     bindTips(host);
     const chip = host.querySelector('.soft') as any;
-    chip.dispatchEvent(new MouseEvent('mouseenter'));
+    mouse(chip, 'pointerenter');
     expect(tip().textContent).toBe('Fortrinnsrett forklart');
-    chip.dispatchEvent(new MouseEvent('mouseleave'));
+    mouse(chip, 'pointerleave');
     expect(tip().hidden).toBe(true);
   });
 
@@ -78,7 +79,7 @@ describe('tooltips', () => {
                      '<span id="empty" title="">tom</span>';
     document.body.appendChild(host);
     bindTitleTips(host);
-    const ev = () => new Event('touchstart', { bubbles: true, cancelable: true });
+    const ev = () => new MouseEvent('click', { bubbles: true, cancelable: true });
     document.getElementById('plain')!.dispatchEvent(ev());
     expect(tip().hidden).toBe(false);
     expect(tip().textContent).toBe('Et inntak');
@@ -95,7 +96,7 @@ describe('tooltips', () => {
     S.view = 'list';
     renderListView();
     const th = document.querySelector('#listview th.col-value') as any;
-    const touch = new Event('touchstart', { bubbles: true, cancelable: true });
+    const touch = new MouseEvent('click', { bubbles: true, cancelable: true });
     th.dispatchEvent(touch);
     expect(tip().hidden).toBe(false);
     // the th wraps its own sort button, so the tap must stay live

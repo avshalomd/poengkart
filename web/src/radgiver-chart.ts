@@ -126,6 +126,9 @@ export function chartHtml(c: Chart, width: number): string {
 export function chartTip(ev: Event) {
   const el = ev.target as Element, plot = el.closest('.plot'), hit = el.closest<SVGElement>('[data-tip]');
   for (const p of document.querySelectorAll<HTMLElement>('#advisor .plot .tip:not([hidden])')) if (p.parentElement !== plot || !hit) p.hidden = true;
+  // a finger leaves no :hover behind on iPhone: the year's line is marked by hand
+  for (const y of document.querySelectorAll('#advisor .plot .year.at')) y.classList.remove('at');
+  hit?.closest('.year')?.classList.add('at');
   const tip = plot?.querySelector<HTMLElement>('.tip');
   if (!hit || !tip || !plot) return;
   tip.textContent = hit.dataset.tip!;

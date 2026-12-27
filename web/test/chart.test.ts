@@ -36,7 +36,7 @@ describe('the school chart', () => {
     expect(tip.style.display).toBe('none');
   });
 
-  it('draws the mean line over the school’s own years, one x label per year', () => {
+  it('draws the mean line over the school’s own years, the newest year always labelled in full', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     const s = DATA.schools.find((x: any) => years(x).length > 5);
     openSide(s);
@@ -44,7 +44,12 @@ describe('the school chart', () => {
     const all = DATA.years.map(String);
     const win = all.filter(y => y >= own[0] && y <= own[own.length - 1]);
     expect(document.querySelector('#chart-svg svg')).toBeTruthy();
-    expect(xLabels().map(e => e.textContent)).toEqual(win.map(y => y.slice(2)));
+    // whole years, and only as many as have room for one: every other or every
+    // third on a phone, counted back from the newest
+    const at = xLabels().map(e => win.indexOf(e.textContent!));
+    expect(at.at(-1)).toBe(win.length - 1);
+    expect(at).not.toContain(-1);
+    expect(new Set(at.slice(1).map((n, i) => n - at[i])).size).toBeLessThanOrEqual(1);
     // every programme with a numeric cell is a context line; the mean is one
     // more, and a series with a gap or a single point draws fewer than one
     const series = seriesFor('all', 'all', null);
@@ -152,11 +157,11 @@ describe('the school chart', () => {
     const svg = document.getElementById('the-chart')!;
     const tip = document.getElementById('chart-tip')!;
     expect(tip.style.display).toBe('none');
-    svg.dispatchEvent(new MouseEvent('mousemove', { clientX: 40, clientY: 40, bubbles: true }));
+    svg.dispatchEvent(new PointerEvent('pointermove', { clientX: 40, clientY: 40, bubbles: true }));
     expect(tip.style.display).toBe('block');
     expect(tip.querySelector('.y')!.textContent).toMatch(/^20\d\d$/);
     expect(svg.querySelector('#xh')!.getAttribute('visibility')).toBe('visible');
-    svg.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+    svg.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse', bubbles: true }));
     expect(tip.style.display).toBe('none');
     expect(svg.querySelector('#xh')!.getAttribute('visibility')).toBe('hidden');
   });

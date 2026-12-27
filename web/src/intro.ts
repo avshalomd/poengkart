@@ -109,7 +109,7 @@ export const SHEET_EXIT_MS = 160;
 export function hideSheet(id) {
   const el: any = document.getElementById(id);
   if (!el || el.hidden) return;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.hidden = true; return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.body.classList.contains('snap')) { el.hidden = true; return; }
   el.classList.add('closing');
   clearTimeout(el._exit);
   el._exit = setTimeout(() => {

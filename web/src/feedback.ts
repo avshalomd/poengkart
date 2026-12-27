@@ -64,7 +64,7 @@ export const CTX_LABELS: Record<string, { no: string; en: string }> = {
   from: { no: 'Fra', en: 'From' }, link: { no: 'Lenke', en: 'Link' }, view: { no: 'Visning', en: 'View' },
   fylke: { no: 'Fylke', en: 'County' }, program: { no: 'Utdanningsprogram', en: 'Education programme' },
   points: { no: 'Poeng', en: 'Points' }, levels: { no: 'Trinn', en: 'Levels' },
-  history: { no: 'Historikk', en: 'History' }, stale: { no: 'Skoler uten nye tall', en: 'Schools without recent figures' },
+  history: { no: 'Historikk', en: 'History' }, stale: { no: 'Skoler uten nye tall', en: 'Schools without new figures' },
   choices: { no: 'Ønsker', en: 'Wishes' },
   lang: { no: 'Språk', en: 'Language' }, font: { no: 'Tekststørrelse', en: 'Text size' },
   theme: { no: 'Fargetema', en: 'Theme' }, cvd: { no: 'Fargeblindvennlig', en: 'Colour-blind friendly' },
@@ -110,6 +110,7 @@ export function renderContactFields() {
   const kind = (document.getElementById('c-kind') as any).value;
   // the kind picked by hand in the form takes its snapshot here, like a button would
   if (kind === 'feil' && !S.bugCtx) S.bugCtx = bugContext(null, 'form');
+  if (document.getElementById('c-err')) needNothing();   // it may stand among the fields drawn anew here
   document.getElementById('c-extra')!.innerHTML =
     FIELDS[kind].map(contactField).join('') + (kind === 'feil' ? renderContactCtx() : '');
   (document.getElementById('c-msg') as any).placeholder = t('contactHints')[kind];
@@ -170,34 +171,46 @@ export function renderContact() {
   document.getElementById('c-form')!.addEventListener('submit', sendContact);
 }
 
+// What is missing is said under the field it is missing from: at the foot of
+// the form it stood a screen away from the field, under a phone's keyboard
+function need(field: HTMLElement, text: string) {
+  const err = document.getElementById('c-err')!;
+  field.after(err);
+  err.textContent = text;
+  err.hidden = false;
+  field.setAttribute('aria-invalid', 'true');
+  field.setAttribute('aria-describedby', 'c-err');
+  field.focus();
+}
+function needNothing() {
+  const err = document.getElementById('c-err')!;
+  err.hidden = true;
+  document.getElementById('c-send')!.before(err);
+  document.querySelectorAll('#c-form [aria-invalid]').forEach(f => { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); });
+}
+
 export async function sendContact(ev) {
   ev.preventDefault();
   const err = document.getElementById('c-err');
   const btn: any = document.getElementById('c-send');
   const msg: any = document.getElementById('c-msg');
-  err!.hidden = true;
+  needNothing();
   // three characters is what the relay accepts; anything shorter came back as a
   // bare "could not send", which reads like a fault in the site
   if (msg.value.trim().replace(/\s+/g, ' ').length < 3) {
-    err!.textContent = t('contactNeedMsg');
-    err!.hidden = false;
-    msg.focus();
+    need(msg, t('contactNeedMsg'));
     return;
   }
   // "Hvilken skole?" is the one field with no "(valgfritt)", and a report about
   // a figure or a photo cannot be acted on without it
   const school: any = document.getElementById('c-school');
   if (school && !school.value.trim()) {
-    err!.textContent = t('contactNeedSchool');
-    err!.hidden = false;
-    school.focus();
+    need(school, t('contactNeedSchool'));
     return;
   }
   const mail: any = document.getElementById('c-email');
   if (mail.value.trim() && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail.value.trim())) {
-    err!.textContent = t('contactBadMail');
-    err!.hidden = false;
-    mail.focus();
+    need(mail, t('contactBadMail'));
     return;
   }
   const payload: any = {

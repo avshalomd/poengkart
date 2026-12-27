@@ -212,7 +212,6 @@ describe('a conversation', () => {
   it('stops what shows who a pupil is before it leaves the page, and offers a letter', async () => {
     await open();
     expect($('.beta').textContent).toContain('kan ta feil');
-    expect($('.composer').textContent).toContain('Beta');
     await put('Eleven er 01020312345');
     expect(asked.some(a => a.do === 'chat')).toBe(false);
     expect($('#adv-said').textContent).toContain('01020312345');
@@ -233,6 +232,7 @@ describe('a conversation', () => {
     // later on in a conversation, what stands there stays
     answers.chat = stream([TALK, { t: 'text', d: 'Ja' }, { t: 'done', full: false }]);
     await put('Hvor?');
+    expect($('.composer').textContent).toContain('Beta');   // the note goes with the conversation
     answers.chat = new Response('{"error":"names","found":["Tewodros"]}', { status: 400 });
     await put('Tewodros?');
     expect(document.querySelectorAll('#advisor .turn')).toHaveLength(1);

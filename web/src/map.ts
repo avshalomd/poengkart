@@ -6,7 +6,7 @@ import { colorFor, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, progNa
 import { CATS, t } from "./i18n";
 import { drawCoast } from "./coast";
 import { Box } from "./geo";
-import { cardCrowded, framePad, phoneCard } from "./layout";
+import { cardCrowded, clusterLevel, framePad, phoneCard } from "./layout";
 import { EASE, play, quiet } from "./motion";
 import { type AppMap, type MapButton, StillMap } from "./stillmap";
 import { say } from "./tips";
@@ -405,7 +405,7 @@ export function renderClusters() {
   if (!S.map || !index) return;
   const pn = getPane();
   unspider();
-  const b = S.map.getBounds(), z = Math.floor(S.map.getZoom());
+  const b = S.map.getBounds(), z = clusterLevel(S.map.getZoom());
   const w = b.getEast() - b.getWest(), h = b.getNorth() - b.getSouth();
   const bbox: [number, number, number, number] = [
     b.getWest() - w / 2, Math.max(-90, b.getSouth() - h / 2), b.getEast() + w / 2, Math.min(90, b.getNorth() + h / 2)];
@@ -927,7 +927,7 @@ export function setLens(v) {
 // the count a sighted reader gets from the note, the list's head or the map
 const sayScope = () => say(S.mapCat === 'all' ? t('scopeCount', visibleSchools().length)
                                               : t('catNote', visibleSchools().length));
-export function onMapCat(v) { setLens(v); sayScope(); }
+export function onMapCat(v) { setLens(v); sayScope(); foldIfCrowded(); }   // the note under the select may be a line more than the card has
 // The level scope (levelScope). Everything that counts the shown set follows,
 // as it does for the history toggle; a lens with nothing left at Vg1
 // (påbygging) is relaxed rather than left pointing at an empty map, and a
@@ -994,10 +994,19 @@ export function foldPanel(fold) {
   // the wishes stay in the folded card as their one line, not the open list
   if (fold && S.choicesOpen) { S.choicesOpen = false; renderChoices(); }
   document.body.classList.toggle('panel-folded', fold);
+  byCrowding = false;
 }
+let byCrowding = false;
 // a phone's card that does not fit starts folded (layout.ts cardCrowded)
 export function foldIfCrowded() {
-  if (S.view === 'map' && cardCrowded()) foldPanel(true);
+  if (S.view !== 'map' || !cardCrowded() || document.body.classList.contains('panel-folded')) return;
+  foldPanel(true);
+  byCrowding = true;
+}
+// the phone was turned: a card folded for want of room is tried whole again
+export function refoldPanel() {
+  if (byCrowding) foldPanel(false);
+  foldIfCrowded();
 }
 export function unfoldPanel(ev) {
   foldPanel(false);

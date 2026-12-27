@@ -206,6 +206,8 @@ test('a short screen scrolls the field’s question into sight', async ({ page }
   await page.fill('#my-points', '4,25');
   await page.press('#my-points', 'Enter');
   await expect(page.locator('#pts-note')).toContainText('4,25 i snitt tilsvarer 42,5');
+  // where the whole card would run into the legend it folds, and is opened by its line
+  if (await page.locator('#panel-sum').isVisible()) await page.locator('#panel-sum').tap();
   await expect.poll(clear, { message: 'the note is in sight sideways' }).toBe(true);
   // and lies under all three fields, not in the last one's column
   const wide = await page.evaluate(() => document.getElementById('pts-note')!.getBoundingClientRect().width
@@ -239,7 +241,7 @@ test('retyping a submitted average moves nothing under the sheet’s field, and 
   expect(await page.evaluate(() => document.activeElement?.id)).not.toBe('s-points');
 });
 
-test('at Ekstra stor the header’s icons stay inside the panel, the name giving way', async ({ page }) => {
+test('at Ekstra stor the header’s icons stay inside the panel, and the name with them', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const header = () => page.evaluate(() => {
     const panel = document.getElementById('panel')!, p = panel.getBoundingClientRect();
@@ -248,15 +250,12 @@ test('at Ekstra stor the header’s icons stay inside the panel, the name giving
     return { out, sideways: panel.scrollWidth - panel.clientWidth, shown: name.getBoundingClientRect().width > 2, name: name.textContent };
   });
   await boot(page);
-  // at the normal size and at Stor the row fits with the name in it; at
-  // Ekstra stor the name leaves the screen, not the document: a screen reader
-  // still has it
   expect(await header()).toEqual({ out: 0, sideways: 0, shown: true, name: 'Poengkart' });
   for (const font of ['lg', 'xl']) {
     await page.evaluate(f => localStorage.setItem('pk-font', f), font);
     await boot(page);
     await expect(page.locator('html')).toHaveAttribute('data-font', font);
-    expect(await header(), `Poengkart at ${font}`).toEqual({ out: 0, sideways: 0, shown: font === 'lg', name: 'Poengkart' });
+    expect(await header(), `Poengkart at ${font}`).toEqual({ out: 0, sideways: 0, shown: true, name: 'Poengkart' });
     await expect(page.locator('#settings-btn')).toBeInViewport({ ratio: 1 });
   }
 });

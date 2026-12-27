@@ -1,10 +1,10 @@
 import { bucketOf, chanceMode, chanceOf, isChosen, openChance, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
 import { startEngine } from "./boot";
 import { forecastYears, liftMapControls } from "./chrome";
-import { byNorwegian, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
+import { byNorwegian, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, soft, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
-import { drawMarkers, fitVisible, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
+import { drawMarkers, fitVisible, foldIfCrowded, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
 import { distOf, fmtKm, placeLabel, saveNear } from "./places";
 import { schoolUrl } from './router';
 import { EASE, play, still } from "./motion";
@@ -79,6 +79,7 @@ export function setView(v) {
     drawMarkers();                       // list mode skipped every marker rebuild
     resizeMap();
     liftMapControls();
+    foldIfCrowded();
     if (S.refitPending) { S.refitPending = false; fitVisible(false); }
     if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
@@ -117,6 +118,9 @@ export function sortList(key) {
     ? { key, dir: -S.listSort.dir }
     : { key, dir: ASC.has(key) ? 1 : -1 };
   renderListView();
+  // the heads stay in sight over a long list: sorted from there, it starts again from its top
+  const host = document.querySelector('#listview .tblwrap'), app = document.getElementById('app');
+  if (host && app && app.scrollTop) app.scrollTop += Math.min(0, host.getBoundingClientRect().top);
   // the table was rebuilt under the pressed header; keep the reader on it
   if (fromHeader) (document.querySelector(`#listview th.col-${key} button`) as any)?.focus({ preventScroll: true });
 }
@@ -151,13 +155,14 @@ export function setNear(p: Place | null) {
 }
 export function setListMode(m) {
   if (m !== 'schools' && m !== 'areas') return;
+  const held = !!document.activeElement?.closest('.lmode');
   S.listMode = m;
   try { localStorage.setItem('pk-listmode', m); } catch (e) {}
   // programme areas are there to be ranked by chance; a place picked first
   // keeps its distance order
   if (m === 'areas' && chanceMode() && !S.near) S.listSort = { key: 'chance', dir: -1 };
   renderListView();
-  (document.querySelector(`#listview .lmode button[data-m="${m}"]`) as any)?.focus({ preventScroll: true });
+  if (held) (document.querySelector(`#listview .lmode button[data-m="${m}"]`) as any)?.focus({ preventScroll: true });
 }
 // One row per programme area, across the schools the filters leave: what is
 // open to 33 points near Voss, on one screen. The areas are the ones the
@@ -191,6 +196,7 @@ export function areaRows(): AreaRow[] {
   }
   return out;
 }
+const listed = (names: string[]) => names.length < 2 ? names.join() : names.slice(0, -1).join(', ') + t('listAnd') + names[names.length - 1];
 export function renderListView() {
   const host = document.getElementById('listview');
   const chance = chanceMode();
@@ -291,9 +297,10 @@ export function renderListView() {
     return `<span class="fig" title="${esc(r.yr)}">${esc(fmt(r.lv))}${guideMark(r.p) ? '*' : ''}</span>`;
   };
   // the same figure in words, under the name where a phone has no room for its column
+  const newest = String(S.DATA!.years[S.DATA!.years.length - 1]);   // the count over the table says «siste publiserte år»
   const cutInline = r => r.lv === 'open' ? t('listOpen').toLowerCase()
     : r.lv === 0 && zeroIsFill(r.s.fylke, r.yr) ? t('noPointsShort')
-    : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv) + (guideMark(r.p) ? '*' : ''), r.yr) : t(r.lv === 'D' ? 'docAdmShort' : 'listNoData').toLowerCase();
+    : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv) + (guideMark(r.p) ? '*' : ''), r.yr === newest ? '' : r.yr) : t(r.lv === 'D' ? 'docAdmShort' : 'listNoData').toLowerCase();
   const deltaCell = r => {
     if (r.delta === null) return `<span class="none-v"${r.mixed ? ` title="${esc(t('deltaMixedTip', ...r.mixed))}"` : ''}>—</span>`;
     const d = round1(r.delta);           // sign, colour and text agree
@@ -314,14 +321,17 @@ export function renderListView() {
   // one county whose every school stands in the place the county is named for
   // (Oslo): the column repeated the county select on all 31 rows
   const onePlace = !allF && rows.length > 1 && rows.every(r => placeLabel(r.s) === S.mapFylke);
+  // names are Norwegian on the English page too: hyphenated and read as such
+  const no = S.lang === 'en' ? ' lang="no"' : '';
   // under the name: where the school is, and how far
   const sub = r => {
     const bits = [onePlace ? '' : placeLabel(r.s), allF && placeLabel(r.s) !== r.s.fylke ? r.s.fylke : ''].filter(Boolean).join(', ');
-    const far = S.near ? `<span class="far">${bits ? ', ' : ''}${esc(distTxt(r))}</span>` : '';
-    return bits || far ? `<span class="pl">${esc(bits)}${far}</span>` : '';
+    // the distance first: near a place it is what the rows are ranked by
+    const far = S.near ? `<span class="far">${esc(distTxt(r))}${bits ? ', ' : ''}</span>` : '';
+    return bits || far ? `<span class="pl"${no}>${far}${esc(bits)}</span>` : '';
   };
-  const nameCell = r => `<td class="sc"><a href="${schoolUrl(r.s)}" aria-label="${esc(t('listRowAria', r.s.name))}">${esc(r.s.name)}</a>` +
-    (areas ? `<span class="pa">${esc(progName(r.p))}${S.allLevels || !isVg1(r.p) ? `, ${esc(r.p.level)}` : ''}<span class="gr">, ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
+  const nameCell = r => `<td class="sc"><a href="${schoolUrl(r.s)}" aria-label="${esc(t('listRowAria', r.s.name))}"${no}>${esc(r.s.name)}</a>` +
+    (areas ? `<span class="pa">${esc(soft(progName(r.p)))}${S.allLevels || !isVg1(r.p) ? `, ${esc(r.p.level)}` : ''}<span class="gr">, ${esc(cutInline(r))}</span></span>` : '') + sub(r) + `</td>`;
   const distCell = r =>
     (S.near ? `<td class="num dist">${esc(distTxt(r))}</td>` : '');
   const pick = r => {
@@ -365,13 +375,13 @@ export function renderListView() {
   const longest = (of: (r) => string) => rows.reduce((b, r, i) => of(r).length > of(rows[b]).length ? i : b, 0);
   const sizers = rows.length <= FIRST_ROWS ? '' : [...new Set([
     longest(r => r.s.name), longest(r => placeLabel(r.s) + r.s.fylke), longest(distTxt),
-    ...(areas ? [longest(r => progName(r.p))] : [longest(r => chip(r).replace(/<[^>]*>/g, '')), longest(r => chance ? chanceCell(r) : '')]),
+    ...(areas ? [longest(r => progName(r.p)), longest(r => areaChip(r).replace(/<[^>]*>/g, ''))] : [longest(r => chip(r).replace(/<[^>]*>/g, '')), longest(r => chance ? chanceCell(r) : '')]),
   ])].map(i => rowHtml(rows[i], i).replace('<tr ', '<tr class="sizer" ')).join('');
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
     `<span class="t" id="list-title">${esc(t('listTitle', catLabel, allF ? '' : S.mapFylke))}</span>` +
     `<span class="n">${esc(areas ? t('listCountAreas', rows.length, rows.every(r => isVg1(r.p))) : t('listCount', rows.length))}</span></div>` +
-    `<div class="lctl">${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
+    `<div class="lctl"${rows.length ? '' : ' hidden'}>${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +
     (rows.length === 0 ? `<div class="foot">${esc(t('listEmpty'))}</div>` : '') +
     `<div class="tblwrap"${rows.length ? '' : ' hidden'}>` +
@@ -381,14 +391,14 @@ export function renderListView() {
     (areas && rows.some(r => guideMark(r.p) && typeof r.lv === 'number') ? `<div class="foot">${esc(t('listGuide'))}</div>` : '') +
     // Vg2 and Vg3 are asked for, and a county that publishes neither would read
     // as one whose schools do not offer them
-    (S.allLevels && rows.length ? (fs => fs.length ? `<div class="foot">${esc(t('listVg1Only', fs.join(', ')))}</div>` : '')(
+    (S.allLevels && rows.length ? (fs => fs.length ? `<div class="foot">${esc(t('listVg1Only', listed(fs)))}</div>` : '')(
       [...new Set<string>(rows.map(r => r.s.fylke))].filter(f => !S.DATA!.schools.some(s => s.fylke === f && s.programs.some(p => !isVg1(p))))
         .sort(byNorwegian)) : '') +
     (S.near && rows.length ? `<div class="foot">${esc(t('nearFoot'))}</div>` : '') +
     // the rows of a held-out county sort against the rest here, and its note
     // lives on the school sheet: say it where the comparison happens
     ((heldShown => heldShown.length
-      ? `<div class="foot">${esc(t('listHeldOut', heldShown.join(', ')))}</div>` : '')(
+      ? `<div class="foot">${esc(t('listHeldOut', listed(heldShown), heldShown.length))}</div>` : '')(
         [...new Set(rows.filter(r => HELD_OUT.has(r.s.fylke)).map(r => r.s.fylke))])) +
     `</div>`;
   const bindRow = (tr: any) => {
@@ -403,7 +413,11 @@ export function renderListView() {
     };
     tr.querySelectorAll('.pick').forEach((b: any) => b.onclick = ev => {
       ev.stopPropagation();
+      // the wishes stand above the list, and the first of them opens a line there:
+      // the row just pressed went down by it, out from under the finger
+      const app = document.getElementById('app')!, at = tr.getBoundingClientRect().top;
       toggleChoice(S.DATA!.schools[+b.dataset.si], S.DATA!.schools[+b.dataset.si].programs[+b.dataset.idx]);
+      if (app.scrollTop) app.scrollTop += tr.getBoundingClientRect().top - at;
     });
     bindTitleTips(tr);
   };

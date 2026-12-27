@@ -28,7 +28,7 @@ const listed = v.schools.filter(s => s.rows.length), quiet = v.schools.filter(s 
 const en = lang === 'en', f = county.fylke, n = listed.length;
 const w = en ? {
   h1: `Admission thresholds in ${f} ${v.year}`,
-  lead: `The points of the last applicant who got a place at ${n} upper secondary schools, per programme area. Your points are your grade average times ten.`,
+  lead: `The points of the last applicant who got a place at ${n} upper secondary schools, per programme area at Vg1, the first year. Your points are your grade average times ten.`,
   stale: `${f} has not published thresholds after ${v.year}, so these are the latest figures there are.`,
   cta: 'Show on the map', area: 'Programme area',
   quiet: `Schools without figures for ${v.year} and ${v.prev}`,
@@ -36,7 +36,7 @@ const w = en ? {
   newest: (y: string) => `(latest figures ${y})`, others: 'Other counties', programs: 'Compare by programme', about: 'About the figures',
 } : {
   h1: `Poenggrenser i ${f} ${v.year}`,
-  lead: `Poengene til den siste som fikk plass på ${n} videregående skoler, per programområde. Poengene dine er karaktersnittet ganger ti.`,
+  lead: `Poengene til den siste som fikk plass på ${n} videregående skoler, per programområde på Vg1. Poengene dine er karaktersnittet ganger ti.`,
   stale: `${f} har ikke publisert poenggrenser etter ${v.year}, så tallene her er de siste som finnes.`,
   cta: 'Vis på kartet', area: 'Programområde',
   quiet: `Skoler uten tall for ${v.year} og ${v.prev}`,
@@ -61,7 +61,7 @@ const app = en ? '#en' : '';
     <section class="school">
       <h2><a href={s.path + app}>{s.school.name}</a></h2>
       <p class="sub">{[s.school.kommune, s.school.address].filter(Boolean).join(', ')}</p>
-      <Figures head={w.area} v={v} rows={s.rows.map(r => ({ ...r, name: r.prog, sub: r.level }))} />
+      <Figures head={w.area} v={v} rows={s.rows.map(r => ({ ...r, name: r.prog, sub: r.level === 'Vg1' ? '' : r.level }))} />
     </section>
   ))}
   {quiet.length > 0 && (

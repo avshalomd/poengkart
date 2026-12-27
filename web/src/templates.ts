@@ -7,7 +7,7 @@
 import { S } from './state';
 import { t, CATS } from './i18n';
 import { esc, fmt, photoSrc, capFirst, shownPrograms, visibleIn, openMix, zeroLabel, staleBefore, OPEN_RULE, HELD_OUT, GUIDE_ONLY, HISTORY_ONLY, belowFullRecord,
-         partitionPrograms, numericLatest, progId, progName, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON } from './helpers';
+         partitionPrograms, numericLatest, progId, progName, soft, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON } from './helpers';
 import { areasOf } from './home';
 import { bucketOf, chanceFinal, chanceMode, chanceOf, finalRoundBridge, isChosen, modelEntry, openChance, pct, pctS, predFor } from './forecast';
 import type { School, County, Program } from './types';
@@ -43,7 +43,7 @@ export function photoHtml(s: School): string {
                  + ` alt="" loading="lazy"${pos}>`
                  : `<div id="s-minimap"></div>`) +
     `<div class="veil"></div>` +
-    `<div class="name"><h2>${esc(s.name)}</h2><p class="where">${esc([...new Set([s.sted || s.kommune, s.fylke].filter(Boolean))].join(', '))}</p></div>${credit}`;
+    `<div class="name"><h2 tabindex="-1">${esc(s.name)}</h2><p class="where">${esc([...new Set([s.sted || s.kommune, s.fylke].filter(Boolean))].join(', '))}</p></div>${credit}`;
 }
 // meta links
 export function metaHtml(s: School): string {
@@ -272,7 +272,7 @@ export function listHtml(s: School, scope: string | null): string {
             `<button type="button" class="scope-all">${t('scopeAll')}${hidden ? ` (+${hidden})` : ''}</button></div>`;
   }
   const badged = new Set();  // badge only the first row per program name
-  let rowsSoFar = 0, fcYear: number | null = null;
+  let grouped = false, fcYear: number | null = null;
   for (const c of Object.keys(CATS).filter(c => byCat[c])) {
     const list = byCat[c];
     list.sort((a, b) => (numericLatest(b.values)?.[1] ?? -1) - (numericLatest(a.values)?.[1] ?? -1));
@@ -320,7 +320,7 @@ export function listHtml(s: School, scope: string | null): string {
         badge = `<span class="fbadge" title="${esc(t('fortrinnTitle'))}">${t('prioBadge')}</span>`;
       }
       const sel = S.chart.prog === p ? ' sel' : '';
-      let chip = '', chipTxt = '', fc = '';
+      let chip = '', chipTxt = '', line = '', lineCls = 'fc';   // the line under the name
       const gm = guideMark(p);
       // The percentage is measured against this forecast, not against the
       // figure at the row's end: printed only in the chip's tip, 11 of 12
@@ -331,7 +331,7 @@ export function listHtml(s: School, scope: string | null): string {
       // It stands there without points too, so that a page read from a search
       // says it (ADR 0001, as amended 22 Dec 2026).
       const fcTxt = orphan ? '' : forecastLine(s, p);
-      if (fcTxt) { fc = `<span class="fc">${esc(fcTxt)}</span>`; fcYear = predFor(s, p)!.year; }
+      if (fcTxt) { line = esc(fcTxt); fcYear = predFor(s, p)!.year; }
       if (chanceMode() && !orphan) {
         const pr = predFor(s, p);
         if (pr) {
@@ -359,7 +359,7 @@ export function listHtml(s: School, scope: string | null): string {
       // figure is only a guide, and (with points) why there is no chance
       if (gm && !orphan) {
         const why = t('guideRow', gm, typeof lv === 'number') + (chanceMode() ? ' ' + t('guideRowNoChance') : '');
-        fc = `<span class="fc guide">${esc(why)}</span>`;
+        line = esc(why); lineCls = 'fc guide';
         chipTxt = why;
       }
       const on = isChosen(s, p), idx = s.programs.indexOf(p);
@@ -388,12 +388,15 @@ export function listHtml(s: School, scope: string | null): string {
         : t('gone');
       const desc = [chipTxt || fcTxt, lvl ? `${p.level}: ${lvl[1]}` : p.level, valTxt, jumpTxt]
         .filter(Boolean).map(x => String(x).trim().replace(/\.$/, '')).join('. ') + '.';
-      html += `<div class="prow${sel}${orphan ? ' muted' : ''}${solo && rowsSoFar ? ' solo' : ''}" data-cat="${c}" data-idx="${idx}">` +
-              `<button type="button" class="nm" aria-expanded="${S.chart.prog === p}" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(progName(p))}${badge}</button>` +
-              `${chip}${lvChip}<span class="end">${jump}<span class="val">${val}</span>${pick}</span>` +
-              fc + `<span id="pd-${idx}" hidden>${esc(desc)}</span></div>`;
-      rowsSoFar++;
+      // the level leads the line and an unusual step ends it: beside the name they
+      // took the width the name needs on a phone
+      line = [lvChip, [line, jump].filter(Boolean).join('. ')].filter(Boolean).join(' ');
+      html += `<div class="prow${sel}${orphan ? ' muted' : ''}${solo && grouped ? ' solo' : ''}" data-cat="${c}" data-idx="${idx}">` +
+              `<button type="button" class="nm" aria-expanded="${S.chart.prog === p}" aria-describedby="pd-${idx}"${p.official ? ` title="${esc(t('officialName', p.official))}"` : ''}>${esc(soft(progName(p)))}${badge}</button>` +
+              `${chip}<span class="end"><span class="val">${val}</span>${pick}</span>` +
+              (line ? `<span class="${lineCls}">${line}</span>` : '') + `<span id="pd-${idx}" hidden>${esc(desc)}</span></div>`;
     }
+    grouped = !solo;
   }
   // the disclosure for history: how many rows the recency filter is hiding
   // from this view (same lens), or the way back once shown

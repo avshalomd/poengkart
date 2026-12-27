@@ -9,7 +9,7 @@ import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
 import { advisorAddress, setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
-import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, hasWebGL, homeBounds,
+import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, refoldPanel, hasWebGL, homeBounds,
          mountEngine, resizeMap, setMapStyle, viewSchool } from "./map";
 import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
@@ -215,7 +215,10 @@ export async function main() {
       resizeMap(); liftMapControls(); keepPanelFocusInView();
       // turned on its side, a phone's card has to fit again as it did at boot; a
       // keyboard changes the height alone, and a reader in a field keeps the card
-      if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) foldIfCrowded();
+      if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) {
+        refoldPanel();
+        framed = false; ensureFramed();    // and the map is framed again, unless the reader has moved it
+      }
       wide = innerWidth;
       sideTrap(document.body.classList.contains('side-open'));   // a rotation crosses the breakpoint
     }, 200);
@@ -224,7 +227,13 @@ export async function main() {
     // a floating tooltip should not outlive the reader's attention
     if (!(ev.target as any).closest('[title], .ch, .lv, #tip')) hideTip();
   }, { passive: true });
-  addEventListener('popstate', () => {
+  addEventListener('popstate', ev => {
+    // Safari has drawn the swipe back itself: a sheet that slid away once more
+    // under it came and went twice
+    if ((ev as any).hasUAVisualTransition) {
+      document.body.classList.add('snap');
+      setTimeout(() => document.body.classList.remove('snap'), 50);
+    }
     // a back-gesture closes what is actually on screen: an open sheet first —
     // and re-pushes the side panel's entry the pop just consumed, so the next
     // back still closes the panel instead of leaving the page
@@ -353,7 +362,7 @@ function noMap() {
     the list, as a browser with no WebGL2 does (decision 1). */
 export async function startEngine() {
   if (!S.map || S.view !== 'map') return;
-  if (await mountEngine()) updateMapLabels();
+  if (await mountEngine()) { updateMapLabels(); liftMapControls(); }   // the credit is a line taller than its room
   else { noMap(); setView('list'); }
   performance.mark('pk:engine');
 }

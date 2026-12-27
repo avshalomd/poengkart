@@ -22,7 +22,7 @@ describe('the build, with no DOM', () => {
     for (const s of data.schools) {
       const html = fillShell(shell, s, data);
       expect(html).toContain('<aside id="side" class="open">');
-      expect(html).toContain(`<h2>${esc(s.name)}</h2>`);
+      expect(html).toContain(`<h2 tabindex="-1">${esc(s.name)}</h2>`);
       expect(html.length).toBeGreaterThan(shell.length);
     }
   });

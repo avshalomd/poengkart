@@ -237,6 +237,14 @@ export function yearSpan(s, progs = s.programs) {
 // register at build time. Falling back to the Norwegian is right for anything
 // the register has never translated.
 export const progName = p => (S.lang === 'en' && p.program_en) || p.program;
+// Where a long word may be divided on a narrow screen: at the joint of a
+// compound, with a hyphen only when it is. The browsers' own hyphenation is
+// not used for it: Safari cut «Restau-rant-» with room on the next line, and
+// Chromium has no Norwegian. A number keeps its unit, «SK 3 år» its letters.
+const JOINT = /(?<=[a-zæøå]{4})(teknologi|teknikk|spesialisering|kompetanse|arbeider|design|produksjon|utvikling|håndverk|mekaniker|maskin|elektroniker|sekretær|dekoratør|forberedende|service|modell|fag(?:et)?(?![a-zæøå])|(?<=ord|ning)skole)/g;
+export const soft = (text: string) => text
+  .replace(/[A-Za-zÆØÅæøå]{13,}/g, w => w === 'Dokumentasjon' ? 'Dokumenta\u00adsjon' : w === 'Documentation' ? 'Documen\u00adtation' : w.replace(JOINT, '\u00ad$1'))
+  .replace(/(?:\b(Y?SK) )?(\d) (år|yrs?|years?)\b/g, (_, a, n, u) => `${a ? a + '\u00a0' : ''}${n}\u00a0${u}`);
 export const isPrioOnly = p => {
   let any = false;
   for (const y in p.values) { if (p.values[y] !== 'F') return false; any = true; }

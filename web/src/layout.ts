@@ -5,6 +5,10 @@
    pixel, or the schools would jump when the app takes over. */
 import type { Pad } from './geo';
 
+/** The level of clusters a zoom shows. A phone frames the country at 4.8 or 4.9,
+    and rounded down it opened on the clusters of a whole level further out. */
+export const clusterLevel = (zoom: number) => Math.floor(zoom + 0.25);
+
 export function framePad(): Pad {
   // The panel and legend float over the map, so fit the country into what is
   // actually visible. Each pad is capped: on a phone held sideways the panel
@@ -26,7 +30,7 @@ export function framePad(): Pad {
     ? key.offsetHeight + (parseFloat(getComputedStyle(key).marginTop) || 0) : 0;
   const bottom = innerHeight <= 480 ? 12
     : cap(innerHeight - l.top - keyRow + 12, innerHeight * 0.3);
-  if (innerWidth <= 560) return { left: 12, top: cap(p.height + 22, innerHeight * 0.34), right: 12, bottom };
+  if (innerWidth <= 560) return { left: 12, top: cap(p.bottom + 12, innerHeight * 0.38), right: 12, bottom };
   return { left: cap(p.right + 12, innerWidth * 0.32), top: 12, right: 12, bottom };
 }
 

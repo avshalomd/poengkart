@@ -7,9 +7,10 @@
    What a reader has saved or the address asks for can make that picture wrong
    — another language, their points, a county. Then it shows what is still
    true and leaves the rest to the app: html[data-still] says which. */
+import './zoomrect';
 import { drawCoast } from './coast';
 import { Box, fitCamera, latOf, lngOf, mercX, mercY, TILE } from './geo';
-import { cardCrowded, framePad, layControls, phoneSheet } from './layout';
+import { cardCrowded, clusterLevel, framePad, layControls, phoneSheet } from './layout';
 import type { StillData } from './prestill';
 
 const html = document.documentElement, map = document.getElementById('map')!;
@@ -43,7 +44,7 @@ function place() {
   if (!d || !cam) return;
   const s = TILE * 2 ** cam.zoom;
   drawCoast(map.querySelector('.coast'), { getZoom: () => cam.zoom, getCenter: () => ({ lng: lngOf(cam.x), lat: latOf(cam.y) }) }, W, H);
-  if (!off && !part) pane.innerHTML = (d.at[Math.floor(cam.zoom)] || []).map(([lng, lat, dx, look, text]) => {
+  if (!off && !part) pane.innerHTML = (d.at[clusterLevel(cam.zoom)] || []).map(([lng, lat, dx, look, text]) => {
     const x = (mercX(lng) - cam.x) * s + W / 2 + dx, y = (mercY(lat) - cam.y) * s + H / 2;
     const [cls, css] = d.looks[look];
     return x < -40 || y < -40 || x > W + 40 || y > H + 40 ? ''

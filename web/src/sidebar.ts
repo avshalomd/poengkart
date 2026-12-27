@@ -207,7 +207,7 @@ export function openSide(s, landing?: boolean) {
     (openSide as any).pan = setTimeout(() => onceSettled(reveal), prefersStill() ? 0 : 290);   // the sheet's 280ms
   }
 }
-// The ✕ takes the focus once the sheet can hold it. The sheet comes out of
+// The ✕ (or the name) takes the focus once the sheet can hold it. The sheet comes out of
 // visibility:hidden, and a try before that has reached the button is refused in
 // silence: a keyboard or screen-reader user was left on the list row or on
 // <body> with the school open somewhere behind them. Try until it holds, and
@@ -215,10 +215,12 @@ export function openSide(s, landing?: boolean) {
 function focusSheet(from: Element | null, tries = 12) {
   clearTimeout((focusSheet as any).timer);
   (focusSheet as any).timer = setTimeout(() => {
-    const x = document.querySelector<HTMLElement>('#s-photo .close:not(.bug)'), a = document.activeElement;
+    // under a finger the school's name takes it: Safari rings a button focused after
+    // typing, and the ✕ stood there marked as if it were the thing to press
+    const x = document.querySelector<HTMLElement>(matchMedia('(pointer: coarse)').matches ? '#s-photo .name h2' : '#s-photo .close:not(.bug)'), a = document.activeElement;
     if (!x || !document.getElementById('side')!.classList.contains('open')) return;
     if (a && a !== document.body && a !== from && a.isConnected && !a.closest('.closing')) return;
-    x.focus();
+    x.focus({ preventScroll: true });
     if (document.activeElement !== x && tries > 1) focusSheet(from, tries - 1);
   }, 60);
 }

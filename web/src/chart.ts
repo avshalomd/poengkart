@@ -20,12 +20,19 @@ export function renderChartCard() {
 export function drawChart() {
   // a chart must span the school's own years: Akershus and Trøndelag publish
   // one year, and nine mostly-empty columns read as a broken chart
-  const own = [...new Set(shownPrograms(S.current).flatMap(p => Object.keys(p.values)))].sort() as string[];
+  // …and a programme's chart its own years: Lier's three figures of 2024-2026
+  // stood in the last seventh of a chart from 2012
+  const school = [...new Set(shownPrograms(S.current).flatMap(p => Object.keys(p.values)))].sort() as string[];
+  const mine = S.chart.prog ? Object.keys(S.chart.prog.values).sort() : [];
+  const own = mine.length > 1 ? mine : school;
   const allYears = S.DATA!.years.map(String);
   const years = own.length > 1
     ? allYears.filter(y => y >= own[0] && y <= own[own.length - 1])
     : own;
-  const W = 444, H = 190, ML = 30, MR = 12, MT = 16, MB = 22;
+  // drawn at the width it stands in, so that 12px is 12px on a phone too
+  const W = Math.min(560, Math.max(240, document.getElementById('chart-wrap')!.clientWidth || 366)), H = 184;
+  const ML = 24, MR = S.chart.prog ? 38 : 16, MT = 12, MB = 26, IN = 8;
+  drawnAt = document.getElementById('chart-wrap')!.clientWidth;
   const iw = W - ML - MR, ih = H - MT - MB;
   const series = seriesFor(chartMode(), sheetLens(), S.chart.prog);
   document.getElementById('chart-tip')!.style.display = 'none';  // stale on redraw
@@ -68,7 +75,7 @@ export function drawChart() {
   const step = (HI - LO) > 45 ? 20 : 10;
   const ticks: number[] = [];
   for (let g = Math.ceil(LO / step) * step; g <= HI; g += step) ticks.push(g);
-  const x = i => ML + i * iw / (years.length - 1);
+  const x = i => ML + IN + i * (iw - IN) / (years.length - 1);
   const y = v => MT + ih - (Math.min(Math.max(v, LO), HI) - LO) * ih / (HI - LO);
   const sub = document.getElementById('chart-sub');
   // The chart's own scope, counted the way the hero and the list count rows:
@@ -103,10 +110,13 @@ export function drawChart() {
   // grid + y labels
   for (const gy of ticks) {
     svg += `<line x1="${ML}" y1="${y(gy)}" x2="${W - MR}" y2="${y(gy)}" stroke="var(--line)" stroke-width="1"/>` +
-           `<text x="${ML - 6}" y="${y(gy) + 3}" font-size="12" fill="var(--ink-3)" text-anchor="end">${gy}</text>`;
+           `<text x="${ML - 6}" y="${y(gy) + 4}" font-size="12" fill="var(--ink-3)" text-anchor="end">${gy}</text>`;
   }
+  // counted from the last: the newest year is always named
+  const every = Math.ceil(40 / ((iw - IN) / (years.length - 1)));
   years.forEach((yr, i) => {
-    svg += `<text x="${x(i)}" y="${H - 6}" font-size="12" fill="var(--ink-3)" text-anchor="middle">${yr.slice(2)}</text>`;
+    if ((years.length - 1 - i) % every) return;
+    svg += `<text x="${x(i)}" y="${H - 6}" font-size="12" fill="var(--ink-3)" text-anchor="middle">${yr}</text>`;
   });
 
   const lineOf = (p, stroke, width, op) => {
@@ -132,9 +142,9 @@ export function drawChart() {
         svg += `<circle cx="${x(i)}" cy="${y(LO)}" r="4" fill="var(--surface-solid)" stroke="var(--ink-3)" stroke-width="1.6"/>`;
     });
     const l = numericLatest(p.values);
-    if (l) svg += `<text x="${x(years.indexOf(l[0])) - 8}" y="${Math.max(y(l[1]) - 9, MT - 3)}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle">${fmt(l[1])}</text>`;
+    if (l) svg += `<text x="${x(years.indexOf(l[0])) + 9}" y="${y(l[1]) + 4}" font-size="12" font-weight="700" fill="var(--ink)">${fmt(l[1])}</text>`;
   } else {
-    for (const p of series) svg += lineOf(p, 'var(--context)', 1.4, .55);
+    for (const p of series) svg += lineOf(p, 'var(--ink-3)', 1.2, .55);
     svg += lineOf({ values: mid }, 'var(--accent)', 2.6, 1);
     years.forEach((yr, i) => {
       if (mid[yr] != null)
@@ -143,7 +153,7 @@ export function drawChart() {
   }
   svg += `<line id="xh" x1="0" x2="0" y1="${MT}" y2="${MT + ih}" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
   document.getElementById('chart-svg')!.innerHTML =
-    `<svg id="the-chart" viewBox="0 0 ${W} ${H}" width="100%" style="display:block">${svg}</svg>`;
+    `<svg id="the-chart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;touch-action:pan-y">${svg}</svg>`;
 
   // crosshair + tooltip
   const svgEl = document.getElementById('the-chart');
@@ -171,9 +181,9 @@ export function drawChart() {
     const sx = (ev.clientX - r.left) * W / r.width;
     let bi = 0, bd = 1e9;
     years.forEach((yr, i) => { const d = Math.abs(x(i) - sx); if (d < bd) { bd = d; bi = i; } });
-    show(bi, ev);
+    show(bi);
   };
-  const show = (bi, ev) => {
+  const show = bi => {
     const yr = years[bi];
     at = bi;
     xh.setAttribute('x1', x(bi)); xh.setAttribute('x2', x(bi)); xh.setAttribute('visibility', 'visible');
@@ -181,14 +191,11 @@ export function drawChart() {
     tip!.style.display = 'block';
     // In the wrap's own lengths: at Stor and Ekstra stor the sheet is zoomed, so
     // a viewport offset written as style.left was drawn 15-30% further right.
-    // And flip by the tip's real width, 142-276px: a fixed 130 let
-    // «15 programområder» run off the sheet.
+    // It stands over its year, above the drawing, where no finger covers it.
     const wrapEl = document.getElementById('chart-wrap'), wrap = wrapEl!.getBoundingClientRect();
-    const z = wrap.width / wrapEl!.offsetWidth || 1, cx = (ev.clientX - wrap.left) / z, tw = tip!.offsetWidth;
-    let px = cx + 14;
-    if (px + tw > wrapEl!.offsetWidth - 4) px = Math.max(4, cx - 14 - tw);
-    tip!.style.left = px + 'px';
-    tip!.style.top = ((ev.clientY - wrap.top) / z - 34) + 'px';
+    const z = wrap.width / wrapEl!.offsetWidth || 1, tw = tip!.offsetWidth;
+    const px = Math.max(0, Math.min(x(bi) - tw / 2, wrapEl!.offsetWidth - tw));
+    tip!.style.left = px + 'px'; tip!.style.top = '-14px';
   };
   const clear = () => { tip!.style.display = 'none'; xh.setAttribute('visibility', 'hidden'); at = -1; };
   // The keyboard walks the same crosshair: ← → a year at a time, Home and End
@@ -207,24 +214,24 @@ export function drawChart() {
       : ev.key === 'Home' ? 0 : ev.key === 'End' ? years.length - 1 : -1;
     if (to < 0) return;
     ev.preventDefault();
-    const r = svgEl!.getBoundingClientRect();
-    show(to, { clientX: r.left + x(to) * r.width / W, clientY: r.top + r.height * .45 });
+    show(to);
   };
   svgHost!.onblur = clear;
-  svgEl!.addEventListener('mousemove', readAt);
-  svgEl!.addEventListener('mouseleave', clear);
-  // preventDefault keeps the drag from scrolling the panel while a finger is
-  // reading along the line; the touch lingers a moment after release so the
-  // number can actually be read
-  const touchRead = ev => {
-    if (!ev.touches.length) return;
-    ev.preventDefault();
-    readAt(ev.touches[0]);
-  };
-  svgEl!.addEventListener('touchstart', touchRead, { passive: false });
-  svgEl!.addEventListener('touchmove', touchRead, { passive: false });
-  svgEl!.addEventListener('touchend', () => setTimeout(clear, 2500), { passive: true });
+  svgEl!.addEventListener('pointerleave', ev => { if (ev.pointerType === 'mouse') clear(); });
+  // touch-action: pan-y on the drawing: a finger reads along the line sideways
+  // and scrolls the sheet up and down, which the drawing used to stop. The
+  // reading lingers a moment after release so that the number can be read.
+  let gone: any;
+  svgEl!.addEventListener('pointerdown', ev => { clearTimeout(gone); readAt(ev); });
+  svgEl!.addEventListener('pointermove', readAt);
+  svgEl!.addEventListener('pointerup', ev => { if (ev.pointerType === 'mouse') return; gone = setTimeout(clear, 2500); });
+  svgEl!.addEventListener('pointercancel', clear);
 }
 
+let drawnAt = 0;
 export function initChart() {
+  const wrap = document.getElementById('chart-wrap');
+  if (!wrap || typeof ResizeObserver === 'undefined') return;
+  // the drawing is as wide as its box: a turned phone or a text size draws it again
+  new ResizeObserver(() => { const w = wrap.clientWidth; if (w && w !== drawnAt && S.current) drawChart(); }).observe(wrap);
 }

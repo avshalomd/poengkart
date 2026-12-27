@@ -44,10 +44,10 @@ export function hideTip() {
 
 export function bindTips(root) {
   const attach = (el, html) => {
-    el.onmouseenter = () => showTip(el, html);
-    el.onmouseleave = hideTip;
-    el.addEventListener('touchstart', ev => {
-      ev.preventDefault(); ev.stopPropagation();   // do not select the row
+    el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
+    el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
@@ -64,10 +64,10 @@ export function bindTips(root) {
     if (!entry) return;
     el.classList.add('tipped');
     const html = `<b>${esc(entry[0])}</b><br>${esc(entry[1])}`;
-    el.onmouseenter = () => showTip(el, html);
-    el.onmouseleave = hideTip;
-    el.addEventListener('touchstart', ev => {
-      ev.preventDefault(); ev.stopPropagation();   // do not select the row
+    el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
+    el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
+    el.addEventListener('click', ev => {
+      ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
@@ -84,7 +84,7 @@ export function bindTitleTips(root) {
     if (el.closest('a, button, select, input, .pick, .who') || el.classList.contains('nm')) return;
     const txt = el.getAttribute('title');
     if (!txt) return;
-    el.addEventListener('touchstart', ev => {
+    el.addEventListener('click', ev => {
       // The guard above walks UPWARDS, so it clears an element sitting inside a
       // control but not one wrapped AROUND it — a <th> holding its own sort
       // button, a value chip inside a clickable row. For those, preventDefault

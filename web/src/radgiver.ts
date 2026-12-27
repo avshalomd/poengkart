@@ -55,7 +55,14 @@ const railed = () => document.body.classList.contains('lv-wide');
 
 let opened = false;
 export async function showAdvisor() {
-  if (opened) { redraw(); return; }
+  if (opened) {
+    // back from the map or the list, where the reader was in the conversation
+    const at = top, end = stick;
+    redraw();
+    const el = q('.talk');
+    if (el && !end) { el.scrollTop = at; stick = false; downButton(); }
+    return;
+  }
   opened = true;
   document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
   try { email = sessionStorage.getItem('pk-adv-e') || ''; } catch (e) {}
@@ -230,7 +237,7 @@ function group(at: string): string {
 }
 function rowHtml(t: TalkInfo): string {
   const here = t.id === cur.id && page === 'chat', busy = !!open.get(t.id)?.run;
-  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(badName || t.title)}"${badName ? ' aria-invalid="true" aria-describedby="adv-renbad"' : ''}>${badName ? `<p class="said bad" id="adv-renbad" role="alert">${esc(tx('namesTitle'))}</p>` : ''}</form></li>`;
+  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(badName || t.title)}"${badName ? ' aria-invalid="true" aria-describedby="adv-renbad"' : ''}>${badName ? `<p class="said bad" id="adv-renbad" role="alert">${esc(tx('namesTitle'))}</p>` : ''}<div class="links"><button type="submit" class="lnk">${esc(tx('renameSave'))}</button>${link('unname', tx('cancel'))}</div></form></li>`;
   return `<li${here ? ' class="on"' : ''}><button type="button" class="row" data-do="talk" data-id="${esc(t.id)}"${here ? ' aria-current="true"' : ''}><span>${esc(t.title)}</span>${busy ? `<i class="ring"></i><span class="vh">${esc(tx('answering'))}</span>` : ''}</button>${
     round('menu', 'dots', tx('more', t.title), ` data-id="${esc(t.id)}" aria-expanded="${menu === t.id}"`)}${
     menu === t.id ? `<div class="links">${[['rename', tx('rename')], ['drop', tx('drop')]].map(([a, l]) => `<button type="button" class="lnk" data-do="${a}" data-id="${esc(t.id)}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
@@ -251,7 +258,7 @@ function rowsHtml(): string {
 }
 function talksHtml(): string {
   return `<button type="button" class="new" data-do="fresh">${ICON.plus}<span>${esc(tx('fresh'))}</span></button>${
-    list && list.length > 7 ? `<input id="adv-find" type="search" aria-label="${esc(tx('talksFind'))}" placeholder="${esc(tx('talksFind'))}" value="${esc(find)}">` : ''}
+    list && list.length > 7 ? `<input id="adv-find" type="search" autocorrect="off" autocapitalize="off" enterkeyhint="search" aria-label="${esc(tx('talksFind'))}" placeholder="${esc(tx('talksFind'))}" value="${esc(find)}">` : ''}
     <nav class="rows" aria-label="${esc(tx('talks'))}">${rowsHtml()}</nav>
     <div class="links foot">${me.admin ? link('members', tx('members')) : ''}${link('account', tx('account'))}</div>`;
 }
@@ -297,7 +304,7 @@ let wide = 0;       // as the charts on the page were drawn
 function turnHtml(c: Talk, i: number, text = c.turns[i].text): string {
   const t = c.turns[i], last = i === c.turns.length - 1, busy = last && !!c.run;
   const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${putBack?.t === t ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
-  const err = t.error ? `<p class="said bad" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
+  const err = t.error ? `<p class="said${t.error === 'stopped' ? '' : ' bad'}" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
   const how = !busy && t.steps.length ? `<details class="how"><summary>${esc(tx('how', t.steps.length))}</summary><ul class="work">${t.steps.map(s => `<li>${MARK.tick}<span>${esc(stepText(s))}</span></li>`).join('')}</ul></details>` : '';
   const at = ` data-i="${i}"`, charts = t.charts ? t.charts.map(x => chartHtml(x, wide = chartWidth())).join('') : '';
   return `<div class="ask">${c.run ? '' : round('edit', 'pen', tx('edit'), at)}<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div></div>
@@ -310,26 +317,30 @@ const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><
 const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul aria-labelledby="adv-try">${
   (tx('examples') as string[][]).map(([name, x], i) => `<li><button type="button" data-do="try" data-i="${i}"><b>${esc(name)}</b><span>${esc(x)}</span></button></li>`).join('')}</ul></div>`;
 function chatHtml(): string {
-  const fresh = !cur.turns.length;
+  // the first page says it at more length under its greeting
+  const fresh = !cur.turns.length, foot = [(me.used || 0) >= 0.9 && usedText(), !fresh && tx('note')].filter(Boolean).join(' ');
   return `<div class="bar0">${round('list', 'menu', tx('talks'))}<h2 class="name">${esc(fresh ? '' : cur.title)}</h2>${round('fresh', 'plus', tx('fresh'), fresh ? ' disabled' : '')}</div>
     <div class="talk" tabindex="0" role="region" aria-label="${esc(tx('talk'))}"><div id="adv-log">${fresh ? hello() : ''}</div></div>
     <form data-form="ask" class="composer"><button type="button" class="ico toend" data-do="down" aria-label="${esc(tx('down'))}" title="${esc(tx('down'))}" hidden>${ICON.down}</button>
     <p class="note edit" ${editing < 0 ? 'hidden' : ''}>${esc(tx('editing'))} ${link('unedit', tx('cancel'))}</p>
     <div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
-    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note">${esc(`${(me.used || 0) >= 0.9 ? usedText() + ' ' : ''}${tx('note')}`)}</p></form>${fresh ? tries() : ''}`;
+    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p>${foot ? `<p class="note">${esc(foot)}</p>` : ''}</form>${fresh ? tries() : ''}`;
 }
 
+let drawn: Page | '' = '';     // the page as it was drawn last: the same one again keeps its place
 export function redraw() {
   const el = root(), inside = page === 'chat' || page === 'talks' || page === 'account' || page === 'members';
   el.classList.toggle('chatting', page === 'chat');
+  const was = page !== 'chat' && page === drawn ? q('.talk')?.scrollTop || 0 : 0;
+  drawn = page;
   const typed = [...el.querySelectorAll<HTMLInputElement>('.col input[type=text], .col input[type=email]')].map(i => [i.id, i.value]);
   el.innerHTML = `${inside ? `<aside class="rail">${talksHtml()}</aside>` : ''}<div class="col${page === 'chat' && !cur.turns.length ? ' hello' : ''}">${page === 'chat' ? chatHtml() : `<div class="talk narrow">${pageHtml()}</div>`}</div>`;
   for (const [id, v] of typed) { const i = document.getElementById(id) as HTMLInputElement | null; if (i && !i.value) i.value = v; }
   placeRail();
-  if (page === 'chat') { drawAll(); grow(); }
+  if (page === 'chat') { drawAll(); grow(); } else if (was) q('.talk')!.scrollTop = was;
 }
 function drawAll(mend = false) {
-  const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p>` : '');
+  const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p><button type="button" class="new more" data-do="fresh">${ICON.plus}<span>${esc(tx('fresh'))}</span></button>` : '');
   seen = '';
   // what has come of an answer under way is there at once when the page is drawn again
   if (cur.run) cur.shown = cur.pace.shown = cur.turns[cur.turns.length - 1].text.length;
@@ -410,8 +421,11 @@ function controls() {
 function grow() {
   const i = q<HTMLTextAreaElement>('#adv-in');
   if (!i) return;
+  const end = atEnd();
   i.style.height = 'auto';
   i.style.height = Math.min(i.scrollHeight + 2, 220) + 'px';
+  // a line more in the box is a line less over it: the end of the talk stays in sight
+  if (end && !cur.run) toEnd(); else downButton();
 }
 function warn(code: string) { const p = q('#adv-said'); if (p) p.textContent = code ? errorText(code) : ''; }
 /** The question shows who somebody is: say what, and offer letters instead. */
@@ -544,6 +558,7 @@ async function onClick(ev: Event) {
     case 'talk': await show(id); return;
     case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); return;
     case 'rename': naming = id; menu = badName = ''; drawRail(); return;
+    case 'unname': naming = badName = ''; drawRail(); return;
     case 'swap': write(swap); warn(''); return;
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
@@ -633,6 +648,8 @@ async function invite(e: string, given: object = {}) {
   const r = await call({ do: 'invite', email: e, lang: S.lang, ...given });
   bad = !!r.error || !r.sent;
   if (r.error === 'already') pay = e;
+  const box = q<HTMLInputElement>('#adv-invite');
+  if (r.sent && box) box.value = '';
   said = r.error ? r.error === 'already' ? tx('already', e) : errorText(r.error) : r.sent ? tx('invited', e) : tx('inviteFail', e);
   showTeam(r.error ? team : { ...team, ...r });
 }

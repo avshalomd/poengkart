@@ -98,7 +98,7 @@ test('a school page carries the school before any script runs', async ({ request
   expect(html).toMatch(/<link rel="canonical" href="https:\/\/poengkart\.no\/akershus\/asker">/);
   expect(html).toMatch(/<meta property="og:title" content="Asker – hva krevdes for å komme inn\?">/);
   expect(html).toContain('<aside id="side" class="open">');
-  expect(html).toContain('<h2>Asker</h2>');
+  expect(html).toContain('>Asker</h2>');
   expect(html).toContain('class="prow');
   expect(html).not.toContain('<meta name="robots"');
 });
