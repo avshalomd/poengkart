@@ -1,0 +1,43 @@
+# Temporary: looks at every main flow on real systems. Goes before the pull request.
+name: uiqa
+on:
+  push:
+    branches: [claude/project-thread-8aw479]
+    paths: ['.github/workflows/uiqa.yml', 'uiqa/**']
+permissions: { contents: read }
+env: { ASTRO_TELEMETRY_DISABLED: "1", NET: "1", SHOTS: "1", ONLY: "1" }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci && npm run build
+          mkdir -p dist-main && cp -r web/dist/. dist-main/
+      - uses: actions/upload-artifact@v4
+        with: { name: dist-main, path: dist-main, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: web/dist, retention-days: 3 }
+  ios:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone SE', 'iPhone 17 Pro']
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: web/dist }
+      - uses: actions/download-artifact@v4
+        with: { name: dist-main, path: dist-main }
+      - run: |
+          ONLY=1 node uiqa/self.mjs ios "${{ matrix.device }}" no,en n shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "qa-ios-${{ strategy.job-index }}", path: shots, retention-days: 5 }
