@@ -299,9 +299,10 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         sql: z.string().min(8).max(6000),
         mark: z.object({ at: z.number(), name: z.string().max(30) }).optional().describe('a line across at one value, such as a pupil\'s points: { at: 38, name: «Elev A» }'),
       }),
-      a => { if (charts.size === 3) throw new Error('Three charts are enough for one answer.'); 
+      a => { 
         const { chart, told } = chartOf(a), same = JSON.stringify([chart.kind, chart.series]);
         if (charts.has(same)) return { drawn: 'This chart is already above your answer. Do not draw it again: write the answer.' };
+        if (charts.size === 3) throw new Error('Three charts are enough for one answer.');
         charts.add(same);
         emit({ type: 'chart', chart });
         return told;
