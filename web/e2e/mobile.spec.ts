@@ -19,6 +19,43 @@ test('nothing scrolls sideways, and the school sheet fits the screen', async ({ 
   await expect(page.locator('#side')).not.toHaveClass(/open/);
 });
 
+// «Liste» was 1.5px wider than its half of the switch, and Safari hyphenated it:
+// «Lis-te», on two lines, made the whole row taller. Chromium has no Norwegian
+// hyphenation, so what is measured is the room, not the line break.
+for (const adv of [false, true]) test(`every part of the view switch has room for its label (${adv ? 'three' : 'two'} parts)`, async ({ page }) => {
+  await boot(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(on => document.body.classList.toggle('has-adv', on), adv);
+  for (const lang of ['no', 'en']) {
+    await page.evaluate(l => (window as any).setLang(l), lang);
+    const parts = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('#view-toggle button')]
+      .filter(b => b.offsetWidth).map(b => {
+        const text = document.createRange(), cs = getComputedStyle(b);
+        text.selectNodeContents(b);
+        const room = b.getBoundingClientRect().width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        return { label: b.textContent, short: text.getBoundingClientRect().width - room, lines: text.getClientRects().length };
+      }));
+    expect(parts).toHaveLength(adv ? 3 : 2);
+    for (const p of parts) {
+      expect(p.short, `${lang} ${p.label}`).toBeLessThanOrEqual(0.5);
+      expect(p.lines, `${lang} ${p.label}`).toBe(1);
+    }
+  }
+});
+
+test('every setting keeps its choice beside its label', async ({ page }) => {
+  await boot(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('#settings-btn');
+  for (const lang of ['no', 'en']) {
+    await page.click(`#settings-body .seg button[data-k="lang"][data-v="${lang}"]`);
+    const dropped = await page.evaluate(() => [...document.querySelectorAll('#settings .row')]
+      .filter(r => r.children[1].getBoundingClientRect().top >= r.children[0].getBoundingClientRect().bottom)
+      .map(r => r.children[0].textContent));
+    expect(dropped, lang).toEqual([]);
+  }
+});
+
 test('the settings, the calculator and the help sheet fit the screen', async ({ page }) => {
   await boot(page);
   const vp = page.viewportSize()!;
