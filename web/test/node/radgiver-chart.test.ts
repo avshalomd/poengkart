@@ -60,9 +60,11 @@ describe('a chart', () => {
   it('is sent to the page and kept with the answer, three at most', async () => {
     const got: Action[] = [], t: Turn = { ask: '', text: '', steps: [] };
     const tool: any = makeTools(a => got.push(a)).find((x: any) => x.name === 'draw_chart');
-    const once = () => tool.run(tool.parse({ ...line, sql: v('(1, 1), (2, 2), (3, 3)') }));
-    for (let i = 0; i < 3; i++) await once();
-    await expect(once()).rejects.toThrow(/Three charts/);
+    const once = (n = 1) => tool.run(tool.parse({ ...line, sql: v(`(1, ${n}), (2, 2), (3, 3)`) }));
+    for (let i = 0; i < 3; i++) await once(i);
+    // the same one again is not drawn again
+    expect(await once(2)).toContain('already above');
+    await expect(once(3)).rejects.toThrow(/Three charts/);
     for (const action of got) take(t, { t: 'action', action });
     expect(t.charts).toHaveLength(3);
     expect(t.wishes).toBeUndefined();

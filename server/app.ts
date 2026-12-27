@@ -9,7 +9,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { firstWords, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
 import {
-  cookieOf, Email, invite, isAdmin, isOwner, mayManage, member, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
+  cookieOf, Email, invite, inviteOwners, isAdmin, isOwner, mayManage, member, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
 } from './access.ts';
 import { ask, newClient, titleOf } from './chat.ts';
 import { findIdentity } from './privacy.ts';
@@ -86,6 +86,9 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
     if (!t) return json(403, { error: 'code' });
     return json(200, await me(db, (await signedIn(db, t))!), setCookie(t, req.url));
   }
+
+  // after the first deployment; it only ever writes to the owners, and once
+  if (b.do === 'start') return json(200, await inviteOwners(db, new URL(req.headers.get('origin') || req.url).origin));
 
   const m = await signedIn(db, token);
   if (b.do === 'me') return m ? json(200, await me(db, m)) : json(200, { in: false }, token ? setCookie(null, req.url) : undefined);

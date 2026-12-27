@@ -68,6 +68,16 @@ export async function invite(db: Store, email: string, lang: Lang, origin: strin
   await save(db, m);
   return { member: m, sent: await mail(email, inviteMail(lang, email, origin, isAdmin(m))) };
 }
+/** The first invitation of all: to each owner who has never been here, once.
+    Nobody is signed in yet to send it. */
+export async function inviteOwners(db: Store, origin: string, mail: Sender = send) {
+  let sent = 0, failed = 0;
+  for (const email of owners()) {
+    if (await db.cmd('HGET', MEMBERS, email) || !await under(db, `pk:start:${email}`, 3, 3600)) continue;
+    if ((await invite(db, email, 'no', origin, {}, mail)).sent) sent++; else { failed++; await db.cmd('HDEL', MEMBERS, email); }
+  }
+  return { sent, failed };
+}
 /** Take the access away and forget the person. A running session dies with
     the record, since every request looks it up. */
 export async function revoke(db: Store, email: string) {

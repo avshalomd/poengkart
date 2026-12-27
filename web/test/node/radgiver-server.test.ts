@@ -76,6 +76,14 @@ describe('getting in', () => {
     expect((await post({ do: 'members' }, c)).status).toBe(403);
     expect((await post({ do: 'invite', email: 'x@y.no' }, c)).status).toBe(403);
   });
+  it('sends the owner the first invitation, once, and again only if it did not leave', async () => {
+    mailOk = false;
+    expect(await (await post({ do: 'start' })).json()).toEqual({ sent: 0, failed: 1 });
+    mailOk = true;
+    expect(await (await post({ do: 'start', email: 'x@y.no' })).json()).toEqual({ sent: 1, failed: 0 });
+    expect(mails.at(-1)).toMatchObject({ to: 'owner@example.no', text: expect.stringContaining('Du er også administrator') });
+    expect(await (await post({ do: 'start' })).json()).toEqual({ sent: 0, failed: 0 });
+  });
   it('says when the invitation could not be sent', async () => {
     const owner = await signIn('owner@example.no');
     mailOk = false;

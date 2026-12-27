@@ -172,7 +172,7 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
       }
     } });
 
-  let drawn = 0;
+  const charts = new Set<string>();
   return [
     tool('query_database',
       `Run one read-only SELECT (SQLite) on Poengkart's own database and get the rows. This is the way to answer anything the other tools do not: counts, rankings, trends, comparisons across schools, counties, years and levels, a whole class at once, how sure the forecasts have been. At most 120 rows come back, so aggregate, filter and LIMIT.\n\n${SCHEMA}\n\nExamples:\nWITH pupils(label, average) AS (VALUES ('A', 3.6), ('B', 4.4)) SELECT u.label, p.school, chance(p.id, u.average) AS c FROM pupils u JOIN programmes p ON p.fylke = 'Rogaland' AND p.level = 'Vg1' AND p.category = 'EL' AND p.offered_now ORDER BY 1, 3 DESC\nSELECT school, max(CASE WHEN year = 2026 THEN points END) - max(CASE WHEN year = 2024 THEN points END) AS change FROM thresholds WHERE fylke = 'Oslo' AND level = 'Vg1' AND category = 'ST' GROUP BY programme_id ORDER BY change DESC`,
@@ -299,7 +299,13 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         sql: z.string().min(8).max(6000),
         mark: z.object({ at: z.number(), name: z.string().max(30) }).optional().describe('a line across at one value, such as a pupil\'s points: { at: 38, name: «Elev A» }'),
       }),
-      a => { if (drawn === 3) throw new Error('Three charts are enough for one answer.'); const { chart, told } = chartOf(a); drawn++; emit({ type: 'chart', chart }); return told; }),
+      a => { if (charts.size === 3) throw new Error('Three charts are enough for one answer.'); 
+        const { chart, told } = chartOf(a), same = JSON.stringify([chart.kind, chart.series]);
+        if (charts.has(same)) return { drawn: 'This chart is already above your answer. Do not draw it again: write the answer.' };
+        charts.add(same);
+        emit({ type: 'chart', chart });
+        return told;
+      }),
 
     tool('forecast_report',
       'What Poengkart has published about its figures and its forecast model: how a forecast and a chance are worked out, what goes into them, how they were tested and how far they missed, what they cannot know, how the figures were collected and what differs between counties. Ask in a few English words («interval coverage», «new programme no history», «intake rounds Vestland»). For how the forecasts did in one county, school or programme use the backtest table instead.',
