@@ -30,6 +30,16 @@ describe('app.css', () => {
     expect(css).not.toMatch(/border-left:\s*[1-9]\d*px solid var\(--(accent|warn|danger|good)\)/);
   });
 
+  it('keeps to seven text sizes, one column and one dialog width (docs/ui-rules.md)', () => {
+    const page = readFileSync(path.join(src, 'styles/page.css'), 'utf8');
+    const sizes = [...(css + page + readFileSync(path.join(src, 'chart.ts'), 'utf8')).matchAll(/font(?:-size)?[:=]\s*"?(?:\d{3} )?([\d.]+)(?:px|")/g)].map(m => +m[1]);
+    expect([...new Set(sizes)].sort((a, b) => a - b)).toEqual([12, 13, 14, 16, 19, 24, 32]);
+    // page.css's 900px is the list's 860 and its own 20px sides
+    expect(css).toMatch(/#listview \.card \{ max-width: 860px/);
+    expect(page).toMatch(/main \{ max-width: 900px;[^}]*padding: 16px 20px/);
+    expect(css).not.toMatch(/\.sheet \{ max-width/);
+  });
+
   it('zeroes the zoom capsule’s last border with a rule that can win', () => {
     // `.pk-zoom-out { border-bottom: 0 }` (0,1,0) lost to
     // `.maplibregl-ctrl-group button.pk-zoom { border-bottom: 1px solid … }`

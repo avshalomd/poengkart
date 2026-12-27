@@ -3,7 +3,9 @@
 What the interface holds itself to. Adapted on 25 December 2026 from
 [a list by @gwevans6](https://x.com/gwevans6/status/2135441238375489556) of the
 corrections AI-made interfaces need most; the ones that did not fit this app are
-at the end. The words themselves come from `CONTEXT.md`.
+at the end. Parts [2](https://x.com/gkurttech/status/2136422260567314558) and
+[3](https://x.com/gkurttech/status/2137095387035128179) of @gkurttech's videos were
+added on 27 December. The words themselves come from `CONTEXT.md`.
 
 ## Text
 
@@ -39,6 +41,17 @@ at the end. The words themselves come from `CONTEXT.md`.
 - No coloured left edge, no decorative icons, and nothing pulses.
 - A selected state never changes the font weight or moves anything.
 - A row that opens something shows a chevron, and all of it can be pressed.
+
+## Size and edges
+
+- Seven text sizes: 12, 13, 14, 16, 19, 24 and 32px. A test reads the style
+  sheets for any other. Weight and colour tell two things of one size apart.
+- One column of 860px for the list and the county pages, and 480px for every
+  dialog, the search and the school's sheet.
+- What stands under a heading starts at its left edge, to the pixel. A row's
+  highlight may reach further out; its text and its hairline may not.
+- Scrollbars are thin and grey. A headless browser hides them: look at a new
+  scrolling box with `ignoreDefaultArgs: ['--hide-scrollbars']`.
 
 ## Order
 
