@@ -41,6 +41,13 @@ export function advisorAddress(): boolean {
   return here || (known && last);
 }
 
+/** The way in from the settings, for an invited reader who did not come by the
+    mail: the third tab comes with the view, and stays if they sign in. */
+export function openAdvisor() {
+  document.body.classList.add('has-adv');
+  setView('adv');
+}
+
 /* ================= list view ================= */
 export function setView(v) {
   if (v !== 'map' && v !== 'list' && v !== 'adv') return;

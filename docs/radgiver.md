@@ -141,7 +141,8 @@ In Vercel, for Production:
 | Admin | yes | yes | |
 | Owner (in the environment) | yes | yes | yes |
 
-An owner signs in at `/radgiver` like everybody else, without an invitation, and
+Anyone invited can also sign in from the settings, «For rådgivere», without the
+mail or the address. An owner signs in at `/radgiver` like everybody else, without an invitation, and
 finds «Invitasjoner» there. `{ do: 'start' }`, posted once after the first
 deployment, sends each owner who has not been there an invitation too, which
 also shows whether the database and the mail work. The role and the monthly credit are chosen before the

@@ -51,6 +51,27 @@ test('the invitation opens the view, and a code signs in', async ({ page }) => {
   await expect(page.locator('#view-adv')).toBeVisible();
 });
 
+test('an invited reader without the mail at hand signs in from the settings', async ({ page }) => {
+  await serve(page, { in: false });
+  await boot(page);
+  const door = page.locator('#settings .door');
+  await page.click('#settings-btn');
+  await expect(door).toHaveText('Logg inn');
+  await door.click();
+  await expect(page.locator('#settings')).toBeHidden();
+  await expect(page.locator('#view-adv')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#adv-email')).toBeFocused();
+  await page.fill('#adv-email', 'kari@skole.no');
+  await page.keyboard.press('Enter');
+  await page.locator('#adv-code').fill('123456');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#adv-in')).toBeVisible();
+  // from now on it only opens
+  await page.click('#view-map');
+  await page.click('#settings-btn');
+  await expect(door).toHaveText('Åpne');
+});
+
 test('a question is answered, and a school in the answer opens beside it', async ({ page }) => {
   const errors = watchErrors(page);
   await serve(page, ME);

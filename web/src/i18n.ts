@@ -351,6 +351,13 @@ export const T = {
   setPrivateHint: {
     no: n => `${n} private skoler har eget inntak. De vises med informasjon om skolen, uten poenggrenser.`,
     en: n => `${n} private schools run their own intake. They are shown with information about the school, without thresholds.` },
+  /* ---- the way in to the rådgiver view ---- */
+  setAdv: { no: 'For rådgivere', en: 'For counsellors' },
+  setAdvIn: { no: 'Logg inn', en: 'Sign in' },
+  setAdvOpen: { no: 'Åpne', en: 'Open' },
+  setAdvHint: {
+    no: 'En chat for rådgivere og skoleledere som er invitert. Alt annet på Poengkart er åpent for alle, uten innlogging.',
+    en: 'A chat for invited counsellors and school leaders. Everything else on Poengkart is open to all, without signing in.' },
   privChip: { no: 'Privat skole', en: 'Private school' },
   privTip: { no: 'Privat skole med eget inntak', en: 'Private school with its own intake' },
   privTipProgs: {
