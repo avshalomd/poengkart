@@ -21,21 +21,44 @@ const PIN_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // the row opens the school: said before the pointer is on it
 const GO_ICON = '<svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>';
 
+/* ================= the rådgiver view's door ================= */
+/** Is this address or this browser's last visit the rådgiver view? Its address
+    becomes the map's own: like the list, the view is a preference. The third
+    tab is there for those who came by that address or have signed in here. */
+export function advisorAddress(): boolean {
+  let known = false, last = false;
+  try { known = !!localStorage.getItem('pk-adv'); last = localStorage.getItem('pk-view') === 'adv'; } catch (e) {}
+  const here = /^\/radgiver\/?$/.test(location.pathname);
+  document.body.classList.toggle('has-adv', here || known);
+  if (here) {
+    // the invitation carries the address it went to, after the #
+    try {
+      const e = /^#e=(.+)$/.exec(location.hash);
+      if (e) sessionStorage.setItem('pk-adv-e', decodeURIComponent(e[1]));
+      history.replaceState(history.state, '', '/' + location.search);
+    } catch (e) {}
+  }
+  return here || (known && last);
+}
+
 /* ================= list view ================= */
 export function setView(v) {
-  if (v !== 'map' && v !== 'list') return;
+  if (v !== 'map' && v !== 'list' && v !== 'adv') return;
   if (v === 'map' && !S.map && S.DATA) return;  // the map view cannot be entered without a map
-  if (v === 'list' && !S.DATA) return;     // the toggle is live before the fetch lands
+  if (v !== 'map' && !S.DATA) return;      // the toggle is live before the fetch lands
   const moved = viewShown && S.view !== v;
   S.view = v;
   // the view the app opens in is not a switch: the pill starts where it is
   const over = document.querySelector('#view-toggle .over') as HTMLElement;
   if (!viewShown && over) over.style.transition = 'none';
-  document.body.classList.toggle('view-list', v === 'list');
+  // the rådgiver view is laid out as the list is: the controls beside a page or above it
+  document.body.classList.toggle('view-list', v !== 'map');
+  document.body.classList.toggle('view-adv', v === 'adv');
+  document.getElementById('advisor')!.hidden = v !== 'adv';
   document.getElementById('listview')!.hidden = v !== 'list';
   if (!viewShown && over) { void over.offsetWidth; over.style.transition = ''; }
   viewShown = true;
-  for (const [id, name] of [['view-map', 'map'], ['view-list', 'list']]) {
+  for (const [id, name] of [['view-map', 'map'], ['view-list', 'list'], ['view-adv', 'adv']]) {
     const b = document.getElementById(id);
     b!.classList.toggle('on', S.view === name);
     b!.setAttribute('aria-pressed', String(S.view === name));
@@ -44,6 +67,7 @@ export function setView(v) {
   listLayout();
   sideTrap(document.body.classList.contains('side-open'));   // the two views cover differently
   if (v === 'list') renderListView();
+  else if (v === 'adv') import('./radgiver').then(m => m.showAdvisor());
   else if (S.map) {
     drawMarkers();                       // list mode skipped every marker rebuild
     resizeMap();
@@ -59,9 +83,9 @@ export function setView(v) {
 let viewShown = false, viewAnim: Animation[] = [];
 function pushView(v) {
   viewAnim.forEach(a => a.cancel());
-  const el = document.getElementById(v === 'list' ? 'listview' : 'map');
+  const el = document.getElementById({ map: 'map', list: 'listview', adv: 'advisor' }[v as string]!), from = v === 'map' ? -10 : 10;
   const x = still() ? [] : [
-    play(el, [{ transform: `translateX(${v === 'list' ? 10 : -10}%)` }, { transform: 'none' }], { duration: 260, easing: EASE.out })];
+    play(el, [{ transform: `translateX(${from}%)` }, { transform: 'none' }], { duration: 260, easing: EASE.out })];
   viewAnim = [...x, play(el, [{ opacity: 0 }, { opacity: 1 }], { duration: still() ? 200 : 220, easing: still() ? 'ease' : EASE.out })]
     .filter(Boolean) as Animation[];
 }

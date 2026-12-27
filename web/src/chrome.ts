@@ -14,9 +14,10 @@ export function renderPanel() {
   document.getElementById('cat-label')!.textContent = t('catLabel');
   document.getElementById('view-map')!.textContent = t('viewMap');
   document.getElementById('view-list')!.textContent = t('viewList');
+  document.getElementById('view-adv')!.textContent = t('viewAdv');
   const over = document.querySelectorAll('#view-toggle .over span');
   document.getElementById('searchov-t')!.textContent = t('searchPh');
-  over[0].textContent = t('viewMap'); over[1].textContent = t('viewList');
+  over[0].textContent = t('viewMap'); over[1].textContent = t('viewList'); over[2].textContent = t('viewAdv');
   document.getElementById('view-toggle')!.setAttribute('aria-label', t('viewLabel'));
   const co = document.getElementById('calc-open');
   co!.title = t('calcOpen');

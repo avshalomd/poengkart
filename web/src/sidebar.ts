@@ -70,7 +70,7 @@ export function applyUrlFilters(boot?) {
 export const LIST_LAYOUT = { n: [1068, 1582], lg: [1168, 1734], xl: [1268, 1905] };
 export function listLayout() {
   const [split, wide] = LIST_LAYOUT[document.documentElement.dataset.font as string] || LIST_LAYOUT.n;
-  const lv = S.view !== 'list' ? '' : innerWidth >= wide ? 'wide' : innerWidth >= split ? 'split' : 'thin';
+  const lv = S.view === 'map' ? '' : innerWidth >= wide ? 'wide' : innerWidth >= split ? 'split' : 'thin';
   const c = document.body.classList;
   // Wide scrolls #listview and the stacked layouts scroll #app, so crossing
   // between them (a resize, a text size) handed the list to a scroller at 0: a
@@ -95,7 +95,7 @@ export function listLayout() {
   return lv;
 }
 export { phoneSheet };
-export const sheetFull = () => phoneSheet() || (S.view === 'list' && listLayout() === 'thin');
+export const sheetFull = () => phoneSheet() || (S.view !== 'map' && listLayout() === 'thin');
 export function sideTrap(on) {
   const m = document.getElementById('map');
   if (!m) return;
@@ -104,8 +104,8 @@ export function sideTrap(on) {
   document.body.classList.toggle('sheet-full', on && sheetFull());
   // Where it covers the list, the list and its controls stay laid out, so
   // closing finds the list scrolled where it was; they only leave the Tab order.
-  const covered = on && S.view === 'list' && sheetFull();
-  for (const id of ['listview', 'panel']) document.getElementById(id)!.toggleAttribute('inert', covered);
+  const covered = on && S.view !== 'map' && sheetFull();
+  for (const id of ['listview', 'advisor', 'panel']) document.getElementById(id)!.toggleAttribute('inert', covered);
 }
 // Opening a school the current filter excludes used to leave the panel and the
 // map disagreeing: full detail on the right, no marker anywhere — and for a
@@ -309,7 +309,7 @@ export function closeSide(fromHistory?) {
   // A row that a rotation or a text size moved off screen is scrolled to; one
   // still in view keeps the list exactly where it was.
   const rr = row && row.getBoundingClientRect();
-  (row || opener || fallback)?.focus({ preventScroll: S.view === 'list' && (!row || (rr!.top >= 0 && rr!.bottom <= innerHeight)) });
+  (row || opener || fallback)?.focus({ preventScroll: S.view !== 'map' && (!row || (rr!.top >= 0 && rr!.bottom <= innerHeight)) });
   // A click or a tap focuses the marker too, so a sheet opened that way hands
   // focus back like any other, and a focused dot opens its tooltip: the
   // school's tooltip was left floating over the map after the ✕. Only a return

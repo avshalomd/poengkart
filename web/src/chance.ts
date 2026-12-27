@@ -80,7 +80,7 @@ export function toggleChoice(s, p) {
   say(t(i >= 0 ? 'choicesTaken' : 'choicesAdded', `${progName(p)}, ${s.name}`, S.choices.length));
 }
 const saveChoices = () => { try { localStorage.setItem('pk-choices', JSON.stringify(S.choices)); } catch (e) {} };
-/** Put back a whole list at once (the chat's undo after it removed several). */
+/** Put back a whole list at once (the rådgiver chat fills it, and its undo). */
 export function setChoices(list: typeof S.choices) {
   S.choices = list.slice();
   S.choicesNote = null;

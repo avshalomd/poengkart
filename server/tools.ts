@@ -1,0 +1,260 @@
+/* The rådgiver's tools: ready-made lookups for the questions counsellors ask
+   most, one door to the whole database in SQL (db.ts), and one action the
+   page carries out (the wish list). They only read public figures. Names are
+   resolved here, never by the model, and every chance is the page's own. */
+import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
+import { z } from 'zod';
+import { homesOf, okHome, homeName, WHOLE } from '../web/src/home.ts';
+import { progKeyMap } from '../web/src/forecast.ts';
+import { schoolNewest, slug, staleBefore } from '../web/src/helpers.ts';
+import type { Program, School } from '../web/src/types.ts';
+import {
+  CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
+  privateOffer, privateSchools, programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, SCHOOLS_PER_PROGRAMME,
+  siteLink, wishChance, words,
+} from './data.ts';
+import { programmeById, programmeId, query, SCHEMA, schoolId } from './db.ts';
+
+export type Action = { type: 'wishes'; wishes: { f: string; s: string; k: string }[]; average: number | null };
+
+const Average = z.number().min(1).max(6).describe('karaktersnitt, 1–6 (karakterpoeng divided by 10)');
+const Home = z.string().max(60).optional()
+  .describe('where the pupil lives: a county, or a kommune in Akershus, Trøndelag or Vestland. Leave it out when unknown: the chance is then for a pupil from the school\'s own area');
+const County = z.string().max(40).optional().describe('fylke');
+
+class Miss extends Error { constructor(readonly info: Record<string, unknown>) { super('miss'); } }
+
+/** «Voss», «Vestland/Voss» or «Oslo» as the page stores a home. */
+export function findHome(txt?: string | null): string | null {
+  if (!txt?.trim()) return null;
+  if (okHome(txt as unknown)) return txt;
+  const w = slug(txt.split('/').pop()!);
+  for (const f of ['Akershus', 'Trøndelag', 'Vestland']) {
+    const k = homesOf(f).find(x => slug(homeName(x)) === w);
+    if (k) return `${f}/${k}`;
+  }
+  const whole = WHOLE.find(f => slug(f) === w);
+  if (whole) return whole;
+  // a kommune in a county that admits from the whole county
+  const s = data().schools.find(x => slug(x.kommune || '') === w && WHOLE.includes(x.fylke));
+  if (s) return s.fylke;
+  throw new Miss({ error: `"${txt}" is not a county, nor a kommune Poengkart knows. In Akershus, Trøndelag and Vestland give the kommune; elsewhere the county.` });
+}
+
+function school(name: string, fylke?: string | null): School {
+  const m = resolveSchool(name, fylke);
+  if ('school' in m) return m.school;
+  if ('ambiguous' in m) throw new Miss({ error: `"${name}" matches several schools.`, candidates: m.ambiguous.map(schoolCard) });
+  const pv = resolvePrivate(name, fylke);
+  if (pv && !Array.isArray(pv)) throw new Miss({ error: `${pv.name} is a private school: it runs its own intake and publishes no poenggrense, so there is no threshold, forecast or chance.`, private_school: privateCard(pv) });
+  throw new Miss({ error: `No school in Poengkart matches "${name}"${fylke ? ` in ${fylke}` : ''}.` });
+}
+function programme(s: School, txt: string): Program {
+  const m = resolveProgram(s, txt);
+  if ('prog' in m) return m.prog;
+  if ('ambiguous' in m) throw new Miss({ error: `"${txt}" matches several programmes at ${s.name}: name one of them.`,
+    candidates: m.ambiguous.map(p => `${p.program} (${p.level})`) });
+  throw new Miss({ error: `${s.name} has no current programme matching "${txt}".`, offered_vg1: currentPrograms(s).map(p => p.program) });
+}
+/** A named place («near Drammen»): the middle of the schools in a kommune or
+    post town of that name. */
+function centreOf(txt: string) {
+  const q = words(txt).join(' ');
+  const hits = data().schools.filter(s => words(s.kommune || '').join(' ') === q || words(s.sted || '').join(' ') === q);
+  if (!hits.length) throw new Miss({ error: `No school stands in a kommune or town called "${txt}". Try the nearest larger town, or a county.` });
+  return { lat: hits.reduce((a, s) => a + s.lat, 0) / hits.length, lon: hits.reduce((a, s) => a + s.lon, 0) / hits.length, fylke: hits[0].fylke };
+}
+function county(txt?: string | null) {
+  if (!txt) return null;
+  const f = findFylke(txt);
+  if (!f) throw new Miss(countyFacts(txt) as Record<string, unknown>);
+  return f;
+}
+function category(txt?: string | null): Cats | null {
+  if (!txt) return null;
+  const c = findCategory(txt);
+  if (!c) throw new Miss({ error: `Unknown utdanningsprogram "${txt}".`, known: Object.entries(CATS).map(([k, v]) => `${k} ${v.no}`) });
+  return c;
+}
+/** Private schools in the same county, place and programme: a public-school
+    answer says that they exist. */
+function privateAlso(f: { fylke: string } | null, cat: Cats | null, centre: { lat: number; lon: number } | null, radius: number) {
+  const n = privateSchools().filter(s => (!f || s.fylke === f.fylke) && (!cat || privateOffer(s, cat).some(x => x.level === 'Vg1'))
+    && (!centre || km(centre, s) <= radius)).length;
+  return n || undefined;
+}
+
+type Row = { s: School; p: Program };
+/** What vigo's and the county's own rules say about a list, in order. */
+export function listFlags(rows: Row[], chances: (number | null)[] | null): string[] {
+  const flags: string[] = [];
+  const vg1 = rows.filter(r => r.p.level === 'Vg1');
+  if (rows.length > 10) flags.push('More than 10 wishes.');
+  const cats = new Set(vg1.map(r => r.p.category));
+  if (cats.size > 3) flags.push('More than 3 different Vg1 utdanningsprogram, which vigo does not allow.');
+  if (vg1.length && cats.size < 3) flags.push(`Only ${cats.size} different Vg1 utdanningsprogram. The right to a place is to one of three applied for; with fewer, the pupil can be placed in one they did not choose.`);
+  const counties = new Set(rows.map(r => r.s.fylke));
+  if (counties.size > 1) flags.push('Schools in several counties: an applicant normally applies in the home county, and other counties take their own residents first.');
+  for (const [f, max] of Object.entries(SCHOOLS_PER_PROGRAMME)) for (const c of cats) {
+    const n = new Set(vg1.filter(r => r.s.fylke === f && r.p.category === c).map(r => r.s.name)).size;
+    if (n > max) flags.push(`${n} schools for ${CATS[c as Cats]?.no || c} in ${f}, where the limit has been ${max} per utdanningsprogram. Check this year's rule.`);
+  }
+  if (chances && rows.length && !chances.some(c => c !== null && c >= 0.7)) flags.push('No wish is likely (70 % or more): there is no safe option on the list.');
+  if (chances) chances.slice(0, -1).forEach((c, i) => { if (c !== null && c >= 0.95) flags.push(`Wish ${i + 1} is close to certain, so the wishes below it will hardly ever be used.`); });
+  return flags;
+}
+
+type Obj = Record<string, unknown>;
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+/** A list of like rows as a table: the keys once, and what every row has in
+    common once. The model reads every result again with each later question,
+    and this is about half the tokens. */
+export function compact(v: unknown): unknown {
+  if (Array.isArray(v)) {
+    if (v.length < 3 || !v.every(isObj)) return v.map(compact);
+    const rows = v as Obj[], keys = [...new Set(rows.flatMap(r => Object.keys(r).filter(k => r[k] !== undefined)))];
+    const same = keys.filter(k => rows.every(r => !isObj(r[k]) && !Array.isArray(r[k]) && r[k] === rows[0][k]));
+    const columns = keys.filter(k => !same.includes(k));
+    return { ...(same.length ? { every_row: Object.fromEntries(same.map(k => [k, rows[0][k]])) } : {}), columns, rows: rows.map(r => columns.map(k => compact(r[k]) ?? null)) };
+  }
+  return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, compact(x)])) : v;
+}
+/** The tools for one request. `emit` hands the page an action to carry out. */
+export function makeTools(emit: (a: Action) => void = () => {}) {
+  const tool = <S extends z.ZodType>(name: string, description: string, inputSchema: S, run: (a: z.infer<S>) => unknown) =>
+    betaZodTool({ name, description, inputSchema, eager_input_streaming: true, run: async (a: z.infer<S>) => {
+      try { return JSON.stringify(compact(run(a))); } catch (e) {
+        if (e instanceof Miss) return JSON.stringify(e.info);
+        throw e;     // the runner hands the message back as an error result
+      }
+    } });
+
+  return [
+    tool('query_database',
+      `Run one read-only SELECT (SQLite) on Poengkart's own database and get the rows. This is the way to answer anything the other tools do not: counts, rankings, trends, comparisons across schools, counties, years and levels, a whole class at once, how sure the forecasts have been. At most 120 rows come back, so aggregate, filter and LIMIT.\n\n${SCHEMA}\n\nExamples:\nWITH pupils(label, average) AS (VALUES ('A', 3.6), ('B', 4.4)) SELECT u.label, p.school, chance(p.id, u.average) AS c FROM pupils u JOIN programmes p ON p.fylke = 'Rogaland' AND p.level = 'Vg1' AND p.category = 'EL' AND p.offered_now ORDER BY 1, 3 DESC\nSELECT school, max(CASE WHEN year = 2026 THEN points END) - max(CASE WHEN year = 2024 THEN points END) AS change FROM thresholds WHERE fylke = 'Oslo' AND level = 'Vg1' AND category = 'ST' GROUP BY programme_id ORDER BY change DESC`,
+      z.object({ sql: z.string().min(8).max(6000) }),
+      ({ sql }) => query(sql)),
+
+    tool('find_programmes',
+      'Every school that offers a programme in a county or near a place, with the latest poenggrense, the forecast and, when an average is given, the chance of a place. Use it to build a list or to find alternatives. Ordered from the most to the least competitive unless sort says otherwise; bands counts all matches, also those not shown.',
+      z.object({
+        programme: z.string().max(80).describe('an utdanningsprogram (code or name) or the name of a programområde, Vg2 and Vg3 included'),
+        fylke: County,
+        near: z.string().max(60).optional().describe('a kommune or town; distances are in a straight line from it'),
+        max_km: z.number().int().min(1).max(500).optional().describe('default: the nearest ring (30, 60 or 100 km) that holds at least 5 matches'),
+        average: Average.optional(), home: Home,
+        level: z.enum(['Vg1', 'Vg2', 'Vg3']).optional(),
+        sort: z.enum(['threshold', 'chance', 'distance']).default('threshold'),
+        limit: z.number().int().min(1).max(40).default(12),
+      }),
+      ({ programme: want, fylke, near, max_km, average, home, level, sort, limit }) => {
+        const f = county(fylke), centre = near ? centreOf(near) : null, cat = findCategory(want), at = findHome(home);
+        const pts = average == null ? null : average * 10;
+        let rows = data().schools.filter(s => schoolNewest(s) >= staleBefore() && (!f || s.fylke === f.fylke)).flatMap(s => {
+          const d = centre ? km(centre, s) : null;
+          if (max_km && d !== null && d > max_km) return [];
+          return currentPrograms(s, 'all')
+            .filter(p => cat ? p.category === cat && p.level === (level || 'Vg1')
+              : (!level || p.level === level) && words(want).every(w => words(p.program).some(n => n.startsWith(w))))
+            .map(p => ({ s, p, d, x: wishChance(s, p, pts, at) as Record<string, any> }));
+        });
+        let within = max_km;
+        if (centre && !max_km) {
+          within = [30, 60, 100].find(r => rows.filter(x => x.d! <= r).length >= 5);
+          if (within) rows = rows.filter(x => x.d! <= within!);
+        }
+        if (!rows.length) throw new Miss({ error: `No school matches "${want}"${f ? ` in ${f.fylke}` : ''}${near ? ` near ${near}` : ''}.`, known_utdanningsprogram: Object.values(CATS).map(c => c.no) });
+        const by = { threshold: (r: any) => -(r.x.expected_threshold ?? 0), chance: (r: any) => -(r.x.chance ?? -1), distance: (r: any) => r.d ?? 0 }[sort];
+        rows.sort((a, b) => by(a) - by(b) || a.s.name.localeCompare(b.s.name, 'nb'));
+        const bands: Record<string, number> = {};
+        if (average != null) for (const r of rows) { const b = r.x.band || 'no_figure'; bands[b] = (bands[b] || 0) + 1; }
+        return { matches: rows.length, within_km: within, average, home: at || undefined, bands: average != null ? bands : undefined,
+          private_schools_also: privateAlso(f, cat, centre, within || 30),
+          rows: rows.slice(0, limit).map(({ s, p, d, x }) => ({ programme_id: programmeId(p), school: s.name, fylke: s.fylke, link: siteLink(s), km: d ?? undefined,
+            programme: p.program, level: p.level, latest: Object.entries(programSummary(s, p, null, 1).poenggrenser)[0], ...x })) };
+      }),
+
+    tool('school_details',
+      'One public school: its programmes with the poenggrenser of recent years, the forecast and, when an average is given, the chance of a place.',
+      z.object({ school: z.string().max(120), fylke: County, average: Average.optional(), home: Home,
+        level: z.enum(['Vg1', 'all']).default('Vg1'), years: z.number().int().min(1).max(15).default(5) }),
+      ({ school: n, fylke, average, home, level, years }) => {
+        const s = school(n, fylke), at = findHome(home);
+        return { ...schoolCard(s), school_id: schoolId(s), address: s.address, website: s.url, intake_round: s.round || undefined, average, home: at || undefined,
+          programmes: currentPrograms(s, level === 'all' ? 'all' : 'Vg1').slice(0, 45).map(p => {
+            const { key, ...r } = programSummary(s, p, average == null ? null : average * 10, years, at);
+            return { programme_id: programmeId(p), ...r };
+          }) };
+      }),
+
+    tool('check_wishes',
+      'Check one or many pupils\' wish lists in one call: the chance of each wish, the chance of at least one, and what breaks a rule or leaves the list without a safe option. For a what-if (another average, another order), give the same pupil twice with different labels. Labels must not identify anyone: use A, B, C or 1, 2, 3.',
+      z.object({ pupils: z.array(z.object({
+        label: z.string().max(12), average: Average.optional(), home: Home,
+        wishes: z.array(z.object({ school: z.string().max(120), fylke: County, programme: z.string().max(160).describe('programme name, with the level for Vg2 and Vg3: «Elenergi og ekom (Vg2)»') })).min(1).max(12),
+      })).min(1).max(40) }),
+      ({ pupils }) => ({ pupils: pupils.map(u => {
+        try {
+          const at = findHome(u.home);
+          const got = u.wishes.map(w => { try { const s = school(w.school, w.fylke); return { s, p: programme(s, w.programme) }; } catch (e) { if (e instanceof Miss) return e.info; throw e; } });
+          const rows = got.filter((r): r is Row => 's' in r);
+          const cs = u.average == null ? null : rows.map(r => chanceAt(r.s, r.p, u.average! * 10, at));
+          const known = (cs || []).filter((c): c is number => c !== null);
+          const any = known.length ? 1 - known.reduce((a, c) => a * (1 - c), 1) : null;
+          return { label: u.label, average: u.average, home: at || undefined,
+            wishes: got.map((r, i) => 's' in r ? { rank: i + 1, programme_id: programmeId((r as Row).p), school: (r as Row).s.name, link: siteLink((r as Row).s), programme: (r as Row).p.program, level: (r as Row).p.level,
+              ...wishChance((r as Row).s, (r as Row).p, u.average == null ? null : u.average * 10, at) } : { rank: i + 1, ...r }),
+            // counted as independent the figure is a ceiling, as on the page
+            at_least_one: any === null ? undefined : any * 100 > CHANCE_CAP_PCT ? `over ${CHANCE_CAP_PCT} %` : `${known.length > 1 ? 'up to' : 'about'} ${pct(any)} %`,
+            without_figure: cs ? cs.length - known.length || undefined : undefined,
+            flags: listFlags(rows, cs) };
+        } catch (e) { if (e instanceof Miss) return { label: u.label, ...e.info }; throw e; }
+      }) })),
+
+    tool('average_needed',
+      'The karaktersnitt a pupil needs for a given chance of a place: the lowest average, to two decimals, that gives at least that chance. null means no average reaches it.',
+      z.object({
+        programmes: z.array(z.object({ school: z.string().max(120), fylke: County, programme: z.string().max(160) })).max(20).optional(),
+        programme_ids: z.array(z.number().int().positive()).max(60).optional().describe('ids from another tool, instead of names'),
+        chances: z.array(z.number().int().min(5).max(99)).min(1).max(5).default([50, 70, 90]), home: Home,
+      }),
+      ({ programmes, programme_ids, chances, home }) => {
+        const at = findHome(home);
+        const rows: (Row | Record<string, unknown>)[] = [
+          ...(programmes || []).map(w => { try { const s = school(w.school, w.fylke); return { s, p: programme(s, w.programme) }; } catch (e) { if (e instanceof Miss) return e.info; throw e; } }),
+          ...(programme_ids || []).map(id => programmeById(id) || { error: `No programme has id ${id}.` })];
+        return { home: at || undefined, rows: rows.map(r => {
+          if (!('s' in r)) return r;
+          const { s, p } = r as Row;
+          const need = (c: number) => { for (let a = 100; a <= 600; a++) { const v = chanceAt(s, p, a / 10, at); if (v !== null && pct(v) >= c) return a / 100; } return null; };
+          return { programme_id: programmeId(p), school: s.name, link: siteLink(s), programme: p.program, level: p.level, ...wishChance(s, p, null, at),
+            average_for: Object.fromEntries(chances.map(c => [`${c} %`, need(c)])) };
+        }) };
+      }),
+
+    tool('county_info',
+      'How a county admits, as Poengkart has it: free choice, areas or nearest school, which intake round its figures are from, which years and levels exist, and its own source. Call it when an answer depends on the county\'s rules; confirm what matters by opening its official_page with web_fetch.',
+      z.object({ fylke: z.string().max(40) }), ({ fylke }) => countyFacts(fylke)),
+
+    tool('private_schools',
+      'Private upper-secondary schools: what each states about admission, how and when to apply, fees, programmes and applicants. They publish no poenggrense, so there is never a threshold or a chance. A single match by name gives the full card.',
+      z.object({ query: z.string().max(80).optional(), near: z.string().max(60).optional(), fylke: County,
+        utdanningsprogram: z.string().max(60).optional(), limit: z.number().int().min(1).max(25).default(10) }),
+      ({ query: q, near, fylke, utdanningsprogram, limit }) => {
+        const f = county(fylke), cat = category(utdanningsprogram), centre = near ? centreOf(near) : null;
+        let pool = privateSchools().filter(s => (!f || s.fylke === f.fylke) && (!cat || privateOffer(s, cat).some(x => x.level === 'Vg1')));
+        if (q) { const r = resolvePrivate(q, f?.fylke); pool = (r ? Array.isArray(r) ? r : [r] : []).filter(s => pool.includes(s)); }
+        const rows = pool.map(s => ({ s, d: centre ? km(centre, s) : undefined })).sort((a, b) => (a.d ?? 0) - (b.d ?? 0) || a.s.name.localeCompare(b.s.name, 'nb'));
+        return { matches: rows.length, schools: rows.slice(0, limit).map(({ s, d }) => ({ ...privateCard(s, rows.length === 1 && !!q), km: d })) };
+      }),
+
+    tool('set_wish_list',
+      'Put a list into the site\'s own wish list («Ønsker») on the counsellor\'s screen, replacing what is there; the page offers an undo. Only when they ask for it.',
+      z.object({ wishes: z.array(z.object({ school: z.string().max(120), fylke: County, programme: z.string().max(160) })).min(1).max(10), average: Average.optional() }),
+      ({ wishes, average }) => {
+        const rows = wishes.map(w => { const s = school(w.school, w.fylke); return { s, p: programme(s, w.programme) }; });
+        emit({ type: 'wishes', average: average ?? null, wishes: rows.map(({ s, p }) => ({ f: s.fylke, s: s.name, k: progKeyMap(s).get(p)! })) });
+        return { done: true, wishes: rows.map(({ s, p }, i) => `${i + 1}. ${s.name}, ${p.program} (${p.level})`) };
+      }),
+  ];
+}

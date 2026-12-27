@@ -7,7 +7,7 @@ import { mergeLate, unpackCore } from "./core";
 import { esc } from "./helpers";
 import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
-import { setView } from "./listview";
+import { advisorAddress, setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
 import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, hasWebGL, homeBounds,
          mountEngine, resizeMap, setMapStyle, viewSchool } from "./map";
@@ -146,7 +146,7 @@ export async function main() {
   let framed = false;
   function ensureFramed() {
     if (framed || touched || !S.map) return true;
-    if (S.view === 'list') { S.refitPending = true; return true; }   // reframed on the way back
+    if (S.view !== 'map') { S.refitPending = true; return true; }   // reframed on the way back
     if (!S.map.getContainer().clientWidth) return false;             // still nothing to frame
     resizeMap();
     // the filters' own frame: a page reloaded in the list came back to the map
@@ -295,6 +295,9 @@ export async function main() {
   const framedByUrl = applyUrlFilters(true);
   let storedView = 'map';
   try { if (localStorage.getItem('pk-view') === 'list') storedView = 'list'; } catch (e) {}
+  // the rådgiver view: its own address (what the invitations link to), or the
+  // view someone who is signed in left the app in
+  if (advisorAddress()) storedView = 'adv';
   // a county page's «Se skolene i … på kartet» means the map, whatever view the
   // reader left the app in
   if (/^#(kart|kart-en|en)$/.test(location.hash)) {
@@ -302,7 +305,7 @@ export async function main() {
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) {}
   }
   if (!S.map) {
-    storedView = 'list';
+    if (storedView === 'map') storedView = 'list';
     noMap();
   }
   setView(storedView);
@@ -349,7 +352,7 @@ function noMap() {
     context, a machine already at its handful of live ones. That reader gets
     the list, as a browser with no WebGL2 does (decision 1). */
 export async function startEngine() {
-  if (!S.map || S.view === 'list') return;
+  if (!S.map || S.view !== 'map') return;
   if (await mountEngine()) updateMapLabels();
   else { noMap(); setView('list'); }
   performance.mark('pk:engine');

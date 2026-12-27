@@ -4,6 +4,12 @@
   "outputDirectory": "web/dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": {
+    "api/radgiver.js": {
+      "maxDuration": 300,
+      "includeFiles": "{web/public/data/{schools,model,private}.json,data/{applicants,model-backtest}.csv}"
+    }
+  },
   "images": {
     "sizes": [
       960

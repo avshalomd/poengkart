@@ -40,16 +40,17 @@ const inPage = {
   },
 };
 
-// The rådgiver chat (api/radgiver.ts) runs only under `npm run dev` for now:
-// this mounts it on the dev server, reading OPENROUTER_API_KEY and the
-// optional RADGIVER_MODEL from .env.local. The static build never sees it.
+// The rådgiver view's server on the dev server, from its source. On the site it
+// is one function, api/radgiver.js, built by server/build.mjs. Its keys are
+// read from .env.local; without RESEND_API_KEY the mails are printed here, and
+// without a store the members last until the server stops.
 function radgiverDev() {
   return {
     name: 'radgiver-dev',
     apply: 'serve',
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
-      for (const k of ['OPENROUTER_API_KEY', 'RADGIVER_MODEL', 'RADGIVER_FALLBACK_MODEL']) if (env[k] !== undefined) process.env[k] ??= env[k];
+      for (const k in env) if (/^(ANTHROPIC_API_KEY|RESEND_API_KEY|FEEDBACK_TO|FEEDBACK_FROM|RADGIVER_\w+|KV_REST_API_\w+|UPSTASH_\w+)$/.test(k)) process.env[k] ??= env[k];
       server.middlewares.use('/api/radgiver', async (req, res) => {
         const ac = new AbortController();
         res.on('close', () => { if (!res.writableEnded) ac.abort(); });
@@ -60,11 +61,9 @@ function radgiverDev() {
           for (const [k, v] of Object.entries(req.headers)) if (typeof v === 'string') headers.set(k, v);
           const request = new Request(`http://localhost${req.originalUrl || req.url}`, {
             method: req.method, headers, signal: ac.signal,
-            body: req.method === 'POST' ? Buffer.concat(chunks) : undefined,
+            body: chunks.length ? Buffer.concat(chunks) : undefined,
           });
-          const mod = await server.ssrLoadModule('/api/radgiver.ts');
-          const response = req.method === 'POST' ? await mod.POST(request)
-            : new Response('{"error":"POST only"}', { status: 405 });
+          const response = await (await server.ssrLoadModule('/server/app.ts')).default.fetch(request);
           res.statusCode = response.status;
           response.headers.forEach((v, k) => res.setHeader(k, v));
           if (response.body) for await (const chunk of response.body) res.write(chunk);

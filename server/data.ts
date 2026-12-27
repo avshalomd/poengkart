@@ -5,15 +5,15 @@
    two files, which is all forecast.ts reads from it. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { S } from '../../web/src/state.ts';
+import { S } from '../web/src/state.ts';
 import {
-  bucketOf, CHANCE_CAP, chanceOf, OPEN_CHANCE, openOnly, predFor, progKeyMap,
-} from '../../web/src/forecast.ts';
+  bucketOf, CHANCE_CAP, chanceOf, openChance, openOnly, predFor, progKeyMap,
+} from '../web/src/forecast.ts';
 import {
-  HELD_OUT, HISTORY_ONLY, isPrioOnly, isRecent, MISSING_COUNTIES, schoolNewest, schoolPath, slug, staleBefore,
-} from '../../web/src/helpers.ts';
-import { CATS } from '../../web/src/i18n.ts';
-import type { CellValue, County, Dataset, Model, Program, School } from '../../web/src/types.ts';
+  guideMark, HELD_OUT, HISTORY_ONLY, isPrioOnly, isRecent, MISSING_COUNTIES, schoolNewest, schoolPath, slug, staleBefore, zeroIsFill,
+} from '../web/src/helpers.ts';
+import { CATS } from '../web/src/i18n.ts';
+import type { CellValue, County, Dataset, Model, Program, School } from '../web/src/types.ts';
 
 export { CATS };
 export type Cats = keyof typeof CATS;
@@ -39,7 +39,12 @@ export const privateSchools = (): School[] => { loadData(); return S.PRIV; };
 // what a family types around a school's name and means nothing by
 const NOISE = new Set(['videregaende', 'vidaregaande', 'skole', 'skule', 'vgs', 'vg', 'vgs.', 'school', 'upper',
   'secondary', 'high', 'the', 'i', 'pa', 'avd', 'avdeling']);
-export const words = (s: string) => slug(s).split('-').filter(w => w && !NOISE.has(w));
+export const words = (s: string, all = false) => slug(s).split('-').filter(w => w && (all || !NOISE.has(w)));
+/** Straight-line kilometres. */
+export const km = (a: { lat: number; lon: number }, b: { lat: number; lon: number }) => {
+  const r = Math.PI / 180, x = (b.lon - a.lon) * r * Math.cos((a.lat + b.lat) / 2 * r), y = (b.lat - a.lat) * r;
+  return Math.round(Math.sqrt(x * x + y * y) * 6371);
+};
 
 /** How well a query names a school: 0 is no match. Every word of the query
     must begin a word of the school's name, kommune or post town. */
@@ -148,50 +153,65 @@ export function resolveProgram(s: School, txt: string): ProgMatch {
 
 /* ---------- things to words ---------- */
 
-/** One published cell, as the family-facing wording (CONTEXT.md). */
-export function cellText(v: CellValue | undefined, s: School, year: string): string {
-  if (v === undefined) return 'no data';
-  if (typeof v === 'number') {
-    if (v === 0) return s.fylke === 'Nordland' && +year >= 2019 && +year <= 2021
-      ? '0.0 (lowest points among the admitted)'
-      : 'filled, last admitted had no points (everyone with points got in)';
-    return `${v.toFixed(1)} points (grade average ${(v / 10).toFixed(2)})`;
-  }
-  return { open: 'ingen venteliste (every qualified applicant got in)', F: 'filled by fortrinnsrett (no poenggrense)',
-           D: 'admission by documentation/interview (no poenggrense)', U: 'not offered that year' }[v] || String(v);
+export type Status = 'points' | 'filled_no_points' | 'open' | 'priority' | 'documentation' | 'discontinued';
+/** One published cell as the database holds it: a figure, or why there is none. */
+export function cell(v: CellValue, fylke: string, year: string): { points: number | null; status: Status } {
+  if (typeof v === 'number') return v === 0 && zeroIsFill(fylke, year) ? { points: null, status: 'filled_no_points' } : { points: v, status: 'points' };
+  return { points: null, status: ({ open: 'open', F: 'priority', D: 'documentation', U: 'discontinued' } as Record<string, Status>)[v] };
 }
+const cellShort = (v: CellValue, s: School, year: string) => { const c = cell(v, s.fylke, year); return c.points ?? c.status; };
 
 export const siteLink = (s: School) => schoolPath(s);
 
-/** A wish's chance at `points` karakterpoeng, the way the wish list prints it. */
-export function wishChance(s: School, p: Program, points: number | null) {
-  const pr = predFor(s, p);
-  const out: Record<string, unknown> = {};
-  if (pr) {
-    out.forecast_year = pr.year;
-    out.expected_threshold = `${pr.m.toFixed(1)} points (grade average ${(pr.m / 10).toFixed(2)})`;
-    out.chance_of_queue = Math.round(pr.pi * 100) + '%';
-    if (points != null) {
-      const c = chanceOf(pr, points), band = bucketOf(c);
-      out.chance = Math.round(c * 100);
-      out.band = band;
-      // where the row sits against the reader's own level: a safe wish is a
-      // likely one they would still want, not the least competitive school
-      // likely but under 85 % is still a target: a 72 % last wish is no safety net
-      out.fit = band === 'unlikely' ? 'reach' : band === 'possible' || c < 0.85 ? 'target'
-        : pr.m >= points - 5 ? 'safe' : 'well below your level';
-    }
-  } else if (openOnly(p)) {
-    out.note = 'never had a waiting list: every qualified applicant has got in';
-    if (points != null) { out.chance = Math.round(OPEN_CHANCE * 100); out.band = 'likely'; out.fit = 'well below your level'; }
-  } else {
-    out.note = 'no forecast for this row (too little history, discontinued, or no poenggrense published)';
-  }
-  if (HELD_OUT.has(s.fylke)) out.caveat = `${s.fylke}'s forecasts come from its own figures only and are less certain`;
-  return out;
+/** Run `fn` as the page would for a pupil who lives at `home` («Vestland/Voss»,
+    «Oslo», or null for the school's own area). forecast.ts reads the home from
+    the page's state object, so it is set for the length of one synchronous
+    call: nothing else can run in between, and it never outlives the call. */
+export function livingAt<T>(home: string | null, fn: () => T): T {
+  const was = S.home;
+  S.home = home;
+  try { return fn(); } finally { S.home = was; }
 }
 
-export function programSummary(s: School, p: Program, points: number | null, years = 4) {
+/** The chance (0 to 1) the page prints for a programme at `points`, or null
+    where it prints none. Every chance in the chat, the SQL function included,
+    comes from here. */
+export function chanceAt(s: School, p: Program, points: number, home: string | null = null): number | null {
+  return livingAt(home, () => {
+    const pr = predFor(s, p);
+    return pr ? chanceOf(pr, points) : openChance(s, p, points);
+  });
+}
+
+export const pct = (c: number) => Math.round(c * 100);
+
+/** A programme's forecast, and its chance at `points` where they are given. */
+export function wishChance(s: School, p: Program, points: number | null, home: string | null = null) {
+  return livingAt(home, () => {
+    const pr = predFor(s, p);
+    const out: Record<string, unknown> = {};
+    if (pr) {
+      out.forecast_year = pr.year;
+      out.expected_threshold = +pr.m.toFixed(1);
+      out.typical_error = pr.s;
+      out.queue_chance = pct(pr.pi);
+      out.history_years = pr.h;
+      if (pr.out) out.lives_outside = pr.out === 'area'
+        ? 'applicants from the school\'s own intake area go first: the points help only if no waiting list forms'
+        : 'the county\'s own applicants go first: the points help only if no waiting list forms';
+    } else if (openOnly(p)) out.note = 'never had a waiting list in the published years';
+    else out.note = guideMark(p) ? 'admission is not by grades alone here (interview, audition or skill), so there is no chance figure'
+      : 'no forecast: too little history, discontinued, or no poenggrense published';
+    if (points != null) {
+      const c = pr ? chanceOf(pr, points) : openChance(s, p, points);
+      if (c !== null) { out.chance = pct(c); out.band = bucketOf(c); }
+    }
+    if (HELD_OUT.has(s.fylke)) out.caveat = `${s.fylke}'s forecasts rest on few years and were never tested against a known result`;
+    return out;
+  });
+}
+
+export function programSummary(s: School, p: Program, points: number | null, years = 4, home: string | null = null) {
   const ys = Object.keys(p.values).sort().slice(-years);
   return {
     key: progKeyMap(s).get(p),
@@ -199,8 +219,8 @@ export function programSummary(s: School, p: Program, points: number | null, yea
     programme_en: p.program_en,
     level: p.level,
     utdanningsprogram: CATS[p.category as Cats]?.no || p.category,
-    history: Object.fromEntries(ys.map(y => [y, cellText(p.values[y], s, y)])),
-    ...wishChance(s, p, points),
+    poenggrenser: Object.fromEntries(ys.map(y => [y, cellShort(p.values[y], s, y)])),
+    ...wishChance(s, p, points, home),
   };
 }
 
@@ -229,11 +249,29 @@ const COUNTY_MODEL: Record<string, string> = {
   Trøndelag: 'Nærskoleprinsipp outside Trondheim (you are placed close to home); fritt skolevalg on grades for Trondheim residents; Idrettsfag is county-wide. The rules are being changed from 2025–26.',
 };
 
+/** Each county's own page on applying, checked 27 Dec 2026. Web fetch only opens
+    an address a tool has named, and unlike a search it costs nothing beyond
+    the page's own tokens. */
+const COUNTY_PAGE: Record<string, string> = {
+  Akershus: 'https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
+  Buskerud: 'https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
+  Finnmark: 'https://www.ffk.no/tjenester/skole-og-opplaring/opplaring-i-skole-for-elever/inntak-til-videregaende-opplaring/slik-soker-du-skoleplass/',
+  Innlandet: 'https://innlandetfylke.no/tjenester/skole-og-utdanning/opplaring-i-skole/soke-skoleplass/',
+  'Møre og Romsdal': 'https://mrfylke.no/tenester/skole-og-opplaring/innsoking-til-vidaregaande-opplaring/sok-vidaregaande-opplaring/',
+  Oslo: 'https://videregaende.osloskolen.no/inntak/inntak/inntaksregler-og-poengberegning/',
+  Rogaland: 'https://www.rogfk.no/vare-tjenester/skole-og-utdanning/opplaring-i-skole/soke-skoleplass/',
+  Telemark: 'https://www.telemarkfylke.no/no/meny/tjenester/opplaring-og-folkehelse/opplaring-i-skole/soke-skoleplass/',
+  Troms: 'https://www.tromsfylke.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
+  Vestfold: 'https://www.vestfoldfylke.no/no/meny/tjenester/opplaring/opplaring-i-skole/soke-skoleplass/',
+  Vestland: 'https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/',
+  'Østfold': 'https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
+};
+
 export function countyFacts(fylkeTxt: string) {
   const c = findFylke(fylkeTxt);
   if (!c) {
     const miss = MISSING_COUNTIES.find(m => slug(m).startsWith(slug(fylkeTxt)));
-    return miss ? { fylke: miss, in_poengkart: false, note: `Poengkart has no poenggrenser for ${miss} yet; check the county's own site and vilbli.no.` }
+    return miss ? { fylke: miss, in_poengkart: false, official_page: COUNTY_PAGE[miss], note: `Poengkart has no poenggrenser for ${miss} yet; check the county's own site and vilbli.no.` }
                 : { error: `Unknown county "${fylkeTxt}". Counties with data: ${data().counties.map(x => x.fylke).join(', ')}.` };
   }
   const ys = data().schools.filter(s => s.fylke === c.fylke).flatMap(s => s.programs.flatMap(p => Object.keys(p.values))).map(Number);
@@ -247,7 +285,7 @@ export function countyFacts(fylkeTxt: string) {
     admission_model_caveat: 'County rules change from year to year: check vilbli.no and the county\'s own site for this year.',
     history_only: HISTORY_ONLY.has(c.fylke) || undefined,
     forecasts_less_certain: HELD_OUT.has(c.fylke) || undefined,
-    levels: c.levels, source: c.source,
+    levels: c.levels, source: c.source, official_page: COUNTY_PAGE[c.fylke],
   };
 }
 

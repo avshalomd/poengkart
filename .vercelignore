@@ -4,6 +4,12 @@
 # private working files to the deployment's source.
 /*
 !/api
+!/server
+/server/dist
+!/data
+/data/*
+!/data/applicants.csv
+!/data/model-backtest.csv
 !/web
 /web/dist
 /web/node_modules

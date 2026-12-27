@@ -30,3 +30,17 @@ export function ungrounded(text: string, sources: string[]) {
   const near = (v: number, tol: number) => [...pool].some(p => Math.abs(p - v) <= tol);
   return figuresIn(text).filter(f => !near(f.v, f.pct ? 1 : 0.051)).map(f => f.raw);
 }
+
+export interface Case { id: string; ask: string; tools?: string[]; no_web?: boolean; match?: string[]; not?: string[] }
+/** What is wrong with an answer: nothing, for one that passes. */
+export function failures(c: Case, text: string, tools: string[], sources: string[]): string[] {
+  const out: string[] = [];
+  for (const t of c.tools || []) if (!t.split('|').some(x => tools.includes(x))) out.push(`never called ${t}`);
+  if (c.no_web && tools.some(t => t.startsWith('web_'))) out.push('went to the web for what the database answers');
+  for (const m of c.match || []) if (!new RegExp(m, 'i').test(text)) out.push(`lacks /${m}/`);
+  for (const m of c.not || []) if (new RegExp(m, 'i').test(text)) out.push(`holds /${m}/`);
+  const loose = ungrounded(text, sources);
+  if (loose.length) out.push(`figures from nowhere: ${loose.join(', ')}`);
+  if (detectLang(text) !== detectLang(c.ask)) out.push('answered in another language than the question');
+  return out;
+}

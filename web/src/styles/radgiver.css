@@ -1,0 +1,106 @@
+/* The rådgiver view (radgiver.ts), fetched with it. The page is one column of
+   860px, as the list is. The conversation scrolls in .talk and the box to
+   write in stands still under it. */
+#advisor { display: flex; justify-content: center; }
+#advisor .col { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.5; }
+#advisor .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(16px, (100% - 860px) / 2) 24px; }
+body.lv-wide #advisor { padding-left: 346px; }
+/* above the page the card scrolls away with the list; here it stays, so the box to write in does */
+body.lv-stack.view-adv #app { overflow: hidden; }
+:root[data-font="lg"] #advisor .col { zoom: 1.15; }
+:root[data-font="xl"] #advisor .col { zoom: 1.3; }
+
+#advisor h2 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
+#advisor .ahead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+#advisor .links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+#advisor .lnk { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-ink); cursor: pointer; text-align: start; position: relative; }
+#advisor .lnk::after { content: ''; position: absolute; inset: -4px -6px; }
+#advisor .lnk.sure { color: var(--danger); }
+#advisor .lead { font-size: 16px; color: var(--ink-2); max-width: 60ch; margin-bottom: 18px; }
+#advisor .note { font-size: 12px; color: var(--ink-3); }
+#advisor .said { font-size: 13px; color: var(--ink-2); min-height: 20px; }
+#advisor .said.bad { color: var(--danger); }
+#advisor :is(button, summary, a, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+/* signing in, the first visit, the account, the invitations */
+#advisor form:not(.composer) { max-width: 480px; }
+#advisor form label:not(.check) { display: block; font-size: 13px; font-weight: 600; margin: 12px 0 6px; }
+#advisor :is(input:not([type=checkbox]), select) { width: 100%; height: 44px; padding: 8px 18px; font: inherit; font-size: 16px; color: var(--ink);
+  background-color: var(--surface-solid); border: 1.5px solid var(--line-strong); border-radius: 999px; }
+#advisor select { cursor: pointer; }
+#advisor :is(input, select):focus-visible { border-radius: 999px; }
+#advisor #adv-code { max-width: 200px; font-variant-numeric: tabular-nums; letter-spacing: .12em; }
+#advisor .check { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0 6px; cursor: pointer; }
+#advisor .check input { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+#advisor .go { display: block; margin: 16px 0 8px; padding: 11px 22px; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); font: inherit; font-weight: 650; cursor: pointer; }
+#advisor .go:focus-visible { border-radius: 999px; }
+#advisor .go:disabled { opacity: .55; cursor: default; }
+#advisor details { max-width: 60ch; margin: 10px 0; color: var(--ink-2); }
+#advisor summary { cursor: pointer; font-weight: 600; color: var(--accent-ink); font-size: 13px; }
+#advisor details p { margin-top: 8px; }
+#advisor form + .links { margin-top: 10px; }
+
+/* the examples: rows that open something */
+#advisor .tries { list-style: none; padding: 0; }
+#advisor .tries button { display: block; width: calc(100% + 20px); margin: 0 -10px; padding: 11px 34px 11px 10px; border: 0; border-radius: 12px; font: inherit; text-align: start; color: var(--ink); cursor: pointer; white-space: pre-line;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a95' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
+#advisor .tries li + li { box-shadow: inset 0 1px var(--line); }
+@media (hover: hover) { #advisor .tries button:hover { background-color: var(--track); } }
+
+/* a question and its answer */
+#advisor .turn + .turn { margin-top: 26px; }
+#advisor .me { width: fit-content; max-width: min(85%, 60ch); margin: 14px 0 14px auto; padding: 10px 16px; border-radius: 18px; background: var(--track); white-space: pre-wrap; overflow-wrap: anywhere; }
+#advisor .bot { overflow-wrap: break-word; }
+#advisor .bot :is(p, ul, ol, .tblwrap) { margin: 0 0 10px; }
+#advisor .bot > :is(p, ul, ol) { max-width: 72ch; }
+#advisor .bot :is(ul, ol) { padding-left: 22px; }
+#advisor .bot li { margin: 3px 0; }
+#advisor .bot :is(h3, h4) { font-size: 16px; font-weight: 700; margin: 16px 0 6px; }
+#advisor .bot a { color: var(--accent-ink); }
+#advisor a.cite { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--track); color: var(--ink-2); font-size: 12px; line-height: 18px; text-align: center; text-decoration: none; }
+/* wider than the screen, it fades at the edge there is more behind (as the list does) */
+#advisor .tblwrap { overflow-x: auto; background:
+  linear-gradient(to right, var(--surface-solid) 40%, transparent) left center / 28px 100% no-repeat local,
+  linear-gradient(to left, var(--surface-solid) 40%, transparent) right center / 28px 100% no-repeat local,
+  linear-gradient(to right, var(--shade), transparent) left center / 14px 100% no-repeat scroll,
+  linear-gradient(to left, var(--shade), transparent) right center / 14px 100% no-repeat scroll; }
+#advisor table { border-collapse: collapse; min-width: min(100%, 420px); font-size: 14px; }
+#advisor :is(th, td) { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+#advisor :is(th, td):last-child { padding-right: 0; }
+#advisor th { font-size: 12px; font-weight: 600; color: var(--ink-3); vertical-align: bottom; }
+#advisor .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#advisor td .sub { display: block; font-size: 12px; color: var(--ink-3); }
+#advisor .narrow table { width: 100%; }
+#advisor .step { color: var(--ink-3); }
+#advisor .act { font-weight: 600; }
+#advisor .src { font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
+#advisor .src ol { margin: 2px 0 0; }
+
+/* the box to write in */
+#advisor .composer { flex: none; padding: 6px max(16px, (100% - 860px) / 2) max(12px, env(safe-area-inset-bottom)); }
+#advisor .box { display: flex; align-items: flex-end; gap: 6px; padding: 5px 5px 5px 18px; border: 1.5px solid var(--line-strong); border-radius: 24px; background: var(--surface-solid); }
+#advisor .box:focus-within { border-color: var(--accent); }
+#advisor textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 6px 0; resize: none; max-height: 220px; }
+#advisor textarea:focus-visible { outline: none; }
+#advisor textarea::placeholder { color: var(--ink-3); }
+#advisor #adv-send { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); cursor: pointer; position: relative; }
+#advisor #adv-send:focus-visible { border-radius: 999px; }
+#advisor #adv-send::after { content: ''; position: absolute; inset: -5px; }
+#advisor #adv-send:disabled { background: var(--track); color: var(--ink-3); cursor: default; }
+#advisor #adv-send svg { width: 18px; height: 18px; }
+#advisor .composer .said { min-height: 0; margin: 4px 0 0 2px; }
+#advisor .composer .said:empty { display: none; }
+#advisor .composer .note { margin: 6px 2px 0; }
+
+@media (max-width: 560px) {
+  #advisor .talk { padding-top: 14px; }
+  #advisor .me { max-width: 92%; }
+}
+/* a phone held sideways, or with its keyboard up: the note is said on the first page too */
+@media (max-height: 480px) { #advisor .composer .note { display: none; } }
+@media (forced-colors: active) { #advisor #adv-send, #advisor .me { border: 1px solid; } }
+@media print {
+  body.view-adv #listview { display: none; }
+  body.view-adv :is(#advisor, #advisor .col, #advisor .talk) { display: block; padding: 0; overflow: visible; height: auto; }
+  body.view-adv.side-open #advisor, #advisor :is(.composer, .links, .lnk, .copy) { display: none; }
+}

@@ -1,0 +1,8 @@
+---
+// The address in an invitation: the map's own page, which opens on the rådgiver
+// view (listview.ts advisorAddress). Out of the index and the sitemap.
+import Base from '../layouts/Base.astro';
+import { loadDataset } from '../data';
+import { homeHead } from '../prerender';
+---
+<Base {...homeHead(loadDataset())} noindex />

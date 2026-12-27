@@ -590,7 +590,7 @@ let waveAt = -Infinity, wave: Animation[] = [];
 export const endWave = () => { wave.forEach(a => a.finish()); wave = []; };
 const clusterLook = (el: HTMLElement) => el.classList.contains('mix') ? el.dataset.mix : 'plain';
 export function recolourMap() {
-  if (S.view === 'list' || !S.map || !pane) { drawMarkers(); return; }
+  if (S.view !== 'map' || !S.map || !pane) { drawMarkers(); return; }
   endWave();
   const before = new Map<School, { el: HTMLElement; bg: string; bc: string; bs: string; w: number }>();
   for (const [s, r] of recs) {
@@ -661,7 +661,7 @@ export function recolourMap() {
 }
 export function drawMarkers() {
   if (S.view === 'list') { renderListView(); return; }   // the map is display:none
-  if (!S.map) return;
+  if (!S.map || S.view !== 'map') return;
   const pn = getPane();
   unspider(); hideMapTip();
   for (const p of placed) if (p.el !== locDot && p.el !== locRing) p.el.remove();
@@ -883,7 +883,7 @@ export function onMapFylke(v) {
   // A 0×0 container has nothing to frame — the list view is only the most
   // obvious way to have no map on screen; a hidden tab or a pane still laying
   // out is another. And without WebGL there is no map at all.
-  if (S.view === 'list' || !S.map || !S.map.getContainer().clientWidth) { S.refitPending = true; return; }
+  if (S.view !== 'map' || !S.map || !S.map.getContainer().clientWidth) { S.refitPending = true; return; }
   fitVisible(!prefersStill());
 }
 

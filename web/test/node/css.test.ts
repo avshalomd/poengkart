@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
    undefined custom property and a rule that loses on specificity both look
    exactly like working CSS in the file. */
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src');
-const css = readFileSync(path.join(src, 'styles/app.css'), 'utf8');
+// the rådgiver view's sheet comes on top of app.css and is held to the same rules
+const css = ['app', 'radgiver'].map(f => readFileSync(path.join(src, `styles/${f}.css`), 'utf8')).join('\n');
 
 describe('app.css', () => {
   it('reads no custom property that nothing anywhere defines', () => {

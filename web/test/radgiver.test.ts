@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadFixtures } from './fixtures';
 import { initHelpers } from '../src/helpers';
-import { md } from '../src/radgiver';
+import { md } from '../src/chatmd';
 
 // The chat prints a model's words into the page: md() is the only door, so
 // it must let through the page's own school links and the official sites
@@ -34,6 +34,19 @@ describe('the chat renders a small, safe Markdown', () => {
     expect(md('Se https://www.vilbli.no.')).toBe('<p>Se <a href="https://www.vilbli.no/" target="_blank" rel="noopener">https://www.vilbli.no ↗</a>.</p>');
     expect(md('Se https://evil.example/vigo')).toBe('<p>Se https://evil.example/vigo</p>');
     expect(md('[https://www.vigo.no](https://www.vigo.no)').match(/<a /g)).toHaveLength(1);
+  });
+  it('draws a table, with its figures to the right', () => {
+    const html = md('Slik:\n\n| Skole | Sjanse |\n|---|---:|\n| [Asker](/akershus/asker) | **45 %** |\n| <b>X</b> | 7 % |\n\nEtter');
+    expect(html).toContain('<th>Skole</th><th class="num">Sjanse</th>');
+    expect(html).toContain('<td class="num"><strong>45 %</strong></td>');
+    expect(html).toContain('<td>&lt;b&gt;X&lt;/b&gt;</td>');
+    expect(html).toMatch(/<\/table><\/div><p>Etter<\/p>$/);
+    // half a table, as it streams, is still text
+    expect(md('| Skole | Sjanse |')).not.toContain('<table');
+  });
+  it('writes the number of a source behind what it supports', () => {
+    expect(md('Fristen er 1. mars [1](https://www.vigo.no/)')).toContain('<a class="cite" href="https://www.vigo.no/" target="_blank" rel="noopener">1</a>');
+    expect(md('[1](https://evil.example/)')).toBe('<p>1</p>');
   });
   it('draws bullets and numbered lists', () => {
     expect(md('Svar:\n- en\n- to\n\n1. første')).toBe('<p>Svar:</p><ul><li>en</li><li>to</li></ul><ol><li>første</li></ol>');

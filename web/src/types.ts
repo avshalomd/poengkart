@@ -265,7 +265,8 @@ export interface Model {
 
 export type Lang = 'no' | 'en';
 export type Band = 'likely' | 'possible' | 'unlikely';
-export type View = 'map' | 'list';
+/** `adv` is the rådgiver view, for those who are invited (radgiver.ts). */
+export type View = 'map' | 'list' | 'adv';
 
 /** theme, text size and the colour-blind palette (prefs.ts PREFS). */
 export interface Prefs {

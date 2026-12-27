@@ -1,423 +1,384 @@
-/* The KI chat: a column beside the map and the school (the whole screen on a
-   phone) where a pupil or a parent can talk through the application. The
-   server side is api/radgiver.ts; this file only draws the conversation, sends
-   what is on screen with every message, and carries out the screen actions the
-   server's tools return (add, remove and move wishes, open a school, set the
-   filters and the average). The AI SDK's chat client is loaded the first time the column
-   opens, so the map's own first load does not grow by it. */
-import type { UIMessage } from 'ai';
-import { isChosen, moveChoice, onPoints, progKeyMap, setChoices, toggleChoice } from './chance';
-import { esc, fmtAvg, progName, slug, schoolPath } from './helpers';
-import { CATS, t } from './i18n';
-import { setNear, setView } from './listview';
-import { mapZoom, onMapCat, onMapFylke, viewSchool } from './map';
-import { findPlaces } from './places';
-import { schoolBySlug } from './router';
-import { openSide, phoneSheet } from './sidebar';
+/* The rådgiver view: a third page beside the map and the list, for the
+   professionals the owner has invited. This file signs them in, shows the
+   conversation, and gives the owner a page of invitations. It is fetched the
+   first time the view opens (listview.ts setView), so the map's own first
+   load does not grow by it.
+
+   The server (server/app.ts, POST /api/radgiver) keeps no conversation. The
+   tab does, in sessionStorage: `turns` is what is drawn, `history` is what
+   the model has said and read, held exactly as it came and sent back with
+   the next question. */
+import { hasIdNumber, MAX_TEXT } from './advisor-shared';
+import { onPoints, progKeyMap, setChoices } from './chance';
+import { anyBySlug, md } from './chatmd';
+import { esc, fmtAvg } from './helpers';
+import { setView } from './listview';
+import { tx } from './radgiver-text';
+import { openSide } from './sidebar';
 import { S } from './state';
-import type { School } from './types';
+import css from './styles/radgiver.css?inline';
 
-const $ = (id: string) => document.getElementById(id)!;
-let chat: any = null;
-let busyUntil = 0;
-const applied = new Set<string>();
-const undo = new Map<string, () => void>();
-const STORE = 'pk-chat';
+type Me = { in: boolean; email?: string; name?: string; role?: string; work?: string; joined?: boolean; admin?: boolean };
+type Source = { url: string; title: string };
+type Turn = { ask: string; text: string; sources: Source[]; wishes?: number; error?: string; done?: boolean };
+type Member = { email: string; name?: string; role?: string; work?: string; joined?: string; seen?: string; usd?: number; asked?: number };
+type Page = 'load' | 'email' | 'code' | 'join' | 'chat' | 'account' | 'members' | 'down';
 
-/* ---------- what the server sees ---------- */
+const STORE = 'pk-adv-chat';
+const root = () => document.getElementById('advisor')!;
+const q = <T extends HTMLElement = HTMLElement>(sel: string) => root().querySelector<T>(sel);
 
-/** The screen as the server's ScreenSchema takes it (api/_radgiver/tools.ts). */
-export function screenSnapshot() {
-  const open = $('side').classList.contains('open') && S.current;
-  return {
-    lang: S.lang,
-    view: S.view,
-    fylke_filter: S.mapFylke,
-    utdanningsprogram_filter: S.mapCat,
-    points: S.myPoints,
-    open_school: open ? { fylke: S.current!.fylke, school: S.current!.name,
-                          ...(S.chart.prog ? { programme: S.chart.prog.program } : {}) } : null,
-    wishes: S.choices.slice(0, 12).map(c => ({ f: c.f, s: c.s, k: c.k })),
-  };
+let me: Me = { in: false }, page: Page = 'load', email = '', said = '', bad = false;
+let turns: Turn[] = [], history: unknown[] = [], full = false, draft = '';
+let running: AbortController | null = null, step = '';
+let team: { members: Member[]; month: number; cap: number } | null = null;
+let putBack: (() => void) | null = null;
+
+const post = (body: object, signal?: AbortSignal) => fetch('/api/radgiver', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+/** Post, and read the answer: { error } where there is none to read. */
+async function call(body: object): Promise<any> {
+  try {
+    const r = await post(body), j = await r.json().catch(() => ({ error: 'error' }));
+    return r.ok ? j : { error: j.error || 'error' };
+  } catch (e) { return { error: 'net' }; }
+}
+const errorText = (code: string) => (tx('errors') as Record<string, string>)[code] || (tx('errors') as Record<string, string>).error;
+
+/* ---------- opening ---------- */
+
+let opened = false;
+export async function showAdvisor() {
+  if (opened) { redraw(); return; }
+  opened = true;
+  document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
+  try {
+    const kept = JSON.parse(sessionStorage.getItem(STORE) || 'null');
+    if (kept) ({ turns, history, full } = kept);
+    email = sessionStorage.getItem('pk-adv-e') || '';
+  } catch (e) {}
+  root().addEventListener('click', onClick);
+  root().addEventListener('submit', onSubmit);
+  root().addEventListener('input', onInput);
+  root().addEventListener('keydown', onKey);
+  redraw();
+  const r = await call({ do: 'me' });
+  if (r.error) { said = errorText(r.error); go('down'); } else enter(r);
+}
+function enter(m: Me) {
+  me = m;
+  if (m.in) try { localStorage.setItem('pk-adv', '1'); } catch (e) {}
+  // a conversation is the reader's own: it does not wait for the next one who signs in here
+  if (!m.in) forgetChat();
+  go(!m.in ? 'email' : m.joined ? 'chat' : 'join');
+}
+function leave() {
+  try { localStorage.removeItem('pk-adv'); sessionStorage.removeItem('pk-adv-e'); } catch (e) {}
+  forgetChat();
+  me = { in: false }; page = 'email'; email = ''; opened = true;
+  document.body.classList.remove('has-adv');
+  setView(S.map ? 'map' : 'list');
+}
+function go(p: Page) {
+  if (page !== p && p !== 'down') { said = ''; bad = false; }
+  page = p;
+  redraw();
+  if (S.view !== 'adv') return;
+  // on a phone the keyboard would cover the examples
+  const first = p === 'chat' ? matchMedia('(pointer: fine)').matches && q('#adv-in') : q('input:not([type=checkbox])');
+  if (first) first.focus({ preventScroll: true });
 }
 
-/* ---------- the column ---------- */
+/* ---------- pages ---------- */
 
-export function openChat() {
-  const el = $('chat');
-  el.removeAttribute('inert');
-  el.classList.add('open');
-  document.body.classList.add('chat-open');
-  $('chat-btn').setAttribute('aria-expanded', 'true');
-  S.map?.resize();
-  ensureChat().then(() => { render(); ($('chat-in') as HTMLTextAreaElement).focus({ preventScroll: true }); });
-}
-export function closeChat() {
-  const el = $('chat');
-  el.classList.remove('open');
-  el.setAttribute('inert', '');
-  document.body.classList.remove('chat-open');
-  $('chat-btn').setAttribute('aria-expanded', 'false');
-  setTimeout(() => S.map?.resize(), 300);
-  ($('chat-btn') as HTMLElement).focus({ preventScroll: true });
-}
-const toggleChat = () => $('chat').classList.contains('open') ? closeChat() : openChat();
+const field = (id: string, label: string, attrs: string, value = '') =>
+  `<label for="${id}">${esc(label)}</label><input id="${id}" ${attrs} value="${esc(value)}">`;
+const status = () => `<p class="said${bad ? ' bad' : ''}" role="status">${esc(said)}</p>`;
+const terms = () => `<details class="fold"><summary>${esc(tx('termsMore'))}</summary>${(tx('termsText') as string[]).map(p => `<p>${esc(p)}</p>`).join('')}</details>`;
+const who = () => `${field('adv-name', tx('name'), 'type="text" autocomplete="name" maxlength="80" required', me.name)}
+  <label for="adv-role">${esc(tx('role'))}</label><select id="adv-role" required><option value="">${esc(tx('rolePick'))}</option>${
+    Object.entries(tx('roles') as Record<string, string>).map(([k, v]) => `<option value="${k}"${me.role === k ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>
+  ${field('adv-work', tx('work'), 'type="text" autocomplete="organization" maxlength="120" required', me.work)}`;
+const head = (title: string, links = '') => `<div class="ahead"><h2>${esc(title)}</h2><div class="links">${links}</div></div>`;
+const link = (act: string, label: string) => `<button type="button" class="lnk" data-do="${act}">${esc(label)}</button>`;
 
-async function ensureChat() {
-  if (chat) return;
-  const { AbstractChat, DefaultChatTransport } = await import('ai');
-  let saved: UIMessage[] = [];
-  try { saved = JSON.parse(sessionStorage.getItem(STORE) || '[]'); } catch (e) {}
-  // actions in a restored conversation already happened
-  for (const m of saved) for (const p of m.parts as any[]) if (p.toolCallId) applied.add(p.toolCallId);
-  const state = {
-    status: 'ready' as any, error: undefined as Error | undefined, messages: saved,
-    pushMessage(m: UIMessage) { this.messages = [...this.messages, m]; changed(); },
-    popMessage() { this.messages = this.messages.slice(0, -1); changed(); },
-    replaceMessage(i: number, m: UIMessage) { const a = [...this.messages]; a[i] = m; this.messages = a; changed(); },
-    snapshot: <T,>(x: T): T => structuredClone(x),
-  };
-  // status and error are set straight on the state object; watch them too
-  const watched = new Proxy(state, { set(o: any, k, v) { o[k] = v; if (k === 'status' || k === 'error') changed(); return true; } });
-  class Chat extends AbstractChat<UIMessage> {
-    constructor() {
-      super({
-        state: watched as any,
-        transport: new DefaultChatTransport({
-          api: '/api/radgiver',
-          prepareSendMessagesRequest: ({ messages }) => ({ body: { messages, screen: screenSnapshot() } }),
-        }),
-        onFinish: () => { try { sessionStorage.setItem(STORE, JSON.stringify(state.messages.slice(-30))); } catch (e) {} },
-      });
-    }
+function pageHtml(): string {
+  switch (page) {
+    case 'load': return head(tx('title')) + `<p class="lead">${esc(tx('loading'))}</p>`;
+    case 'down': return head(tx('title')) + `<p class="lead" role="status">${esc(said)}</p><button type="button" class="go" data-do="reload">${esc(tx('retry'))}</button>`;
+    case 'email': return head(tx('title')) + `<p class="lead">${esc(tx('inLead'))}</p><form data-form="email" novalidate>
+      ${field('adv-email', tx('inEmail'), 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254"', email)}
+      <button class="go" type="submit">${esc(tx('inSend'))}</button>${status()}</form>`;
+    case 'code': return head(tx('title')) + `<p class="lead">${esc(tx('codeSent', email))}</p><form data-form="code" novalidate>
+      ${field('adv-code', tx('codeLabel'), 'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"')}
+      <button class="go" type="submit">${esc(tx('codeGo'))}</button>${status()}</form>
+      <div class="links">${link('again', tx('codeAgain'))}${link('other', tx('codeOther'))}</div>`;
+    case 'join': return head(tx('joinHead')) + `<p class="lead">${esc(tx('joinLead'))}</p><form data-form="join" novalidate>${who()}
+      <label class="check"><input type="checkbox" id="adv-terms"><span>${esc(tx('terms'))}</span></label>${terms()}
+      <button class="go" type="submit">${esc(tx('joinGo'))}</button>${status()}</form>`;
+    case 'account': return head(tx('account'), link('chat', tx('back'))) + `<p class="lead">${esc(tx('signedAs', me.email))}</p><form data-form="account" novalidate>${who()}
+      <button class="go" type="submit">${esc(tx('save'))}</button>${status()}</form>${terms()}
+      <div class="links">${link('out', tx('signOut'))}${link('forget', tx('forget'))}</div>`;
+    case 'members': return head(tx('members'), link('chat', tx('back'))) + `<form data-form="invite" novalidate>
+      ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
+      <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${team ? membersHtml() : `<p class="lead">${esc(tx('loading'))}</p>`}`;
   }
-  chat = new Chat();
+  return '';
+}
+const day = (iso?: string) => iso ? new Date(iso).toLocaleDateString(S.lang === 'en' ? 'en-GB' : 'nb-NO', { day: 'numeric', month: 'short', year: 'numeric' }) : '–';
+const usd = (n = 0) => { const s = n.toFixed(2); return S.lang === 'en' ? s : s.replace('.', ','); };
+function membersHtml(): string {
+  return `<p class="note">${esc(tx('spent', usd(team!.month), team!.cap))}</p><div class="tblwrap"><table><thead><tr><th>${esc(tx('colWho'))}</th><th>${esc(tx('colSeen'))}</th><th class="num">${esc(tx('colAsked'))}</th><th class="num">${esc(tx('colUsd'))}</th></tr></thead><tbody>${
+    team!.members.map(m => `<tr><td><b>${esc(m.name || m.email)}</b><span class="sub">${esc(m.joined ? [m.email, (tx('roles') as any)[m.role!], m.work].filter(Boolean).join(', ') : tx('notYet'))}</span>
+      <span class="links">${m.joined ? '' : `<button type="button" class="lnk" data-do="resend" data-e="${esc(m.email)}">${esc(tx('resend'))}</button>`}${
+        m.email === me.email ? '' : `<button type="button" class="lnk" data-do="revoke" data-e="${esc(m.email)}">${esc(tx('revoke'))}</button>`}</span></td>
+      <td>${esc(day(m.seen))}</td><td class="num">${m.asked || 0}</td><td class="num">${usd(m.usd)}</td></tr>`).join('')}</tbody></table></div>`;
 }
 
+/* ---------- the conversation ---------- */
+
+function turnHtml(t: Turn, last: boolean): string {
+  const busy = last && !!running;
+  const src = t.sources.length ? `<div class="src"><span>${esc(tx('sources'))}</span><ol>${t.sources.map(s => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)} ↗</a></li>`).join('')}</ol></div>` : '';
+  const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${last && putBack ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
+  const err = t.error ? `<p class="said bad" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? `<button type="button" class="lnk" data-do="retry">${esc(tx('retry'))}</button>` : ''}</p>` : '';
+  return `<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div><div class="bot">${md(t.text)}${wishes}${busy ? '' : src}${err}${
+    busy ? `<p class="step">${esc(step || tx('thinking'))}</p>` : t.done && t.text ? `<button type="button" class="lnk copy" data-do="copy" data-i="${turns.indexOf(t)}">${esc(tx('copy'))}</button>` : ''}</div>`;
+}
+const chatHead = () => head(tx('title'), (turns.length ? link('fresh', tx('fresh')) : '') + (me.admin ? link('members', tx('members')) : '') + link('account', tx('account')));
+function chatHtml(): string {
+  const start = `<p class="lead">${esc(tx('hello'))}</p><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul class="tries" aria-labelledby="adv-try">${
+    (tx('examples') as string[]).map((x, i) => `<li><button type="button" data-do="try" data-i="${i}">${esc(x)}</button></li>`).join('')}</ul>`;
+  return `<div class="talk">${chatHead()}<div id="adv-log">${turns.length ? '' : start}</div></div>
+    <form data-form="ask" class="composer"><div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
+    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note">${esc(tx('note'))}</p></form>`;
+}
+const UP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
+const SQUARE = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>';
+
+export function redraw() {
+  const el = root();
+  el.classList.toggle('chatting', page === 'chat');
+  const typed = [...el.querySelectorAll<HTMLInputElement>('input[type=text], input[type=email]')].map(i => [i.id, i.value]);
+  el.innerHTML = `<div class="col">${page === 'chat' ? chatHtml() : `<div class="talk narrow">${pageHtml()}</div>`}</div>`;
+  for (const [id, v] of typed) { const i = document.getElementById(id) as HTMLInputElement | null; if (i && !i.value) i.value = v; }
+  if (page === 'chat') { drawAll(); grow(); }
+}
+function drawAll() {
+  const log = q('#adv-log')!;
+  if (turns.length) log.innerHTML = turns.map((t, i) => `<div class="turn">${turnHtml(t, i === turns.length - 1)}</div>`).join('') + (full && !running ? `<p class="note">${esc(tx('full'))}</p>` : '');
+  controls();
+  toEnd();
+}
+/** Only the answer being written changes while it comes. */
 let frame = 0;
-function changed() {
+function drawLast() {
   if (frame) return;
-  frame = requestAnimationFrame(() => { frame = 0; applyActions(); render(); });
+  frame = requestAnimationFrame(() => {
+    frame = 0;
+    const el = root().querySelector('.turn:last-child'), t = turns[turns.length - 1];
+    if (!el || !t || page !== 'chat') return;
+    const stay = atEnd();
+    el.innerHTML = turnHtml(t, true);
+    if (stay) toEnd();
+  });
+}
+const atEnd = () => { const el = q('.talk')!; return el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
+const toEnd = () => { const el = q('.talk'); if (el && turns.length) el.scrollTop = el.scrollHeight; };
+function controls() {
+  const b = q<HTMLButtonElement>('#adv-send'), i = q<HTMLTextAreaElement>('#adv-in');
+  if (!b || !i) return;
+  b.innerHTML = running ? SQUARE : UP;
+  b.setAttribute('aria-label', running ? tx('stop') : tx('send'));
+  b.title = running ? tx('stop') : tx('send');
+  b.disabled = !running && (!i.value.trim() || full);
+}
+function grow() {
+  const i = q<HTMLTextAreaElement>('#adv-in');
+  if (!i) return;
+  i.style.height = 'auto';
+  i.style.height = Math.min(i.scrollHeight + 2, 220) + 'px';
+}
+function warn(code: string) { const p = q('#adv-said'); if (p) p.textContent = code ? errorText(code) : ''; }
+
+const keep = () => { try { sessionStorage.setItem(STORE, JSON.stringify({ turns, history, full })); } catch (e) {} };
+function forgetChat() {
+  running?.abort();
+  turns = []; history = []; full = false; draft = ''; putBack = null;
+  try { sessionStorage.removeItem(STORE); } catch (e) {}
 }
 
-/* ---------- screen actions ---------- */
+const context = () => ({ lang: S.lang, average: S.myPoints == null ? null : S.myPoints / 10, home: S.home || null, wishes: S.choices.slice(0, 12).map(c => ({ f: c.f, s: c.s, k: c.k })) });
 
-const schoolOf = (f: string, s: string) => S.DATA?.schools.find(x => x.fylke === f && x.name === s) || null;
-const privOf = (f: string, s: string) => S.PRIV.find(x => x.fylke === f && x.name === s) || null;
-/** a school's address, public or private (a private school's sheet opens over the map) */
-const anyBySlug = (f: string, n: string): School | null =>
-  schoolBySlug(f, n) || S.PRIV.find(x => schoolPath(x) === `/${f}/${n}`) || null;
-const progOf = (s: School, k: string) => s.programs.find(p => progKeyMap(s).get(p) === k) || null;
-const wishIndex = (a: { f: string; s: string; k: string }) => S.choices.findIndex(c => c.f === a.f && c.s === a.s && c.k === a.k);
-function moveTo(i: number, to: number) {
-  while (i > to) moveChoice(i, -1), i--;
-  while (i < to) moveChoice(i, 1), i++;
+async function ask(text: string) {
+  const t: Turn = { ask: text, text: '', sources: [] };
+  turns.push(t);
+  const ac = running = new AbortController();
+  step = ''; putBack = null;
+  drawAll();
+  try {
+    const r = await post({ do: 'chat', text, history, context: context() }, ac.signal);
+    if (!r.ok || !r.body) {
+      const code = (await r.json().catch(() => ({}))).error || 'error';
+      if (code === 'out') { running = null; turns.pop(); draft = text; keep(); me = { in: false }; go('email'); return; }
+      t.error = code;
+    } else {
+      const read = r.body.pipeThrough(new TextDecoderStream()).getReader();
+      let rest = '';
+      for (;;) {
+        const { value, done } = await read.read();
+        const lines = (rest + (value || '')).split('\n');
+        rest = lines.pop()!;
+        for (const l of lines) if (l) event(t, JSON.parse(l));
+        if (done) break;
+      }
+      if (!t.done && !t.error) t.error = 'net';
+    }
+  } catch (e) { t.error = ac.signal.aborted ? 'stopped' : 'net'; }
+  if (running !== ac) return;       // a new conversation began meanwhile
+  running = null;
+  keep();
+  if (page === 'chat' && q('#adv-log')) drawAll();
+}
+function event(t: Turn, e: any) {
+  if (e.t === 'text') { t.text += e.d; step = ''; }
+  else if (e.t === 'step') step = (tx('steps') as Record<string, string>)[e.name] || '';
+  else if (e.t === 'cite') {
+    let n = t.sources.findIndex(s => s.url === e.url);
+    if (n < 0) n = t.sources.push({ url: e.url, title: e.title }) - 1;
+    if (!t.text.endsWith(`[${n + 1}](${e.url})`)) t.text += ` [${n + 1}](${e.url})`;
+  } else if (e.t === 'action') carryOut(t, e.action);
+  else if (e.t === 'error') t.error = e.code;
+  else if (e.t === 'done') { t.done = true; history.push(...e.append); full = e.full; }
+  drawLast();
+}
+/** The model filled in the site's wish list, because it was asked to. */
+function carryOut(t: Turn, a: any) {
+  if (a.type !== 'wishes') return;
+  const list = (a.wishes as { f: string; s: string; k: string }[]).filter(w => {
+    const s = S.DATA?.schools.find(x => x.fylke === w.f && x.name === w.s);
+    return s && s.programs.some(p => progKeyMap(s).get(p) === w.k);
+  });
+  if (!list.length) return;
+  const was = S.choices.slice(), pts = S.myPoints;
+  setChoices(list);
+  if (a.average) onPoints(fmtAvg(a.average * 10));
+  t.wishes = list.length;
+  putBack = () => { setChoices(was); onPoints(pts == null ? '' : fmtAvg(pts)); };
 }
 
-function applyActions() {
-  if (!chat) return;
-  for (const m of chat.messages as UIMessage[]) {
-    if (m.role !== 'assistant') continue;
-    for (const p of m.parts as any[]) {
-      if (!p.toolCallId || p.state !== 'output-available' || applied.has(p.toolCallId)) continue;
-      applied.add(p.toolCallId);
-      const a = p.output?.ok && p.output.action;
-      if (a) act(a, p.toolCallId);
+/* ---------- presses ---------- */
+
+const armed = new WeakSet<Element>();
+/** The first press asks, on the button itself; the second one does it. */
+function sure(b: HTMLElement, words: string): boolean {
+  if (armed.has(b)) return true;
+  armed.add(b);
+  b.textContent = words;
+  b.classList.add('sure');
+  return false;
+}
+async function onClick(ev: Event) {
+  const el = ev.target as HTMLElement, a = el.closest<HTMLAnchorElement>('a[data-school]');
+  if (a) {
+    const e = ev as MouseEvent, m = /^\/([^/]+)\/([^/]+)$/.exec(a.dataset.school!), s = m && anyBySlug(m[1], m[2]);
+    if (!s || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    ev.preventDefault();
+    openSide(s);
+    return;
+  }
+  const b = el.closest<HTMLButtonElement>('button[data-do]');
+  if (!b) return;
+  switch (b.dataset.do) {
+    case 'reload': { page = 'load'; redraw(); const r = await call({ do: 'me' }); if (r.error) { said = errorText(r.error); go('down'); } else enter(r); return; }
+    case 'again': await call({ do: 'code', email, lang: S.lang }); bad = false; said = tx('codeSent', email); redraw(); return;
+    case 'other': go('email'); return;
+    case 'chat': go('chat'); return;
+    case 'account': go('account'); return;
+    case 'members': team = null; go('members'); showTeam(await call({ do: 'members' })); return;
+    case 'out': await call({ do: 'out' }); leave(); return;
+    case 'forget': if (sure(b, tx('forgetSure')) && !(await call({ do: 'forget' })).error) leave(); return;
+    case 'resend': await invite(b.dataset.e!); return;
+    case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
+    case 'fresh': forgetChat(); running = null; go('chat'); return;
+    case 'undo': putBack?.(); putBack = null; b.parentElement!.textContent = tx('undone'); turns[turns.length - 1].wishes = 0; keep(); return;
+    case 'retry': { const t = turns.pop()!; ask(t.ask); return; }
+    case 'copy': copy(b); return;
+    case 'try': {
+      const i = q<HTMLTextAreaElement>('#adv-in')!;
+      i.value = draft = (tx('examples') as string[])[+b.dataset.i!];
+      grow(); controls(); i.focus();
     }
   }
 }
-
-function act(a: any, id: string) {
-  const s = a.f && (a.priv ? privOf(a.f, a.s) : schoolOf(a.f, a.s));
-  if (a.type === 'add' && s) {
-    const p = progOf(s, a.k);
-    if (!p || isChosen(s, p)) return;
-    toggleChoice(s, p);
-    const i = wishIndex(a);
-    if (i >= 0 && a.rank && a.rank - 1 < i) moveTo(i, a.rank - 1);
-    undo.set(id, () => { if (isChosen(s, p)) toggleChoice(s, p); });
-  } else if (a.type === 'remove') {
-    const before = S.choices.slice();
-    for (const w of a.items || []) {
-      const ws = schoolOf(w.f, w.s), p = ws && progOf(ws, w.k);
-      if (ws && p && isChosen(ws, p)) toggleChoice(ws, p);
+async function onSubmit(ev: Event) {
+  ev.preventDefault();
+  const f = ev.target as HTMLFormElement, kind = f.dataset.form, v = (id: string) => (q<HTMLInputElement>('#' + id)?.value || '').trim();
+  if (kind === 'ask') {
+    if (running) { running.abort(); return; }
+    const text = v('adv-in');
+    if (!text || full) return;
+    if (hasIdNumber(text)) { warn('idnumber'); return; }
+    if (text.length > MAX_TEXT) { warn('toolong'); return; }
+    warn('');
+    draft = ''; q<HTMLTextAreaElement>('#adv-in')!.value = ''; grow();
+    ask(text);
+    return;
+  }
+  const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = f.querySelector('.said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); } };
+  btn.disabled = true;
+  try {
+    if (kind === 'email') {
+      email = v('adv-email').toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { say(tx('inBadEmail')); return; }
+      const r = await call({ do: 'code', email, lang: S.lang });
+      if (r.error) say(r.error === 'email' ? tx('inBadEmail') : errorText(r.error)); else go('code');
+    } else if (kind === 'code') {
+      const r = await call({ do: 'verify', email, code: v('adv-code') });
+      if (r.error) say(r.error === 'code' ? tx('codeBad') : errorText(r.error)); else enter(r);
+    } else if (kind === 'join' || kind === 'account') {
+      const r = await call({ do: 'profile', name: v('adv-name'), role: v('adv-role'), work: v('adv-work'), terms: kind === 'account' || q<HTMLInputElement>('#adv-terms')!.checked });
+      if (r.error) say(r.error === 'profile' ? tx('joinBad') : errorText(r.error));
+      else if (kind === 'join') enter(r); else { me = r; say(tx('saved'), false); }
+    } else if (kind === 'invite') {
+      const e = v('adv-invite').toLowerCase();
+      if (!/^\S+@\S+\.\S+$/.test(e)) { say(tx('inBadEmail')); return; }
+      q<HTMLInputElement>('#adv-invite')!.value = '';
+      await invite(e);
     }
-    if (S.choices.length !== before.length) undo.set(id, () => setChoices(before));
-  } else if (a.type === 'move') {
-    const i = wishIndex(a);
-    if (i >= 0) { moveTo(i, a.rank - 1); undo.set(id, () => { const j = wishIndex(a); if (j >= 0) moveTo(j, i); }); }
-  } else if (a.type === 'open' && s) {
-    showSchool(s);
-  } else if (a.type === 'filter') {
-    const was = { fylke: S.mapFylke, cat: S.mapCat, view: S.view, near: S.near };
-    applyFilter(a);
-    undo.set(id, () => applyFilter({ ...was, near: was.near }));
-  } else if (a.type === 'points') {
-    const was = S.myPoints;
-    onPoints(String(a.avg).replace('.', ','));
-    undo.set(id, () => onPoints(was == null ? '' : fmtAvg(was)));
+  } finally { btn.disabled = false; }
+}
+async function invite(e: string) {
+  const r = await call({ do: 'invite', email: e, lang: S.lang });
+  bad = !!r.error || !r.sent;
+  said = r.error ? errorText(r.error) : r.sent ? tx('invited', e) : tx('inviteFail', e);
+  showTeam(r.error ? team : { ...team, ...r });
+}
+function showTeam(r: any) {
+  if (!r || r.error) { said = errorText(r?.error); bad = true; } else team = { month: 0, cap: 0, ...r };
+  if (page === 'members') redraw();
+}
+function onInput(ev: Event) {
+  if ((ev.target as HTMLElement).id !== 'adv-in') return;
+  draft = (ev.target as HTMLTextAreaElement).value;
+  warn(''); grow(); controls();
+}
+function onKey(ev: KeyboardEvent) {
+  // Enter sends where there is a keyboard with a Shift to start a new line; on a phone it is a new line
+  if ((ev.target as HTMLElement).id === 'adv-in' && ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing && matchMedia('(pointer: fine)').matches) {
+    ev.preventDefault();
+    if (!running) (ev.target as HTMLTextAreaElement).form!.requestSubmit();
   }
 }
-
-/** A school from the chat: the map flies to it, as a pick from search or a
-    wish does, and its sheet opens (on a phone the chat steps aside first). */
-function showSchool(s: School) {
-  if (phoneSheet()) closeChat();
-  if (s.lat && S.map && S.view === 'map') viewSchool(s, Math.max(mapZoom(), 10));
-  openSide(s);
+/** The answer as it stands on the page: with its tables where they are pasted
+    into a document or a mail, and as plain words where they are not. */
+async function copy(b: HTMLElement) {
+  const t = turns[+b.dataset.i!], html = md(t.text).replace(/href="\//g, `href="${location.origin}/`) + (t.sources.length ? `<p>${esc(tx('sources'))}:</p><ol>${t.sources.map(s => `<li><a href="${esc(s.url)}">${esc(s.title)}</a></li>`).join('')}</ol>` : '');
+  const text = t.text.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, l, u) => /^\d+$/.test(l) ? `(${l})` : u[0] === '/' ? l : `${l} (${u})`).replace(/\*\*/g, '')
+    + (t.sources.length ? `\n\n${tx('sources')}:\n${t.sources.map((s, i) => `${i + 1}. ${s.title}, ${s.url}`).join('\n')}` : '');
+  try {
+    await navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([html], { type: 'text/html' }), 'text/plain': new Blob([text], { type: 'text/plain' }) })]);
+  } catch (e) { try { await navigator.clipboard.writeText(text); } catch (e2) { return; } }
+  b.textContent = tx('copied');
+  setTimeout(() => { b.textContent = tx('copy'); }, 1600);
 }
-
-/** The filters as the panel's own controls set them; county first, since a
-    county without the programme widens the programme filter (onMapFylke). */
-function applyFilter(f: { fylke?: string; cat?: string; view?: string; near?: any }) {
-  if (f.fylke && f.fylke !== S.mapFylke) {
-    const sel = document.getElementById('map-fylke') as HTMLSelectElement | null;
-    if (sel) sel.value = f.fylke;
-    onMapFylke(f.fylke);
-  }
-  if (f.cat && f.cat !== S.mapCat) onMapCat(f.cat);
-  if (f.view && f.view !== S.view) setView(f.view);
-  if (f.near !== undefined) {
-    // the server sends a name; an undo sends the place it replaced
-    const p = typeof f.near === 'string' ? (f.near ? findPlaces(f.near, 1)[0] || null : null) : f.near;
-    if ((p?.name || null) !== (S.near?.name || null)) setNear(p);
-  }
-}
-
-/* ---------- drawing ---------- */
-
-// links the chat may print: a school's own page, and the official sites
-const OFFICIAL = ['vilbli.no', 'vigo.no', 'udir.no', 'utdanning.no', 'karriereveiledning.no', 'korspahalsen.no', '116111.no', 'mentalhelse.no'];
-function allowedHref(u: string): { href: string; school?: School } | null {
-  // a model sometimes spells a path with the name's own letters (ullern-videregående-skole)
-  const m = /^\/([^/\s]+)\/([^/\s]+)$/.exec(u);
-  if (m) {
-    let f = m[1], n = m[2];
-    try { f = decodeURIComponent(f); n = decodeURIComponent(n); } catch (e) { return null; }
-    const s = anyBySlug(slug(f), slug(n));
-    return s ? { href: schoolPath(s), school: s } : null;
-  }
-  let url: URL;
-  try { url = new URL(u); } catch (e) { return null; }
-  if (url.protocol !== 'https:') return null;
-  const host = url.hostname.replace(/^www\./, '');
-  const counties = (S.DATA?.counties || []).map(c => { try { return new URL(c.source).hostname.replace(/^www\./, ''); } catch (e) { return ''; } });
-  return [...OFFICIAL, ...counties].some(h => h && (host === h || host.endsWith('.' + h))) ? { href: url.href } : null;
-}
-
-function inline(txt: string): string {
-  let h = esc(txt);
-  h = h.replace(/\[([^\]]+)\]\(\s*([^)\s]+)\s*\)/g, (_, label, u) => {
-    // a model sometimes writes a path JSON-escaped: (\/oslo\/…)
-    const ok = allowedHref(u.replace(/&amp;/g, '&').replace(/\\\//g, '/'));
-    if (!ok) return label;
-    return ok.school ? `<a href="${esc(ok.href)}" data-school="${esc(ok.href)}">${label}</a>`
-                     : `<a href="${esc(ok.href)}" target="_blank" rel="noopener">${label} ↗</a>`;
-  });
-  // a bare official address (https://www.vilbli.no) is a link too; an href
-  // or a link's own label follows `"` or `>`, so neither is matched again
-  h = h.replace(/(^|[\s(«])(https:\/\/[^\s<)»]*[^\s<)».,;:!?])/g, (all, pre, u) => {
-    const ok = allowedHref(u.replace(/&amp;/g, '&'));
-    return ok && !ok.school ? `${pre}<a href="${esc(ok.href)}" target="_blank" rel="noopener">${u} ↗</a>` : all;
-  });
-  h = h.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  h = h.replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>');
-  return h;
-}
-/** A small, safe Markdown: paragraphs, bullet and numbered lists, bold,
-    italics and the links allowedHref lets through. Everything else is text. */
-export function md(src: string): string {
-  const out: string[] = [];
-  let list: 'ul' | 'ol' | null = null, para: string[] = [];
-  const flushP = () => { if (para.length) out.push(`<p>${para.map(inline).join('<br>')}</p>`); para = []; };
-  const flushL = () => { if (list) out.push(`</${list}>`); list = null; };
-  for (const raw of src.replace(/\r/g, '').split('\n')) {
-    const line = raw.trimEnd();
-    const b = /^\s*[-*•]\s+(.*)$/.exec(line), n = /^\s*\d+[.)]\s+(.*)$/.exec(line), hd = /^#{1,4}\s+(.*)$/.exec(line);
-    if (b || n) {
-      flushP();
-      const want = b ? 'ul' : 'ol';
-      if (list !== want) { flushL(); out.push(`<${want}>`); list = want; }
-      out.push(`<li>${inline((b || n)![1])}</li>`);
-    } else if (!line.trim()) { flushP(); flushL(); }
-    else if (hd) { flushP(); flushL(); out.push(`<p><strong>${inline(hd[1])}</strong></p>`); }
-    else { flushL(); para.push(line); }
-  }
-  flushP(); flushL();
-  return out.join('');
-}
-
-function actionLine(p: any): string {
-  const o = p.output, a = o.action;
-  const s = a.f ? schoolOf(a.f, a.s) : null, pr = s && a.k ? progOf(s, a.k) : null;
-  const what = s ? `${s.name}${pr ? ' – ' + progName(pr) : ''}` : '';
-  const n = a.items?.length || 0, one = n === 1 && schoolOf(a.items[0].f, a.items[0].s);
-  const removed = a.all ? t('chatDidClear') : one ? t('chatDidRemove', `${one.name}${progOf(one, a.items[0].k) ? ' – ' + progName(progOf(one, a.items[0].k)!) : ''}`)
-    : t('chatDidRemoveN', n);
-  const shown = [a.fylke && (a.fylke === 'all' ? t('allFylker') : a.fylke), a.cat && (a.cat === 'all' ? t('allCats') : (CATS as any)[a.cat]?.[S.lang]),
-                 a.view && t(a.view === 'list' ? 'viewList' : 'viewMap'), a.near && t('chatNearFrom', a.near)].filter(Boolean).join(' · ');
-  const txt = a.type === 'add' ? t('chatDidAdd', a.rank, what) : a.type === 'remove' ? removed
-    : a.type === 'filter' ? t('chatDidFilter', shown)
-    : a.type === 'move' ? t('chatDidMove', what, a.rank) : a.type === 'open' ? t('chatDidOpen', what)
-    : t('chatDidPoints', fmtAvg(a.avg * 10));
-  const u = undo.has(p.toolCallId) ? `<button type="button" class="undo" data-undo="${esc(p.toolCallId)}">${esc(t('chatUndo'))}</button>` : '';
-  return `<div class="act"><span>✓ ${esc(txt)}</span>${u}</div>`;
-}
-
-function suggestions(): string[] {
-  const out: string[] = [];
-  if ($('side').classList.contains('open') && S.current) out.push(t('chatSugSchool', S.current.name));
-  if (S.choices.length) out.push(t('chatSugCheck'));
-  else out.push(t('chatSugList'));
-  out.push(S.myPoints != null ? t('chatSugFit') : t('chatSugHow'));
-  return out.slice(0, 3);
-}
-
-// #chat-log holds the messages and, after them, one thinking indicator that
-// stays in the page while the answer is worked out: three dots and the step
-// under way («Sammenligner skoler …»), which never flashes in and out
-let drawn = '';
-function logParts() {
-  const log = $('chat-log');
-  let msgs = log.querySelector<HTMLElement>('.msgs'), ind = log.querySelector<HTMLElement>('.typing');
-  if (!msgs || !ind) {
-    log.innerHTML = '<div class="msgs"></div><div class="msg bot typing" aria-hidden="true" hidden>'
-      + '<span class="dots"><span></span><span></span><span></span></span><span class="step"></span></div>';
-    msgs = log.querySelector<HTMLElement>('.msgs')!; ind = log.querySelector<HTMLElement>('.typing')!;
-    drawn = '';
-  }
-  return { msgs, ind };
-}
-const STEP_MIN_MS = 900;
-let stepShown = 0, stepTimer = 0;
-function working(on: boolean, last: UIMessage | undefined) {
-  const { ind } = logParts(), step = ind.querySelector<HTMLElement>('.step')!;
-  // the answer has begun once its last part is text with something in it
-  const parts = (last?.role === 'assistant' ? last.parts : []) as any[];
-  const tail = parts[parts.length - 1];
-  const show = on && !(tail?.type === 'text' && tail.text.trim());
-  ind.hidden = !show;
-  if (!show) { clearTimeout(stepTimer); step.textContent = ''; stepShown = 0; return; }
-  // the latest step with a label, kept on screen after the tool returns and
-  // until the next one has had its turn: a quick tool no longer blinks
-  let lbl = '';
-  for (const p of parts) if (p.type?.startsWith('tool-')) lbl = (t('chatTool') as Record<string, string>)[p.type.slice(5)] || lbl;
-  if (!lbl || lbl === step.textContent) return;
-  const wait = STEP_MIN_MS - (Date.now() - stepShown);
-  clearTimeout(stepTimer);
-  const put = () => { step.textContent = lbl; stepShown = Date.now(); };
-  if (!step.textContent || wait <= 0) put(); else stepTimer = window.setTimeout(put, wait);
-}
-
-function render() {
-  if (!chat) return;
-  const log = $('chat-log'), msgs = chat.messages as UIMessage[], status = chat.status;
-  const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-  const html: string[] = [];
-  if (!msgs.length) {
-    html.push(`<div class="msg bot"><p>${esc(t('chatHello'))}</p></div>`);
-    html.push(`<div class="sugs">${suggestions().map(s => `<button type="button" class="sug">${esc(s)}</button>`).join('')}</div>`);
-  }
-  msgs.forEach(m => {
-    if (m.role === 'user') {
-      const txt = m.parts.filter((p: any) => p.type === 'text').map((p: any) => p.text).join('\n');
-      html.push(`<div class="msg me">${esc(txt)}</div>`);
-      return;
-    }
-    const parts: string[] = [];
-    for (const p of m.parts as any[]) {
-      if (p.type === 'text' && p.text.trim()) parts.push(`<div class="txt">${md(p.text)}</div>`);
-      else if (p.type?.startsWith('tool-') && p.state === 'output-available' && p.output?.ok && p.output.action)
-        parts.push(actionLine(p));
-    }
-    if (parts.length) html.push(`<div class="msg bot">${parts.join('')}</div>`);
-  });
-  if (status === 'error') {
-    const e = String(chat.error?.message || '');
-    const key = /busy/.test(e) ? 'chatBusy' : /429|rate/.test(e) ? 'chatRate' : 'chatError';
-    html.push(`<div class="msg err" role="alert">${esc(t(key))} <button type="button" class="retry">${esc(t('chatRetry'))}</button></div>`);
-  }
-  // the messages are redrawn only when they change: a stream fires many events
-  // that change nothing visible, and each redraw restarted the dots' animation
-  const msgsEl = logParts().msgs, next = html.join('');
-  if (next !== drawn) { msgsEl.innerHTML = next; drawn = next; }
-  const streaming = status === 'submitted' || status === 'streaming';
-  working(streaming, msgs[msgs.length - 1]);
-  if (atBottom || status !== 'ready') log.scrollTop = log.scrollHeight;
-  const send = $('chat-send');
-  send.classList.toggle('stop', streaming);
-  send.setAttribute('aria-label', t(streaming ? 'chatStop' : 'chatSend'));
-  send.innerHTML = streaming
-    ? '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/></svg>'
-    : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>';
-  $('chat-new').hidden = !msgs.length;
-}
-
-function send(text: string) {
-  text = text.trim();
-  if (!text || !chat || Date.now() < busyUntil) return;
-  if (chat.status === 'submitted' || chat.status === 'streaming') return;
-  busyUntil = Date.now() + 400;
-  chat.sendMessage({ text });
-}
-
-function labels() {
-  $('chat-btn').setAttribute('aria-label', t('chatOpen'));
-  $('chat-btn').title = t('chatOpen');
-  $('chat-h').textContent = t('chatTitle');
-  $('chat-beta').textContent = t('chatBeta');
-  $('chat-x').setAttribute('aria-label', t('chatClose'));
-  $('chat-new').setAttribute('aria-label', t('chatNew'));
-  $('chat-new').title = t('chatNew');
-  ($('chat-in') as HTMLTextAreaElement).placeholder = t('chatPlaceholder');
-  $('chat-note').textContent = t('chatNote');
-  render();
-}
-
-// the endpoint exists only under `astro dev` (astro.config.mjs mounts it);
-// a build shows the chat only when it is built for a server that has one
-const ENABLED = (import.meta as any).env?.DEV || (import.meta as any).env?.PUBLIC_RADGIVER === '1';
-
-export function initRadgiver() {
-  if (!document.getElementById('chat')) return;
-  if (!ENABLED) { document.getElementById('chat')!.remove(); document.getElementById('chat-btn')?.remove(); return; }
-  labels();
-  new MutationObserver(labels).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  $('chat-btn').addEventListener('click', toggleChat);
-  $('chat-x').addEventListener('click', closeChat);
-  $('chat-new').addEventListener('click', () => {
-    if (!chat) return;
-    chat.stop?.();
-    chat.messages = [];
-    try { sessionStorage.removeItem(STORE); } catch (e) {}
-    render();
-    ($('chat-in') as HTMLTextAreaElement).focus();
-  });
-  const input = $('chat-in') as HTMLTextAreaElement;
-  const grow = () => { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 140) + 'px'; };
-  input.addEventListener('input', grow);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ($('chat-form') as HTMLFormElement).requestSubmit(); }
-    if (e.key === 'Escape') closeChat();
-  });
-  $('chat-form').addEventListener('submit', e => {
-    e.preventDefault();
-    if (chat && (chat.status === 'submitted' || chat.status === 'streaming')) { chat.stop(); return; }
-    send(input.value);
-    input.value = ''; grow();
-  });
-  $('chat-log').addEventListener('click', e => {
-    const el = (e.target as HTMLElement).closest('a, button') as HTMLElement | null;
-    if (!el) return;
-    if (el.classList.contains('sug')) { send(el.textContent || ''); return; }
-    if (el.classList.contains('retry')) { chat?.regenerate(); return; }
-    if (el.dataset.undo) { undo.get(el.dataset.undo)?.(); undo.delete(el.dataset.undo); render(); return; }
-    if (el.dataset.school) {
-      e.preventDefault();
-      const [, f, s] = el.dataset.school.split('/');
-      const school = anyBySlug(f, s);
-      if (school) showSchool(school);
-    }
-  });
-}
-

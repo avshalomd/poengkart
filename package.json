@@ -6,16 +6,15 @@
     "node": ">=22.12"
   },
   "dependencies": {
-    "@ai-sdk/openai": "^4.0.83",
+    "@anthropic-ai/sdk": "1.25.0",
     "@resvg/resvg-wasm": "2.6.2",
-    "ai": "^7.0.124",
     "astro": "7.3.3",
     "happy-dom": "20.14.5",
     "maplibre-gl": "6.10.0",
     "postcss": "8.5.28",
     "satori": "0.33.4",
     "supercluster": "9.1.0",
-    "zod": "^4.6.5"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
@@ -34,7 +33,7 @@
     "dev": "astro dev",
     "prebuild": "node tools/vendor-maplibre.mjs",
     "build": "astro build",
-    "postbuild": "node tools/minify-data.mjs && node tools/keep-live-assets.mjs",
+    "postbuild": "node server/build.mjs && node tools/minify-data.mjs && node tools/keep-live-assets.mjs",
     "preview": "astro preview",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
