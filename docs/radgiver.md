@@ -84,7 +84,7 @@ In Vercel, for Production:
 | Variable | What |
 |---|---|
 | `ANTHROPIC_API_KEY` | from the Console organization that holds the credit |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | set by connecting an Upstash Redis database from Vercel's Marketplace; without them the view says that it is not set up |
+| `DATABASE_URL` | set by connecting a Neon (Postgres) database from Vercel's Marketplace, to Production only; the table `radgiver` makes itself. Without it the view says that it is not set up |
 | `RESEND_API_KEY` | sends the mails; there already, for the feedback form |
 | `RADGIVER_FROM` | the sender, such as `Poengkart <post@poengkart.no>`. The domain has to be verified with Resend first: until then Resend delivers to the account's own address only |
 | `RADGIVER_ADMINS` | who may invite; `FEEDBACK_TO` when it is not set |
@@ -186,8 +186,12 @@ it can be wrong, and that the answers must be checked.
 - The conversations, on the person's own account, until they are deleted there or
   a year has passed. Deleting the account, or the owner withdrawing the access,
   deletes them. Nobody else sees them in the app, the owner included; whoever
-  has the key to the Redis database can read them. The log has error codes,
+  has the key to the database can read them. The log has error codes,
   never text.
+- The database is Neon's, in Frankfurt. What has run out is removed the next time
+  something is saved. On the free plan Neon can restore the database up to 6 hours
+  back ([plans](https://neon.com/docs/introduction/plans)), so what is deleted is
+  gone for good after that.
 - Anthropic processes the messages, deletes them within 30 days and does not
   train on them by default
   ([retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data)).

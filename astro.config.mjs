@@ -50,7 +50,7 @@ function radgiverDev() {
     apply: 'serve',
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
-      for (const k in env) if (/^(ANTHROPIC_API_KEY|RESEND_API_KEY|FEEDBACK_TO|FEEDBACK_FROM|RADGIVER_\w+|KV_REST_API_\w+|UPSTASH_\w+)$/.test(k)) process.env[k] ??= env[k];
+      for (const k in env) if (/^(ANTHROPIC_API_KEY|RESEND_API_KEY|FEEDBACK_TO|FEEDBACK_FROM|RADGIVER_\w+|DATABASE_URL)$/.test(k)) process.env[k] ??= env[k];
       server.middlewares.use('/api/radgiver', async (req, res) => {
         const ac = new AbortController();
         res.on('close', () => { if (!res.writableEnded) ac.abort(); });
