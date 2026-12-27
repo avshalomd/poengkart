@@ -53,7 +53,7 @@ test('a question is answered, and a school in the answer opens beside it', async
   await boot(page, '/radgiver');
   await page.locator('.tries button').first().click();
   await expect(page.locator('#adv-in')).not.toBeEmpty();
-  await page.keyboard.press('Enter');
+  await page.locator('#adv-send').click();     // on a phone Enter is a new line
   await expect(page.locator('#advisor td').nth(1)).toHaveText('45 %');
   await settled(page);
   expect(await serious(page)).toEqual([]);
