@@ -14,6 +14,7 @@
    change what an admin has. */
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
+import { TERMS } from '../web/src/advisor-shared.ts';
 import { codeMail, inviteMail, type Lang, type Mail, send } from './mail.ts';
 import { type Store, under } from './store.ts';
 import { dropTalks } from './talks.ts';
@@ -24,6 +25,8 @@ export interface Member {
   name?: string; role?: typeof ROLES[number]; work?: string;
   /** when they registered and accepted the terms */
   joined?: string;
+  /** which terms they accepted last (TERMS) */
+  terms?: string;
   seen?: string; usd?: number; asked?: number;
   /** dollars a month, where an admin has set a sum */
   credit?: number;
@@ -40,6 +43,8 @@ export const Email = z.string().trim().toLowerCase().max(254).pipe(z.email());
 export const owners = () => (process.env.RADGIVER_ADMINS || process.env.FEEDBACK_TO || '').split(/[,;\s]+/).map(s => s.toLowerCase()).filter(Boolean);
 export const isOwner = (email: string) => owners().includes(email);
 export const isAdmin = (m: Pick<Member, 'email' | 'admin'>) => !!m.admin || isOwner(m.email);
+/** Registered, and has accepted the terms as they stand now. */
+export const agreed = (m: Member) => !!m.joined && m.terms === TERMS;
 /** May this admin invite, change or remove a person with (or without) an admin's rights? */
 export const mayManage = (who: Member, target: Pick<Member, 'email' | 'admin'>) => isAdmin(who) && (isOwner(who.email) || !isAdmin(target));
 
@@ -126,4 +131,6 @@ export function setCookie(token: string | null, url: string): string {
 
 export const Profile = z.object({
   name: z.string().trim().min(2).max(80), role: z.enum(ROLES), work: z.string().trim().min(2).max(120), terms: z.literal(true),
+  /** the terms the page showed */
+  v: z.string().max(10).optional(),
 });

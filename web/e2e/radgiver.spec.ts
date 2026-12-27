@@ -61,6 +61,9 @@ test('an invited reader without the mail at hand signs in from the settings', as
   await expect(page.locator('#settings')).toBeHidden();
   await expect(page.locator('#view-adv')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#adv-email')).toBeFocused();
+  // beside the control panel or under it, never behind it
+  const [panel, words] = await Promise.all(['#panel', '#advisor h2'].map(s => page.locator(s).boundingBox()));
+  expect(words!.x >= panel!.x + panel!.width || words!.y >= panel!.y + panel!.height).toBe(true);
   await page.fill('#adv-email', 'kari@skole.no');
   await page.keyboard.press('Enter');
   await page.locator('#adv-code').fill('123456');

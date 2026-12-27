@@ -14,6 +14,10 @@ export const OFFICIAL = [
 ];
 export const isOfficial = (host: string) => { const h = host.toLowerCase(); return OFFICIAL.some(d => h === d || h.endsWith('.' + d)); };
 
+/** The day the terms (radgiver-text.ts) last changed in what they allow. Whoever
+    accepted older ones is asked again before the next question. */
+export const TERMS = '2026-12-27';
+
 /** Longest message one can write, in characters: room for a class of 40 with
     their wishes. */
 export const MAX_TEXT = 12_000;
