@@ -132,7 +132,7 @@ export function listFlags(rows: Row[], chances: (number | null)[] | null): strin
   if (cats.size > 3) flags.push('More than 3 different Vg1 utdanningsprogram, which vigo does not allow.');
   // one wish alone is a question about that wish, not a list
   if (rows.length < 2) return flags;
-  if (vg1.length && cats.size < 3) flags.push(`This pupil's list has only ${cats.size} different Vg1 utdanningsprogram (more schools with the same one do not help). The right to a place is to one of three applied for; with fewer, the pupil can be placed in one they did not choose.`);
+  if (vg1.length && cats.size < 3) flags.push(`This pupil's list has only ${cats.size} different Vg1 utdanningsprogram (more schools with the same one raise the chance of a place in it, but are not a second programme). The right to a place is to one of three applied for; with fewer, the pupil can be placed in one they did not choose. Say it without a paragraph or a link, unless find_rules gave you one.`);
   const counties = new Set(rows.map(r => r.s.fylke));
   if (counties.size > 1) flags.push('Schools in several counties: an applicant normally applies in the home county, and other counties take their own residents first.');
   for (const [f, max] of Object.entries(SCHOOLS_PER_PROGRAMME)) for (const c of cats) {
@@ -145,6 +145,18 @@ export function listFlags(rows: Row[], chances: (number | null)[] | null): strin
     if (chances.every((c, i) => c !== null && (!i || c >= chances[i - 1]!))) flags.push('The order is right as it is, the uncertain before the safe: do not advise moving a safer wish up.');
   }
   return flags;
+}
+
+/** The chance of at least one place, as a span. Its floor is the best single
+    wish. Its top counts the wishes as independent, which they are not (a hard
+    year hits all the schools): the page's «inntil», 10 to 20 points too high when
+    it is under 50 % (technical report, 7.5). */
+export function anyOf(known: number[]): string | undefined {
+  if (!known.length) return undefined;
+  const low = pct(Math.max(...known)), top = pct(1 - known.reduce((a, c) => a * (1 - c), 1));
+  if (low > CHANCE_CAP_PCT) return `over ${CHANCE_CAP_PCT} %`;
+  if (low === top) return `about ${low} %`;
+  return top > CHANCE_CAP_PCT ? `${low} % or more` : `between ${low} % (the best single wish) and ${top} %`;
 }
 
 type Obj = Record<string, unknown>;
@@ -246,12 +258,10 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
           const n = new Set(rows.map(r => r.p.category)).size, vg1 = rows.length > 1 && rows.every(r => r.p.level === 'Vg1');
           if (vg1 && n < 3) short.push(`${u.label} has ${n} and needs ${3 - n} more`);
           const known = (cs || []).filter((c): c is number => c !== null);
-          const any = known.length ? 1 - known.reduce((a, c) => a * (1 - c), 1) : null;
           return { label: u.label, average: u.average, home: at || undefined,
             wishes: got.map((r, i) => 's' in r ? { rank: i + 1, programme_id: programmeId((r as Row).p), school: (r as Row).s.name, link: siteLink((r as Row).s), programme: (r as Row).p.program, level: (r as Row).p.level, not_looked_up: variants(r as Row),
               ...wishChance((r as Row).s, (r as Row).p, u.average == null ? null : u.average * 10, at) } : { rank: i + 1, ...r }),
-            // counted as independent the figure is a ceiling, as on the page
-            at_least_one: any === null ? undefined : any * 100 > CHANCE_CAP_PCT ? `over ${CHANCE_CAP_PCT} %` : `${known.length > 1 ? 'up to' : 'about'} ${pct(any)} %`,
+            any_place: anyOf(known),
             without_figure: cs ? cs.length - known.length || undefined : undefined,
             flags: listFlags(rows, cs) };
         } catch (e) { if (e instanceof Miss) return { label: u.label, ...e.info }; throw e; }

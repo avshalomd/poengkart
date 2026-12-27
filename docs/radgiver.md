@@ -208,6 +208,14 @@ LIMIT hid it; «Voss gymnas» was looked up as another school; «Elektro og
 datateknologi, SK 3 år» was cut at its comma into two wishes, which gave a pupil a
 safe wish that was not there (`mend()` in `tools.ts`).
 
+After the launch: asked about three schools with the same programme, it said that
+they «count as one wish» and add nothing. It took the rule (a Vg1 list needs three
+programmes) for the chance, and our own words invited it. Every school adds to the
+chance, and Rogaland allows three per programme (its inntaksforskrift § 4). The
+instructions now keep the two apart, and `check_wishes` gives the chance of any
+place as a span, from the best single wish to the figure for independent wishes
+(cases D20 and D21).
+
 What remains: longer answers (an overview for a manager, a class list, a rule
 with several conditions) are where Haiku still goes wrong, about one in ten.
 The same question can get a good answer once and a weaker one the next time. The

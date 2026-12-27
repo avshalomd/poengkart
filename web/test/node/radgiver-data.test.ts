@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { AREA_LAW, chanceAt, countyFacts, data, findCategory, loadData, pct, resolveProgram, resolveSchool } from '../../../server/data.ts';
 import { loadRules } from '../../../server/rules.ts';
 import { database, planCost, programmeById, programmeId, query } from '../../../server/db.ts';
-import { type Action, findHome, listFlags, makeTools } from '../../../server/tools.ts';
+import { type Action, anyOf, findHome, listFlags, makeTools } from '../../../server/tools.ts';
 import { chanceOf, predFor } from '../../src/forecast';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -105,8 +105,15 @@ describe('the tools', () => {
     expect(r.different_utdanningsprogram_of_the_3_a_vg1_list_needs).toBe('A has 1 and needs 2 more; B has 1 and needs 2 more');
     expect(r.pupils[2].flags).toBeUndefined();
     expect(r.pupils[1].wishes.map((w: any) => !!w.error)).toEqual([false, true, false]);
-    expect(r.pupils[1].at_least_one).toMatch(/%$/);
+    expect(r.pupils[1].any_place).toMatch(/%$/);
     expect(r.pupils[2].error).toMatch(/Narnia/);
+  });
+  it('three schools with the same programme are more chances than one, and the span says how much', () => {
+    expect(anyOf([0.1, 0.13, 0.53])).toBe('between 53 % (the best single wish) and 63 %');
+    expect(anyOf([0.93, 0.78, 0.77])).toBe('93 % or more');         // the top is past the cap
+    expect(anyOf([0.98, 0.5])).toBe('over 95 %');
+    expect(anyOf([0.4])).toBe('about 40 %');
+    expect(anyOf([])).toBeUndefined();
   });
   it('one programme that was cut at its comma is one wish, and two programmes stay two', async () => {
     const s = data().schools.find(x => x.programs.some(p => p.program === 'Elektro og datateknologi, SK 3 år') && x.programs.some(p => p.program === 'Elektro og datateknologi'))!;
