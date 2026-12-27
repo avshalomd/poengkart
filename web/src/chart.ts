@@ -103,10 +103,10 @@ export function drawChart() {
   // grid + y labels
   for (const gy of ticks) {
     svg += `<line x1="${ML}" y1="${y(gy)}" x2="${W - MR}" y2="${y(gy)}" stroke="var(--line)" stroke-width="1"/>` +
-           `<text x="${ML - 6}" y="${y(gy) + 3}" font-size="10.5" fill="var(--ink-3)" text-anchor="end">${gy}</text>`;
+           `<text x="${ML - 6}" y="${y(gy) + 3}" font-size="12" fill="var(--ink-3)" text-anchor="end">${gy}</text>`;
   }
   years.forEach((yr, i) => {
-    svg += `<text x="${x(i)}" y="${H - 6}" font-size="10.5" fill="var(--ink-3)" text-anchor="middle">${yr.slice(2)}</text>`;
+    svg += `<text x="${x(i)}" y="${H - 6}" font-size="12" fill="var(--ink-3)" text-anchor="middle">${yr.slice(2)}</text>`;
   });
 
   const lineOf = (p, stroke, width, op) => {
@@ -132,7 +132,7 @@ export function drawChart() {
         svg += `<circle cx="${x(i)}" cy="${y(LO)}" r="4" fill="var(--surface-solid)" stroke="var(--ink-3)" stroke-width="1.6"/>`;
     });
     const l = numericLatest(p.values);
-    if (l) svg += `<text x="${x(years.indexOf(l[0])) - 8}" y="${Math.max(y(l[1]) - 9, MT - 3)}" font-size="11" font-weight="700" fill="var(--ink)" text-anchor="middle">${fmt(l[1])}</text>`;
+    if (l) svg += `<text x="${x(years.indexOf(l[0])) - 8}" y="${Math.max(y(l[1]) - 9, MT - 3)}" font-size="12" font-weight="700" fill="var(--ink)" text-anchor="middle">${fmt(l[1])}</text>`;
   } else {
     for (const p of series) svg += lineOf(p, 'var(--context)', 1.4, .55);
     svg += lineOf({ values: mid }, 'var(--accent)', 2.6, 1);
