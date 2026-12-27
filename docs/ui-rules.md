@@ -53,6 +53,11 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
 - Scrollbars are thin and grey. A headless browser hides them: look at a new
   scrolling box with `ignoreDefaultArgs: ['--hide-scrollbars']`.
 
+- Look at a change on a 320px phone, on a phone held sideways (667x331) and at
+  Ekstra stor, in both languages. The control card, an opened legend and the
+  figure just typed have to be whole there, and no label breaks inside a word.
+- A dialog's title and ✕ stay in sight while it scrolls.
+
 ## Order
 
 - The reader's own answer first (the chance), then the threshold, then the
