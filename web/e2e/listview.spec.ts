@@ -67,3 +67,13 @@ test('the list keeps three layouts, at the 1068 and 1582 thresholds', async ({ p
     }, { message: `beside at ${w}px` }).toBe(beside);
   }
 });
+
+// where a scrollbar takes room (Windows, a Mac with a mouse), 3px of overhang
+// drew two of them across the control card; a headless browser hides them
+test('the control card above the table is no scroll container', async ({ page }) => {
+  await boot(page);
+  await page.click('#view-list');
+  await expect(page.locator('body')).toHaveClass(/lv-stack/);
+  const o = await page.locator('#panel').evaluate(e => { const s = getComputedStyle(e); return [s.overflowX, s.overflowY]; });
+  expect(o).toEqual(['visible', 'visible']);
+});
