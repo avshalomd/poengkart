@@ -21,7 +21,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :root[data-font="xl"] main { zoom: 1.3; }
 * { box-sizing: border-box; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-3) 55%, transparent) transparent; }
 body { margin: 0; background: var(--page); color: var(--ink);
-       font: 16px/1.5 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+       font: 16px/1.5 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+       text-rendering: geometricPrecision; }   /* as in the app: some systems snap each letter to a whole pixel */
 /* the list's own 860px of content, so a county page and the list stand in one column */
 main { max-width: 900px; margin: 0 auto; padding: 16px 20px 48px; }
 a { color: var(--link); text-underline-offset: 3px; }

@@ -11,7 +11,7 @@ const start = async (page: Page, [width, height]: readonly [number, number], pre
   await page.addInitScript(p => { for (const k in p) localStorage.setItem(k, p[k]); }, prefs);
   await boot(page, path);
 };
-const average = async (page: Page, v = '4,25') => { await page.fill('#my-points', v); await page.press('#my-points', 'Enter'); await expect(page.locator('#legend')).toHaveClass(/chance/); };
+const average = async (page: Page, v = '4,25') => { await page.fill('#my-points', v); await page.press('#my-points', 'Enter'); await expect(page.locator('#legend')).toHaveClass(/by-chance/); };
 
 for (const size of SIZES) for (const lang of ['no', 'en']) {
   test(`every setting keeps to one line at ${size[0]} ${lang}`, async ({ page }) => {
@@ -135,3 +135,31 @@ for (const [font, px] of [['', 24], ['xl', 31]] as const) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   });
 }
+
+test('the legend stands as wide as the control card, with an average too', async ({ page }) => {
+  await start(page, SIZES[2]);
+  const edges = (id: string) => page.locator(id).evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.right)]; });
+  expect(await edges('#legend')).toEqual(await edges('#panel'));
+  await average(page);
+  expect(await edges('#legend')).toEqual(await edges('#panel'));
+});
+
+test('sideways the list has the note under its fields on one line', async ({ page }) => {
+  await start(page, [750, 340]);
+  await average(page);
+  await page.locator('#view-list').tap();
+  await expect(page.locator('#listview')).toBeVisible();
+  const h = await page.locator('#pts-note').evaluate((e) => e.getBoundingClientRect().height);
+  expect(h).toBeLessThan(20);
+  const left = (id: string) => page.locator(id).evaluate((e) => Math.round(e.getBoundingClientRect().left));
+  expect(Math.abs(await left('#pts-note') - await left('#map-fylke'))).toBeLessThanOrEqual(1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+for (const lang of ['no', 'en']) test(`the note and «Hvor bor du?» share a line at 390 ${lang}`, async ({ page }) => {
+  await start(page, SIZES[1], { 'pk-lang': lang });
+  await average(page);
+  const mid = (id: string) => page.locator(id).evaluate((e) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; });
+  await expect(page.locator('#home-row .homesel, #home-row button').first()).toBeVisible();
+  expect(Math.abs(await mid('#pts-note') - await mid('#home-row'))).toBeLessThan(6);
+});

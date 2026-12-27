@@ -606,6 +606,8 @@
     #listview .meter { display: block; width: 100%; max-width: 84px; height: 4px; margin-top: 2px; }
     #listview .ch-cell .of { white-space: normal; line-height: 1.25; }
     #listview .ch-cell .n { display: none; }
+    /* «Lite sannsynlig» on one line where a current iPhone has the room: a line less in every row */
+    @media (min-width: 390px) { :root:not([data-font]) #listview .ch-cell .of { white-space: nowrap; } }
     /* larger text: a school's name breaks at a syllable before the chance is pushed off the screen */
     :root[data-font] #listview .sc { hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere;
       hyphenate-limit-chars: 13 6 4; -webkit-hyphenate-limit-before: 6; -webkit-hyphenate-limit-after: 4; }   /* not «vi-deregående» */
@@ -787,6 +789,7 @@
   :is(.ctx, .how) > summary::before { display: inline-block; vertical-align: middle; }
   :is(.more, .ctx, .how) > summary::before { content: ''; width: 5px; height: 5px; border-right: 1.5px solid currentColor;
                             border-bottom: 1.5px solid currentColor; transform: rotate(-45deg); margin: 0 2px 1px 1px; }
+  :is(.ctx, .how) > summary::before { margin-right: 7px; }
   :is(.more, .ctx, .how)[open] > summary::before { transform: rotate(45deg); margin-bottom: 3px; }
   .more > summary .lt { display: none; }
   .more[open] > summary .lt { display: inline; }
@@ -1839,7 +1842,9 @@
   @media (max-width: 560px), (max-height: 480px) {
     /* with an average the title takes the line, and the level's switch belongs on
        it. That the counties' intakes differ is the first thing under «Vis mer» */
-    #legend.chance .round.mixed { display: none; }
+    #legend.by-chance .round.mixed { display: none; }
+    /* sideways: the English title and the level's switch on one line */
+    @media (min-width: 640px) { #legend.by-chance { width: 344px; } }
   }
   @media (max-height: 325px) { #panel { padding-top: 7px; } }   /* 320px: the line under the fields ended 4px down in the card's fade */
   @media (max-height: 480px) and (min-width: 561px) {
@@ -1953,6 +1958,13 @@
     /* the error note wraps inside the field rather than widening it, which
        would shift both selects while the reader types */
     body.lv-stack #panel #pts-note { width: 0; min-width: 100%; }
+    /* and held sideways the notes lie under all three fields, as on the map: under
+       the field alone they ran to three lines and took a row of the list */
+    @media (max-height: 480px) {
+      body.lv-stack #panel :is(#pts-note, #home-row) { position: relative; width: var(--fields, 100%); min-width: 0; margin-left: calc(100% - var(--fields, 100%)); }
+      body.lv-stack #panel #pts-note:not(.bad) + #home-row { margin-top: calc(-1.4 * 12px); text-align: end; pointer-events: none; }
+      body.lv-stack #panel #home-row .homesel { pointer-events: auto; }
+    }
     body.lv-stack #panel #cat-note { order: 4; flex: 0 0 100%; margin-top: 6px; min-height: 0; }
     body.lv-stack #panel #cat-note:empty { display: none; }
     /* Across 1000px one wish per line put each ✕ half a screen from the name

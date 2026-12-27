@@ -11,7 +11,7 @@ import { homeLines, homeSelect } from './homeui';
 import { standing } from './home';
 import { queryParts, schoolFromUrl, schoolUrl, setDocHead, setUrlSchool, syncUrl } from './router';
 import { privateHtml, privMetaHtml, privProgrammes } from "./private";
-import { phoneSheet } from './layout';
+import { layControls, phoneSheet } from './layout';
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
@@ -95,6 +95,7 @@ export function listLayout() {
   for (const k of ['wide', 'split', 'thin']) c.toggle('lv-' + k, lv === k);
   c.toggle('lv-stack', lv === 'split' || lv === 'thin');
   if (snap) { void document.body.offsetWidth; c.remove('snap'); }
+  if (lv && S.DATA) layControls();   // the notes under the points field take the card's new width
   if (anchor) {
     const sc = document.getElementById(now === 'wide' ? 'listview' : 'app')!;
     sc.scrollTop += (anchor.getBoundingClientRect().top - anchorTop) / (parseFloat(getComputedStyle(sc).zoom) || 1);

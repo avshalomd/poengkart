@@ -97,7 +97,7 @@ export function levelChip() {
 export function renderLegend() {
   const rounds = [...new Set(visibleSchools().map(s => s.round).filter(Boolean))];
   const anyUnknown = visibleSchools().some(s => !s.round);
-  document.getElementById('legend')!.classList.toggle('chance', chanceMode());
+  document.getElementById('legend')!.classList.toggle('by-chance', chanceMode());
   document.getElementById('legend-title')!.innerHTML =
     // the title is short; what the colour stands for in full is its tip
     `<span class="tipped" title="${esc(t(chanceMode() ? 'legendChanceTip' : 'legendAllTip'))}">` +

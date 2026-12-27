@@ -667,7 +667,7 @@ export const T = {
   ptsBridgeTip: { no: 'Poenggrensene er oppgitt i karakterpoeng: karaktersnittet ganger ti.',
                   en: 'Thresholds are given in grade points: the grade average times ten.' },
   ptsBridge: { no: (a, p) => `${a} i snitt tilsvarer ${p} karakterpoeng.`,
-               en: (a, p) => `An average of ${a} corresponds to ${p} grade points.` },
+               en: (a, p) => `A ${a} average equals ${p} grade points.` },
   // the forecast under each chance: what the percentage is measured against
   fcLine: { no: (y, m, s) => `Forventet poenggrense ${schoolYear(y)}: ca.\u00a0${m}\u00a0±\u00a0${s}`,
             en: (y, m, s) => `Expected threshold ${schoolYear(y)}: about ${m}\u00a0±\u00a0${s}` },
