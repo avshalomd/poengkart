@@ -1,5 +1,6 @@
 /* The two mails the rådgiver view sends: the invitation and the sign-in code.
-   Resend delivers them, as it does the feedback form's (api/feedback.js). Its
+   Resend delivers them, as it does the feedback form's (api/feedback.js), but
+   from another account, where poengkart.no is verified. Resend's
    shared onboarding@resend.dev address reaches the account's owner only, so
    inviting others takes a sender on poengkart.no (RADGIVER_FROM). That address
    has no mailbox, so an answer goes to RADGIVER_REPLY_TO. */
@@ -55,9 +56,9 @@ export const codeMail = (lang: Lang, code: string): Mail => lang === 'en' ? {
 /** Send, and say whether the provider took it. On a developer's machine
     without a key the mail is printed instead. */
 export async function send(to: string, m: Mail): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
+  const key = process.env.INVITES_RESEND_API_KEY;
   if (!key) {
-    if (process.env.VERCEL) { console.error('[radgiver] RESEND_API_KEY is not set'); return false; }
+    if (process.env.VERCEL) { console.error('[radgiver] INVITES_RESEND_API_KEY is not set'); return false; }
     console.log(`\n--- mail to ${to} ---\n${m.subject}\n\n${m.text}\n---`);
     return true;
   }
