@@ -199,6 +199,8 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
   #advisor .hello h2:not(.name) { font-size: 24px; }
 }
 /* a phone held sideways, or with its keyboard up: the box and the answer need the room */
+/* on a phone a warning takes the examples' place, not the beta notice's */
+@media (max-width: 480px) { #advisor .hello:has(#adv-said:not(:empty)) .tries { display: none; } }
 /* the smallest phones: the beta notice needs the room more than the introduction */
 @media (max-width: 480px) and (max-height: 600px) { #advisor .hello .lead { display: none; } }
 @media (max-height: 480px) { #advisor .composer .note:not(.edit), #advisor .hello .tries { display: none; } }

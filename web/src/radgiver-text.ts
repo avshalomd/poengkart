@@ -79,6 +79,7 @@ export const TX = {
   pupil: { no: 'Elev', en: 'Pupil' },
   namesTitle: { no: 'Navnet ser ut til å vise hvem noen er. Velg et annet.', en: 'The name seems to show who somebody is. Choose another.' },
   fresh: { no: 'Ny samtale', en: 'New conversation' },
+  talk: { no: 'Samtalen', en: 'The conversation' },
   you: { no: 'Du spurte', en: 'You asked' },
   copy: { no: 'Kopier svaret', en: 'Copy the answer' },
   copied: { no: 'Kopiert', en: 'Copied' },

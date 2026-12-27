@@ -284,7 +284,7 @@ const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('t
 function chatHtml(): string {
   const fresh = !cur.turns.length;
   return `<div class="bar0">${round('list', 'menu', tx('talks'))}<h2 class="name">${esc(fresh ? '' : cur.title)}</h2>${round('fresh', 'plus', tx('fresh'), fresh ? ' disabled' : '')}</div>
-    <div class="talk"><div id="adv-log">${fresh ? hello() : ''}</div></div>
+    <div class="talk" tabindex="0" role="region" aria-label="${esc(tx('talk'))}"><div id="adv-log">${fresh ? hello() : ''}</div></div>
     <form data-form="ask" class="composer"><button type="button" class="ico toend" data-do="down" aria-label="${esc(tx('down'))}" title="${esc(tx('down'))}" hidden>${ICON.down}</button>
     <p class="note edit" ${editing < 0 ? 'hidden' : ''}>${esc(tx('editing'))} ${link('unedit', tx('cancel'))}</p>
     <div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
