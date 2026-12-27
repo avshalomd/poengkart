@@ -21,6 +21,7 @@ export const TX = {
 
   /* the first visit */
   joinHead: { no: 'Velkommen', en: 'Welcome' },
+  joinAgain: { no: 'Vilkårene er endret siden sist: Samtalene brukes nå til å forbedre Rådgiver. Les vilkårene, og godta dem for å gå videre.', en: 'The terms have changed since last time: conversations are now used to improve Advisor. Read the terms, and accept them to go on.' },
   joinLead: { no: 'Fortell hvem du er, så er du i gang.', en: 'Tell us who you are, and you are ready.' },
   name: { no: 'Navn', en: 'Name' },
   role: { no: 'Rolle', en: 'Role' },
@@ -36,12 +37,14 @@ export const TX = {
     no: ['Rådgiver er i beta. Det er en KI som svarer ut fra databasen til Poengkart, regelverket og offisielle nettsider. Den kan ta feil, så sjekk svarene før du bruker dem. Sjansene er prognoser og ikke løfter om plass. Inntakskontoret i fylket avgjør hvem som får plass.',
       'Tilgangen er personlig. Ikke skriv navn, fødselsnummer, diagnoser eller annet som kan vise hvem en elev er. Bruk Elev A, Elev B og så videre. Hvert spørsmål sjekkes før det lagres eller besvares, først på siden og så av KI-en, og stoppes hvis det ser ut til å vise hvem noen er. Sjekken finner ikke alt, så ansvaret er ditt.',
       'Poengkart lagrer e-postadressen din, navn, rolle, arbeidssted, når du sist var inne, og hvor mye bruken din har kostet. Samtalene lagres på kontoen din, slik at du finner dem igjen på andre maskiner. Du kan slette dem én og én eller alle på en gang. En samtale du ikke har skrevet i på et år, slettes av seg selv.',
-      'Meldingene behandles av Anthropic, som lager modellen Claude, og blir lagret der i inntil 30 dager. De brukes ikke til å trene modeller. E-posten sendes gjennom Resend.',
+      'Samtalene brukes til å forbedre Rådgiver. De som driver Poengkart, og KI-verktøyene de bruker, kan lese dem for å finne feil og vurdere svarene. De ser rollen din, men ikke navnet eller e-postadressen din, så lenge du ikke skriver dem i samtalen.',
+      'Meldingene behandles av Anthropic, som lager modellen Claude, når Rådgiver svarer. Der blir de lagret i inntil 30 dager, og de brukes ikke til å trene modeller. E-posten sendes gjennom Resend.',
       'Du kan slette kontoen din når du vil, under Konto. Da slettes alt Poengkart har lagret om deg.'],
     en: ['Advisor is a beta. It is an AI that answers from Poengkart’s database, the regulations and official websites. It can be wrong, so check its answers before you use them. The chances are forecasts and no promise of a place. The county’s admission office decides who gets one.',
       'Your access is personal. Do not write names, national identity numbers, diagnoses or anything else that shows who a pupil is. Use Pupil A, Pupil B and so on. Every question is checked before it is saved or answered, first on the page and then by the AI, and is stopped if it seems to show who somebody is. The check does not find everything, so the responsibility is yours.',
       'Poengkart stores your email address, name, role, workplace, when you were last here and what your use has cost. Your conversations are saved on your account, so that you find them again on another machine. You can delete them one by one or all at once. One you have not written in for a year is deleted by itself.',
-      'Messages are processed by Anthropic, which makes the Claude model, and are kept there for up to 30 days. They are not used to train models. Mail is sent through Resend.',
+      'Conversations are used to improve Advisor. Those who run Poengkart, and the AI tools they use, can read them to find faults and judge the answers. They see your role, but not your name or email address, as long as you do not write them in the conversation.',
+      'Messages are processed by Anthropic, which makes the Claude model, when Advisor answers. They are kept there for up to 30 days and are not used to train models. Mail is sent through Resend.',
       'You can delete your account at any time, under Account. That deletes everything Poengkart has stored about you.'],
   },
   joinGo: { no: 'Kom i gang', en: 'Get started' },
@@ -175,6 +178,18 @@ export const TX = {
   resend: { no: 'Send på nytt', en: 'Send again' },
   revoke: { no: 'Fjern tilgangen', en: 'Remove access' },
   revokeSure: { no: 'Ja, fjern tilgangen', en: 'Yes, remove access' },
+  /* the owners' key for reading conversations (server/review.ts) */
+  keyHead: { no: 'Lesetilgang til samtalene', en: 'Reading access to the conversations' },
+  keyWhat: { no: 'Med en nøkkel kan verktøyet du feilsøker med, lese samtalene uten navn og e-postadresser. Den kan ikke endre eller slette noe.', en: 'With a key, the tool you debug with can read the conversations, without names and email addresses. It cannot change or delete anything.' },
+  keyMake: { no: 'Lag en nøkkel', en: 'Make a key' },
+  keyNew: { no: 'Lag en ny', en: 'Make a new one' },
+  keyNewSure: { no: 'Ja, lag en ny og steng den gamle', en: 'Yes, make a new one and close the old' },
+  keyDrop: { no: 'Slett nøkkelen', en: 'Delete the key' },
+  keyDropSure: { no: 'Ja, slett nøkkelen', en: 'Yes, delete the key' },
+  keyOnce: { no: 'Kopier nøkkelen nå. Den vises bare denne ene gangen.', en: 'Copy the key now. It is shown only this once.' },
+  keyLabel: { no: 'Nøkkelen', en: 'The key' },
+  keyCopy: { no: 'Kopier', en: 'Copy' },
+  keyUsed: { no: (made, used, n) => `Laget ${made}. ${n ? `Brukt ${n} ${n === 1 ? 'gang' : 'ganger'}, sist ${used}.` : 'Ikke brukt ennå.'}`, en: (made, used, n) => `Made ${made}. ${n ? `Used ${n} ${n === 1 ? 'time' : 'times'}, last ${used}.` : 'Not used yet.'}` },
 } satisfies Record<string, { no: any; en: any }>;
 
 type Key = keyof typeof TX;

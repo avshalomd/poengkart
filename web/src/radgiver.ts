@@ -7,7 +7,7 @@
    The conversations are kept on the reader's account (server/talks.ts). Those
    opened or begun here are also in `open`, each with its own request, so an
    answer goes on coming while the reader looks at another conversation. */
-import { firstWords, MAX_TEXT, take, type TalkInfo, type Turn } from './advisor-shared';
+import { firstWords, MAX_TEXT, take, TERMS, type TalkInfo, type Turn } from './advisor-shared';
 import { onPoints, progKeyMap, setChoices } from './chance';
 import { anyBySlug, md, sofar } from './chatmd';
 import { esc, fmtAvg } from './helpers';
@@ -36,7 +36,7 @@ let cur = blank(), draft = '', editing = -1;
 const open = new Map<string, Talk>();
 let list: TalkInfo[] | null = null, find = '', menu = '', naming = '', badName = '';
 let swap = '';      // the question with letters for the names that were found in it
-let team: { members: Member[]; month: number; cap: number; usual: number } | null = null, pay = '';
+let team: { members: Member[]; month: number; cap: number; usual: number; key?: { made: string; used?: string; n: number } | null; secret?: string } | null = null, pay = '';
 let putBack: { t: Turn; go: () => void } | null = null;
 
 const post = (body: object, signal?: AbortSignal) => fetch('/api/radgiver', { method: 'POST', signal, headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
@@ -163,7 +163,7 @@ function pageHtml(): string {
       ${field('adv-code', tx('codeLabel'), 'type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8"')}
       <button class="go" type="submit">${esc(tx('codeGo'))}</button>${status()}</form>
       <div class="links">${link('again', tx('codeAgain'))}${link('other', tx('codeOther'))}</div>`;
-    case 'join': return head(tx('joinHead')) + `<p class="lead">${esc(tx('joinLead'))}</p><form data-form="join" novalidate>${who()}
+    case 'join': return head(tx('joinHead')) + `<p class="lead">${esc(tx(me.name ? 'joinAgain' : 'joinLead'))}</p><form data-form="join" novalidate>${who()}
       <label class="check"><input type="checkbox" id="adv-terms"><span>${esc(tx('terms'))}</span></label>${terms()}
       <button class="go" type="submit">${esc(tx('joinGo'))}</button>${status()}</form>`;
     case 'talks': return head(tx('talks'), link('chat', tx('back'))) + talksHtml();
@@ -174,7 +174,7 @@ function pageHtml(): string {
     case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))}</p>` : `<form data-form="invite" novalidate>
       ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
       ${access('adv-new', false, team.usual)}
-      <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}`);
+      <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}${me.owner ? keyHtml() : ''}`);
   }
   return '';
 }
@@ -197,6 +197,15 @@ function membersHtml(): string {
       ${m.can ? `<span class="links">${act('change', m.email, tx('change'))}${m.joined ? '' : act('resend', m.email, tx('resend'))}${m.owner ? '' : act('revoke', m.email, tx('revoke'))}</span>` : ''}</td>
       <td data-l="${esc(tx('colSeen'))}">${esc(day(m.seen))}</td><td class="num" data-l="${esc(tx('colAsked'))}">${m.asked || 0}</td><td class="num" data-l="${esc(tx('colUsd'))}">${esc(tx('ofCredit', usd(m.mon), usd(m.credit)))}</td></tr>${
       pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
+}
+
+/** An owner's key to the conversations: made, shown once, closed again. */
+function keyHtml(): string {
+  const k = team!.key, s = team!.secret;
+  return `<h3 class="lead">${esc(tx('keyHead'))}</h3><p class="note" style="margin-bottom:8px">${esc(tx('keyWhat'))}</p>${
+    s ? `<input id="adv-key" type="text" readonly aria-label="${esc(tx('keyLabel'))}" value="${esc(s)}"><p class="note" role="status" style="margin:8px 0">${esc(tx('keyOnce'))}</p>`
+      : k ? `<p class="note">${esc(tx('keyUsed', day(k.made), day(k.used), k.n))}</p>` : ''}
+    <div class="links">${s ? link('keycopy', tx('keyCopy')) : ''}${k ? link('keynew', tx('keyNew')) + link('keydrop', tx('keyDrop')) : link('keymake', tx('keyMake'))}</div>`;
 }
 
 /* ---------- the list of conversations ---------- */
@@ -438,6 +447,8 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
         q('#adv-in')?.focus();
         return;
       }
+      // the terms changed while this page was open: the question waits in the box
+      if (code === 'profile') { c.turns = before; c.title = name; c.run = null; draft = text; await enter({ ...me, joined: false }); return; }
       if (code === 'out') { forget(); draft = text; me = { in: false }; go('email'); return; }
       t.error = code;
     } else {
@@ -523,6 +534,11 @@ async function onClick(ev: Event) {
     case 'resend': await invite(b.dataset.e!); return;
     case 'change': pay = pay === b.dataset.e ? '' : b.dataset.e!; said = ''; redraw(); q('#adv-set-usd')?.focus(); return;
     case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
+    case 'keymake': case 'keynew':
+      if (b.dataset.do === 'keynew' && !sure(b, tx('keyNewSure'))) return;
+      showTeam(await call({ do: 'key' })); q<HTMLInputElement>('#adv-key')?.select(); return;
+    case 'keydrop': if (sure(b, tx('keyDropSure'))) showTeam(await call({ do: 'key', drop: true })); return;
+    case 'keycopy': try { await navigator.clipboard.writeText(team!.secret!); b.textContent = tx('copied'); } catch (e) { q<HTMLInputElement>('#adv-key')?.select(); } return;
     // the conversations
     case 'fresh': enterTalk(blank()); return;
     case 'talk': await show(id); return;
@@ -599,7 +615,7 @@ async function onSubmit(ev: Event) {
       const r = await call({ do: 'verify', email, code: v('adv-code') });
       if (r.error) say(r.error === 'code' ? tx('codeBad') : errorText(r.error)); else await enter(r);
     } else if (kind === 'join' || kind === 'account') {
-      const r = await call({ do: 'profile', name: v('adv-name'), role: v('adv-role'), work: v('adv-work'), terms: kind === 'account' || q<HTMLInputElement>('#adv-terms')!.checked });
+      const r = await call({ do: 'profile', name: v('adv-name'), role: v('adv-role'), work: v('adv-work'), terms: kind === 'account' || q<HTMLInputElement>('#adv-terms')!.checked, v: TERMS });
       if (r.error) say(r.error === 'profile' ? tx('joinBad') : errorText(r.error));
       else if (kind === 'join') await enter(r); else { me = r; say(tx('saved'), false); }
     } else if (kind === 'change') {

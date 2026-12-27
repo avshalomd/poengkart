@@ -45,6 +45,7 @@
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
     "test:watch": "vitest",
-    "eval:radgiver": "tsx evals/run.ts"
+    "eval:radgiver": "tsx evals/run.ts",
+    "chats": "NODE_USE_ENV_PROXY=1 tsx evals/chats.ts"
   }
 }

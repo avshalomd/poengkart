@@ -7,13 +7,14 @@
 import { randomUUID } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { firstWords, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
+import { firstWords, MAX_TEXT, take, TERMS } from '../web/src/advisor-shared.ts';
 import {
-  cookieOf, Email, invite, inviteOwners, isAdmin, isOwner, mayManage, member, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
+  agreed, cookieOf, Email, invite, inviteOwners, isAdmin, isOwner, mayManage, member, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
 } from './access.ts';
 import { ask, newClient, titleOf } from './chat.ts';
 import { findIdentity } from './privacy.ts';
 import { Context } from './prompt.ts';
+import { dropKey, keyInfo, makeKey, review } from './review.ts';
 import { type Store, store, under } from './store.ts';
 import { dropTalk, dropTalks, info, isTalkId, readTalk, saveInfo, saveTalk, type Talk, talks } from './talks.ts';
 
@@ -33,7 +34,7 @@ const Lang = z.enum(['no', 'en']).catch('no');
 
 async function me(db: Store, m: Member) {
   const spent = Number(await db.cmd('GET', mine(m.email)) || 0), credit = creditOf(m);
-  return { in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: !!m.joined, admin: isAdmin(m), owner: isOwner(m.email),
+  return { in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: agreed(m), admin: isAdmin(m), owner: isOwner(m.email),
     /** the share of the month's credit that is used */ used: credit > 0 ? Math.min(1, +(spent / credit).toFixed(4)) : 1 };
 }
 /** A sum a person can be given, or null. */
@@ -41,7 +42,7 @@ const sum = (v: unknown) => { const n = Number(v); return v != null && v !== '' 
 /** An admin's list: who, how much this month, out of what, and whom they can change. */
 async function team(db: Store, m: Member) {
   const who = await members(db), spent = who.length ? await db.cmd<(string | null)[]>('MGET', ...who.map(m => mine(m.email)) as [string]) : [];
-  return { members: who.map((x, i) => ({ ...x, credit: creditOf(x), mon: Number(spent[i] || 0), admin: isAdmin(x), owner: isOwner(x.email), can: mayManage(m, x) })),
+  return { ...(isOwner(m.email) ? { key: await keyInfo(db) } : {}), members: who.map((x, i) => ({ ...x, credit: creditOf(x), mon: Number(spent[i] || 0), admin: isAdmin(x), owner: isOwner(x.email), can: mayManage(m, x) })),
     month: Number(await db.cmd('GET', all()) || 0), cap: MONTH_USD(), usual: CREDIT_USD() };
 }
 
@@ -90,6 +91,13 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
   // after the first deployment; it only ever writes to the owners, and once
   if (b.do === 'start') return json(200, await inviteOwners(db, new URL(req.headers.get('origin') || req.url).origin));
 
+  // reading conversations to improve the answers: a key, not a session
+  if (b.do === 'review') {
+    if (!await under(db, `pk:review:${Math.floor(Date.now() / 60_000)}`, 120, 120)) return json(429, { error: 'rate' });
+    const r = await review(db, req.headers.get('authorization'), b);
+    return r ? json('error' in r ? 404 : 200, r) : json(401, { error: 'key' });
+  }
+
   const m = await signedIn(db, token);
   if (b.do === 'me') return m ? json(200, await me(db, m)) : json(200, { in: false }, token ? setCookie(null, req.url) : undefined);
   if (b.do === 'out') { await signOut(db, token); return json(200, { in: false }, setCookie(null, req.url)); }
@@ -99,14 +107,14 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
     case 'profile': {
       const p = Profile.safeParse(b);
       if (!p.success) return json(400, { error: 'profile' });
-      const { terms: _, ...who } = p.data;
-      const now = { ...m, ...who, joined: m.joined || new Date().toISOString() };
+      const { terms: _, v, ...who } = p.data;
+      const now = { ...m, ...who, joined: m.joined || new Date().toISOString(), terms: v === TERMS ? v : m.terms };
       await save(db, now);
       return json(200, await me(db, now));
     }
     // the reader's own record, gone; an owner's comes back by itself
     case 'forget': await revoke(db, m.email); await signOut(db, token); return json(200, { in: false }, setCookie(null, req.url));
-    case 'chat': return m.joined ? chat(db, m, b) : json(403, { error: 'profile' });
+    case 'chat': return agreed(m) ? chat(db, m, b) : json(403, { error: 'profile' });
     case 'talks': return json(200, { talks: await talks(db, m.email) });
     case 'open': {
       const t = isTalkId(b.id) ? await Promise.all([info(db, m.email, b.id), readTalk(db, m.email, b.id)]) : [null, null];
@@ -129,6 +137,11 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
 
   if (!isAdmin(m)) return json(403, { error: 'admin' });
   if (b.do === 'members') return json(200, await team(db, m));
+  if (b.do === 'key') {
+    if (!isOwner(m.email)) return json(403, { error: 'admin' });
+    const secret = b.drop === true ? (await dropKey(db), undefined) : await makeKey(db);
+    return json(200, { ...await team(db, m), secret });
+  }
   const email = Email.safeParse(b.email);
   if (!email.success) return json(400, { error: 'email' });
   const target = await member(db, email.data), admin = b.admin === true;

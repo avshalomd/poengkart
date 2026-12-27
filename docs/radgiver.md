@@ -208,6 +208,14 @@ LIMIT hid it; «Voss gymnas» was looked up as another school; «Elektro og
 datateknologi, SK 3 år» was cut at its comma into two wishes, which gave a pupil a
 safe wish that was not there (`mend()` in `tools.ts`).
 
+After the launch: asked about three schools with the same programme, it said that
+they «count as one wish» and add nothing. It took the rule (a Vg1 list needs three
+programmes) for the chance, and our own words invited it. Every school adds to the
+chance, and Rogaland allows three per programme (its inntaksforskrift § 4). The
+instructions now keep the two apart, and the chance of any place always comes from
+`check_wishes`: the same figure in the same words as under the list on the map
+(cases D20 to D22).
+
 What remains: longer answers (an overview for a manager, a class list, a rule
 with several conditions) are where Haiku still goes wrong, about one in ten.
 The same question can get a good answer once and a weaker one the next time. The
@@ -236,15 +244,35 @@ Not stopped by code: the model can still misread a question or a page, and
 nothing checks an answer before it is shown. The view says that it is a beta, that
 it can be wrong, and that the answers must be checked.
 
+## Reading conversations to improve the answers
+
+An owner makes a key under «Invitasjoner», «Lesetilgang til samtalene»
+(`server/review.ts`). It is shown once and kept as a hash; making a new one or
+deleting it closes the old at the next request, and the page says how often it was used
+and when last. The key reads conversations and nothing else. Each comes with a role
+and a short code in place of the person, and with all that the model read and said.
+
+    npm run chats                         # the list, newest first
+    npm run chats -- <who> <id> [--all]   # one conversation; --all: with every tool result
+
+The script reads the key from `CHATBOT_REVIEW_KEY`, or leaves it to a proxy that adds
+the `Authorization` header for poengkart.no. What it prints is somebody's
+conversation: keep it out of the repository, issues and pull requests.
+
+The terms say that conversations are used to improve Rådgiver, and by whom they are read. Only
+those who have accepted those terms (`TERMS` in `advisor-shared.ts`) can be read, besides
+the owners themselves. Whoever accepted older terms is asked again before the next
+question. Change `TERMS` whenever the terms allow something new.
+
 ## What is kept
 
 - Per person: address, name, role, workplace, language, when invited and by whom,
   when last here, whether an admin, number of questions and what they cost. «Slett kontoen min» deletes it.
 - The conversations, on the person's own account, until they are deleted there or
   a year has passed. Deleting the account, or the owner withdrawing the access,
-  deletes them. Nobody else sees them in the app, admins and the owner included; whoever
-  has the key to the database can read them. The log has error codes,
-  never text.
+  deletes them. Nobody else sees them in the app, admins and the owner included. Whoever
+  has the key to the database can read them, and so can whoever has the reading
+  key below. The log has error codes, never text.
 - The database is Neon's, in Frankfurt. What has run out is removed the next time
   something is saved. On the free plan Neon can restore the database up to 6 hours
   back ([plans](https://neon.com/docs/introduction/plans)), so what is deleted is

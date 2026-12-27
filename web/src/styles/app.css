@@ -615,6 +615,10 @@
      controls out of Tab rather than out of the layout, so closing it leaves the
      list scrolled where it was. */
   body.lv-wide #listview { padding: 14px 16px 24px 346px; }
+  /* so does the rådgiver's sign-in; inside, its own column of conversations is there */
+  body.lv-wide #advisor:not(:has(> .rail)) { padding-left: 346px; }
+  :root[data-font="lg"] body.lv-wide #advisor:not(:has(> .rail)) { padding-left: 398px; }
+  :root[data-font="xl"] body.lv-wide #advisor:not(:has(> .rail)) { padding-left: 450px; }
   /* the legend the panel's reserve is measured from is hidden here */
   body.lv-wide #panel { max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); }
   :root[data-font="lg"] body.lv-wide #panel { max-height: calc((100dvh - 14px) / 1.15 - 14px); }
