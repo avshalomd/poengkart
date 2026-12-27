@@ -20,9 +20,11 @@ const elsewhere = programPages(data).filter(p => p.cat === cat && p.county.fylke
 const siblings = countyPrograms(countyView(county, data, lang), data).filter(p => p.cat !== cat);
 const v = programView(county, cat, data, lang), name = v.name, inText = lowerFirst(name);   // last: it leaves the language t() speaks
 // «Studiespesialisering – realfag» under a page of that name is «Realfag»
+// (the English page's own name is a short one: its plain rows carry the whole)
+const base = v.rows.find(r => r.plain)?.prog ?? name;
 const variant = (prog: string) => {
-  const rest = prog.startsWith(name) ? prog.slice(name.length).replace(/^(?: [–—-]|,|:) /, '') : '';
-  return rest && rest !== prog.slice(name.length) ? rest[0].toUpperCase() + rest.slice(1) : prog;
+  const rest = prog.startsWith(base) ? prog.slice(base.length).replace(/^(?: [–—-]|,|:) /, '') : '';
+  return rest && rest !== prog.slice(base.length) ? rest[0].toUpperCase() + rest.slice(1) : prog;
 };
 const w = en ? {
   up: `All schools in ${f}`, about: 'About the figures', h1: `${name} in ${f}: admission thresholds ${v.year}`,

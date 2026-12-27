@@ -1,9 +1,9 @@
 import { bucketOf, chanceFinal, chanceMode, finalRoundBridge, predFor, renderChoices, schoolChance, targetYear } from "./chance";
 import { renderChartCard } from "./chart";
 import { liftMapControls, renderCatNote, renderLegend, renderPanel } from "./chrome";
-import { esc, fmt, fmtAvg, HELD_OUT, isVg1, round1, sheetLens, shownPrograms, shownSchools } from "./helpers";
+import { capFirst, esc, fmt, fmtAvg, HELD_OUT, isVg1, round1, sheetLens, shownPrograms, shownSchools } from "./helpers";
 import { CATS, t } from "./i18n";
-import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSettled, panSchoolInside, prefersStill,
+import { buildMiniMap, dropMiniMap, drawMarkers, fitVisible, hideMapTip, onceSettled, panSchoolInside, prefersStill, reframe,
          resizeMap } from "./map";
 import { renderList } from "./programs";
 import { listRow } from "./listview";
@@ -15,7 +15,7 @@ import { phoneSheet } from './layout';
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
-import { bindTitleTips } from "./tips";
+import { bindTitleTips, hideTip } from "./tips";
 
 /* ================= sidebar ================= */
 // Put the filters named in the address back on the controls. Used at boot and
@@ -95,7 +95,10 @@ export function listLayout() {
   for (const k of ['wide', 'split', 'thin']) c.toggle('lv-' + k, lv === k);
   c.toggle('lv-stack', lv === 'split' || lv === 'thin');
   if (snap) { void document.body.offsetWidth; c.remove('snap'); }
-  if (anchor) document.getElementById(now === 'wide' ? 'listview' : 'app')!.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+  if (anchor) {
+    const sc = document.getElementById(now === 'wide' ? 'listview' : 'app')!;
+    sc.scrollTop += (anchor.getBoundingClientRect().top - anchorTop) / (parseFloat(getComputedStyle(sc).zoom) || 1);
+  }
   return lv;
 }
 export { phoneSheet };
@@ -148,8 +151,10 @@ export function openSide(s, landing?: boolean) {
     S.sideReturn = ae?.closest?.('#choices .who') ? { who: ae.getAttribute('aria-label') }
       : ae?.closest?.('#searchov') ? { id: 'searchov-btn' } : null;
   }
+  hideTip();
   widenFor(s);
   const side = document.getElementById('side');
+  side!.classList.remove('leaving');
   const fresh = !side!.classList.contains('open'), same = !fresh && S.current === s;
   S.current = s;
   S.chart.prog = null;
@@ -284,6 +289,14 @@ export function closeSide(fromHistory?) {
     history.back();                        // popstate closes it, once
     return;
   }
+  hideTip();
+  document.getElementById('pick-note')?.classList.remove('show');
+  // the average's field stands in the sheet until the sheet is out of sight: gone
+  // at once, the page jumped up by it just as it began to slide
+  if (document.body.classList.contains('sheet-full')) {
+    side!.classList.add('leaving');
+    setTimeout(() => side!.classList.remove('leaving'), 320);
+  }
   side!.classList.remove('open');
   document.body.classList.remove('side-open');
   sideTrap(false);
@@ -293,6 +306,7 @@ export function closeSide(fromHistory?) {
   if (st.pkLanding) { try { history.replaceState(null, '', location.href); } catch (e) {} }
   setUrlSchool(null);
   liftMapControls();                       // the legend is visible again
+  if (phoneSheet()) reframe(false);        // …and an average entered in the sheet has made it taller
   side!.setAttribute('inert', '');          // keep 17 hidden controls out of Tab
   const opener: any = openedName
     ? mapKeyed().find(e => (e.getAttribute('aria-label') || '').startsWith(openedName + '.')) || null
@@ -342,7 +356,12 @@ export function renderSide() {
   // the photo already on screen stays on screen: the page may have carried it
   // (prerender.ts), and a new <img> would ask for it and paint it again
   const shown = ph!.querySelector<HTMLImageElement>('img[data-full]');
+  // …and so does the map that stands in for one: built anew it was a black box for
+  // a moment on every average sent
+  const spot = ph!.querySelector<HTMLElement>('#s-minimap');
+  const map = S.miniMap && !s.photo && spot?.dataset.of === s.fylke + s.name ? spot : null;
   ph!.innerHTML = photoHtml(s);
+  if (map) ph!.querySelector('#s-minimap')?.replaceWith(map);
   const img = ph!.querySelector<HTMLImageElement>('img[data-full]');
   if (shown && img && shown.dataset.full === img.dataset.full) img.replaceWith(shown);
   // an optimiser that is not there, or a county URL that has expired since the
@@ -367,9 +386,9 @@ export function renderSide() {
     }
   }
   // no freely licensed photo exists for this school: show where it actually is
-  dropMiniMap();
+  if (!map) dropMiniMap();
   // (asked only once the photos are known: the first data file has none)
-  if (!s.photo && s.lat && (S.full || s._full)) buildMiniMap(s);
+  if (!map && !s.photo && s.lat && (S.full || s._full)) buildMiniMap(s);
   // a private school's sheet is an info page: none of the blocks below, which
   // all read thresholds, are drawn for it (#side.priv hides them)
   const pv = document.getElementById('s-priv')!;
@@ -409,6 +428,7 @@ export function renderSide() {
 export const chanceMore = inner =>
   `<details class="more"${S.chanceMoreOpen ? ' open' : ''} ontoggle="chanceMoreOpen = this.open">` +
   `<summary><span class="mt">${esc(t('moreLabel'))}</span><span class="lt">${esc(t('lessLabel'))}</span></summary>${inner}</details>`;
+const cut = (text: string, at: string) => { const i = text.indexOf(at); return i < 0 ? [text, ''] : [text.slice(0, i + at.length), text.slice(i + at.length)]; };
 export function renderChance(s, lensCat) {
   const box = document.getElementById('s-chance');
   const entry = S.MODEL && S.MODEL.schools && S.MODEL.schools[`${s.fylke}|${s.name}`];
@@ -498,7 +518,9 @@ export function renderChance(s, lensCat) {
   // what the county's publication cannot tell the reader about this chance
   if (!s.round) fin += `<div>${esc(t('chanceRoundUnknown'))}</div>`;
   const home = homeLines(s, ch.progs);
-  box!.innerHTML = `<div class="h">${esc(head)}</div><div class="bar">${bar}</div>${home.who}` + chanceMore(
+  // what it is on a line of its own, the answer large under it, and last what it leaves out
+  const [what, rest] = cut(head, ': '), [answer, part] = cut(rest, '. ');
+  box!.innerHTML = `<div class="h"><span class="of">${esc(what)}</span><span class="ans">${esc(capFirst(answer))}</span>${part ? `<span class="part">${esc(part)}</span>` : ''}</div><div class="bar">${bar}</div>${home.who}` + chanceMore(
     `<div>${esc(t('chanceCounts', ch.likely, ch.possible, ch.unlikely))}</div>` +
     (ch.open ? `<div>${esc(t('chanceOpenN', ch.open, ch.n))}</div>` : '') +
     (ch.open === ch.n ? '' : `<div>${esc(heldS ? t('chanceSubHeld', ch.year, e.round, heldS, s.fylke) : t('chanceSub', ch.year, e.round, lo, hi))}` +

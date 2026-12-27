@@ -241,10 +241,16 @@ export const progName = p => (S.lang === 'en' && p.program_en) || p.program;
 // compound, with a hyphen only when it is. The browsers' own hyphenation is
 // not used for it: Safari cut «Restau-rant-» with room on the next line, and
 // Chromium has no Norwegian. A number keeps its unit, «SK 3 år» its letters.
-const JOINT = /(?<=[a-zæøå]{4})(teknologi|teknikk|spesialisering|kompetanse|arbeider|design|produksjon|utvikling|håndverk|mekaniker|maskin|elektroniker|sekretær|dekoratør|forberedende|service|modell|fag(?:et)?(?![a-zæøå])|(?<=ord|ning)skole)/g;
+const JOINT = /([a-zæøå]{4})(teknologi|teknikk|spesialisering|kompetanse|arbeider|design|produksjon|utvikling|håndverk|mekaniker|maskin|elektroniker|sekretær|dekoratør|forberedende|service|modell|fag(?:et)?(?![a-zæøå]))/g;
+// no lookbehind: Safari before 16.4 refuses the whole script for one. Twice, as a joint may use up the letters before the next
+const joints = (w: string) => w.replace(JOINT, '$1\u00ad$2');
 export const soft = (text: string) => text
-  .replace(/[A-Za-zÆØÅæøå]{13,}/g, w => w === 'Dokumentasjon' ? 'Dokumenta\u00adsjon' : w === 'Documentation' ? 'Documen\u00adtation' : w.replace(JOINT, '\u00ad$1'))
-  .replace(/(?:\b(Y?SK) )?(\d) (år|yrs?|years?)\b/g, (_, a, n, u) => `${a ? a + '\u00a0' : ''}${n}\u00a0${u}`);
+  .replace(/[A-Za-zÆØÅæøå]{13,}/g, w => w === 'Dokumentasjon' ? 'Dokumenta\u00adsjon' : w === 'Documentation' ? 'Documen\u00adtation' : joints(joints(w)).replace(/(ord|ning)(skole)/g, '$1\u00ad$2'))
+  .replace(/(?:\b(Y?SK) )?(\d) (år|yrs?|years?)\b/g, (_, a, n, u) => `${a ? a + '\u00a0' : ''}${n}\u00a0${u}`)
+  .replace(/(\d)-(?=year)/g, '$1-\u2060');
+// «Bleikerveien 19, 1386, ASKER», as the register has it, the way it goes on a letter
+export const postal = (address: string) => address.replace(/(\d{4}), ([^,]+)$/, (_, no, town) => `${no}\u00a0${town !== town.toUpperCase() ? town
+  : town.toLowerCase().split(' ').map(w => /^(i|og|på)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ')}`);
 export const isPrioOnly = p => {
   let any = false;
   for (const y in p.values) { if (p.values[y] !== 'F') return false; any = true; }

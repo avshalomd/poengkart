@@ -280,6 +280,12 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
   #advisor .talk { padding-top: 12px; }
   #advisor .me { max-width: calc(100% - 36px); }   /* beside its pen */
   #advisor .hello h2:not(.name) { font-size: 24px; }
+  /* a wide table keeps its first column in sight: «ering 41,2 40,8 45 %» names no school */
+  #advisor .md :is(th, td) { padding-right: 12px; }
+  #advisor .md :is(th, td):last-child { padding-right: 0; }
+  #advisor .md :is(th, td):first-child { position: sticky; left: 0; z-index: 1; max-width: 38vw; background: var(--surface-solid); }
+  /* account and the way out, under every conversation ever held */
+  #advisor .narrow > .foot { position: sticky; bottom: -24px; margin-top: auto; padding: 12px 0 24px; background: var(--surface-solid); border-top: 1px solid var(--line); }
 }
 /* a phone held sideways, or with its keyboard up: the box and the answer need the room */
 /* on a phone a warning takes the examples' place, not the beta notice's */
@@ -289,10 +295,11 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 /* at the largest text the greeting and the Beta notice need the room the examples take */
 @media (max-width: 480px) and (max-height: 860px) { :root[data-font="xl"] #advisor .hello .tries { display: none; } }
 @media (max-width: 480px) and (max-height: 740px) { :root[data-font="lg"] #advisor .hello .lead { display: none; } }
-/* and while a question is written on the smallest, the examples have done their work */
+/* and while a question is written the examples have done their work: a long one pushed the Beta notice out */
 @media (max-width: 480px) and (max-height: 600px) {
-  :root[data-font="lg"] #advisor .hello .tries, #advisor .hello:has(#adv-in:not(:placeholder-shown)) .tries { display: none; }
+  :root[data-font="lg"] #advisor .hello .tries { display: none; }
 }
+@media (max-width: 480px) { #advisor .hello:has(#adv-in:not(:placeholder-shown)) .tries { display: none; } }
 @media (max-height: 480px) {
   #advisor .composer .note:not(.edit), #advisor .hello :is(.tries, .lead) { display: none; }
   /* the greeting scrolls over the box: standing on it, it pushed the box out of the window */

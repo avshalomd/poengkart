@@ -29,7 +29,7 @@ export const FIELDS = {
    rendered sheet, not recomputed, so the report shows the figures as they were
    on the screen. No picture: a screenshot is more than a bug report needs. */
 // child nodes joined with a space: «49,1<small>2026</small>» reads 49,1 2026
-export const text1 = el => [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ').replace(/\s+/g, ' ');
+export const text1 = el => [...el.childNodes].map(n => n.textContent.trim()).filter(Boolean).join(' ').replace(/\u00ad/g, '').replace(/\s+/g, ' ');
 export function bugContext(school, from) {
   const lv = [...document.body.classList].find(c => /^lv-(wide|split|thin)$/.test(c));
   const ctx: any = {
@@ -181,6 +181,7 @@ function need(field: HTMLElement, text: string) {
   field.setAttribute('aria-invalid', 'true');
   field.setAttribute('aria-describedby', 'c-err');
   field.focus();
+  field.addEventListener('input', needNothing, { once: true });   // it is being put right
 }
 function needNothing() {
   const err = document.getElementById('c-err')!;

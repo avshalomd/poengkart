@@ -9,8 +9,8 @@ import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
 import { advisorAddress, setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
-import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, refoldPanel, hasWebGL, homeBounds,
-         mountEngine, resizeMap, setMapStyle, viewSchool } from "./map";
+import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, reframe, refoldPanel, hasWebGL, homeBounds,
+         mountEngine, nameCountries, resizeMap, setMapStyle, viewSchool } from "./map";
 import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
@@ -27,6 +27,7 @@ import { hideTip } from "./tips";
 export function updateMapLabels() {
   if (!S.map) return;
   S.map.getCanvas().setAttribute('aria-label', t('viewMap'));
+  nameCountries();
 }
 // Without the dataset — or with one the map cannot be built from — every
 // render is a no-op and the page settles into empty chrome over a grey
@@ -217,7 +218,7 @@ export async function main() {
       // keyboard changes the height alone, and a reader in a field keeps the card
       if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) {
         refoldPanel();
-        framed = false; ensureFramed();    // and the map is framed again, unless the reader has moved it
+        reframe(false);    // and the map is framed again, unless something has moved it since
       }
       wide = innerWidth;
       sideTrap(document.body.classList.contains('side-open'));   // a rotation crosses the breakpoint

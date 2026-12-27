@@ -153,7 +153,7 @@ export function drawChart() {
   }
   svg += `<line id="xh" x1="0" x2="0" y1="${MT}" y2="${MT + ih}" stroke="var(--ink-3)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>`;
   document.getElementById('chart-svg')!.innerHTML =
-    `<svg id="the-chart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;touch-action:pan-y">${svg}</svg>`;
+    `<svg id="the-chart" viewBox="0 0 ${W} ${H}" width="100%" height="${H}" style="display:block;touch-action:pan-y pinch-zoom">${svg}</svg>`;
 
   // crosshair + tooltip
   const svgEl = document.getElementById('the-chart');

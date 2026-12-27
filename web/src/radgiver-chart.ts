@@ -133,7 +133,13 @@ export function chartTip(ev: Event) {
   if (!hit || !tip || !plot) return;
   tip.textContent = hit.dataset.tip!;
   tip.hidden = false;
-  const box = plot.getBoundingClientRect(), b = hit.getBoundingClientRect(), mid = b.left + b.width / 2 - box.left, dot = hit.tagName === 'circle';
-  tip.style.left = `${Math.max(0, mid + 12 + tip.offsetWidth > box.width ? mid - 12 - tip.offsetWidth : mid + 12)}px`;
-  tip.style.top = `${dot ? Math.max(0, b.top - box.top - tip.offsetHeight) : 4}px`;
+  // rects are the window's pixels; the box is placed in the chart's own, which the text size zooms
+  const box = plot.getBoundingClientRect(), b = hit.getBoundingClientRect(), W = (plot as HTMLElement).offsetWidth, z = box.width / W || 1;
+  const mid = (b.left + b.width / 2 - box.left) / z, dot = hit.tagName === 'circle', w = tip.offsetWidth, h = tip.offsetHeight;
+  const right = mid + 12 + w <= W, beside = right || mid - 12 - w >= 0;
+  // no room on either side: over the drawing, in the place of the names it repeats
+  // (unless that is out of sight), and not on the year it explains
+  const over = !beside && box.top - h * z > (plot.closest('.talk')?.getBoundingClientRect().top || 0);
+  tip.style.left = `${Math.max(0, right ? mid + 12 : beside ? mid - 12 - w : Math.min(W - w, mid - w / 2))}px`;
+  tip.style.top = `${dot ? Math.max(0, (b.top - box.top) / z - h) : over ? -h - 2 : 4}px`;
 }

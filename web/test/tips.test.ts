@@ -4,7 +4,7 @@ import { stubMap } from './mapstub';
 import { showTip, hideTip, bindTips, bindTitleTips, initTips } from '../src/tips';
 import { openSide } from '../src/sidebar';
 import { initHelpers, shownPrograms } from '../src/helpers';
-import { initListview, renderListView } from '../src/listview';
+import { initListview, renderListView, sortList } from '../src/listview';
 import { t } from '../src/i18n';
 import { S } from '../src/state';
 
@@ -95,11 +95,26 @@ describe('tooltips', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     S.view = 'list';
     renderListView();
+    vi.spyOn(window, 'matchMedia').mockImplementation(((q: string) => ({ matches: false, media: q })) as any);   // a finger
     const th = document.querySelector('#listview th.col-value') as any;
     const touch = new MouseEvent('click', { bubbles: true, cancelable: true });
     th.dispatchEvent(touch);
     expect(tip().hidden).toBe(false);
     // the th wraps its own sort button, so the tap must stay live
     expect(touch.defaultPrevented).toBe(false);
+    // pressed on its button, the list is sorted first and the head is a new one:
+    // the words belong to that, not to the corner of the window
+    hideTip();
+    const at = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect');
+    th.querySelector('button').onclick = () => sortList('value');   // the page's own inline handler has no window here
+    th.querySelector('button').click();
+    expect(th.isConnected).toBe(false);
+    expect(tip().hidden).toBe(false);
+    expect(at.mock.contexts.some(e => (e as Element).matches('th.col-value') && (e as Element).isConnected)).toBe(true);
+    // a mouse has read the title already
+    hideTip();
+    vi.spyOn(window, 'matchMedia').mockImplementation(((q: string) => ({ matches: true, media: q })) as any);
+    (document.querySelector('#listview th.col-value button') as any).click();
+    expect(tip().hidden).toBe(true);
   });
 });

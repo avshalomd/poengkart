@@ -74,13 +74,15 @@ td.fc small { display: block; font-size: 12px; line-height: 1.35; }
   table:not(.has-fc) :is(td.n, th.n) { width: 80px; padding-left: 8px; }
   table.has-fc thead tr { border-top: 0; }
   :is(th, td) { padding: 8px 0; overflow-wrap: anywhere; hyphens: auto; }
+  :lang(en) :is(th, td) { hyphens: manual; }
+  tbody th small { display: block; }
   table.has-fc :is(th, td) { border-top: 0; }
   table.has-fc :is(td.n, th.n) { width: auto; }
   table.has-fc tbody :is(th, td.n) { padding-bottom: 4px; }
   table.has-fc td.fc { grid-column: 1 / -1; width: auto; padding: 0 0 9px; font-size: 13px; color: var(--ink-2); }
   .chips a { padding: 7px 12px; font-size: 13px; }
   td.fc::before { content: attr(data-l) ': '; }
-  td.fc small { display: inline-block; }
+  td.fc small { display: inline-block; margin-left: 8px; }
   table.has-fc :is(thead .fc, td.fc.none) { display: none; }
   /* a school is a way in: the arrow says so, and the whole row takes the tap */
   tbody tr:has(th a) { position: relative; }

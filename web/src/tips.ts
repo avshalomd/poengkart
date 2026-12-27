@@ -19,6 +19,7 @@ export function say(msg: string) {
    tap explains it on a touch screen without also selecting the programme row
    the chip sits inside. */
 export function showTip(el, html) {
+  if (!el?.isConnected) return;
   const tip = document.getElementById('tip');
   tip!.hidden = false;
   tip!.innerHTML = html;
@@ -83,8 +84,12 @@ export function bindTitleTips(root) {
   root.querySelectorAll('[title]').forEach(el => {
     if (el.closest('a, button, select, input, .pick, .who') || el.classList.contains('nm')) return;
     const txt = el.getAttribute('title');
-    if (!txt) return;
+    // a figure in a row that opens a school: the school is the answer to that tap
+    if (!txt || el.closest('tr[data-i]')) return;
+    const sorts = el.matches('th');
     el.addEventListener('click', ev => {
+      // a mouse has read the head's title before it presses
+      if (sorts && matchMedia('(hover: hover)').matches) return;
       // The guard above walks UPWARDS, so it clears an element sitting inside a
       // control but not one wrapped AROUND it — a <th> holding its own sort
       // button, a value chip inside a clickable row. For those, preventDefault
@@ -92,10 +97,11 @@ export function bindTitleTips(root) {
       // nothing at all: on a phone the list could not be sorted by Snitt,
       // Endring or Sjanse, while Skole and Fylke (which carry no title, so no
       // shim) sorted fine. Explain the element, but never swallow its action.
-      if (!el.querySelector('a, button, select, input') && !el.closest('tr[data-i]')) {
+      if (!el.querySelector('a, button, select, input')) {
         ev.preventDefault(); ev.stopPropagation();
       }
-      showTip(el, esc(txt));
+      // the press has sorted the list, and the head with it is a new one
+      showTip(el.isConnected ? el : document.querySelector(`#listview th.${el.classList[0]}`), esc(txt));
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
     }, { passive: false });

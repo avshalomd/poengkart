@@ -7,7 +7,7 @@
 import { S } from './state';
 import { t, CATS } from './i18n';
 import { esc, fmt, photoSrc, capFirst, shownPrograms, visibleIn, openMix, zeroLabel, staleBefore, OPEN_RULE, HELD_OUT, GUIDE_ONLY, HISTORY_ONLY, belowFullRecord,
-         partitionPrograms, numericLatest, progId, progName, soft, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON } from './helpers';
+         partitionPrograms, numericLatest, progId, progName, soft, countyPath, levelScope, isRecent, isVg1, inMean, meanStep, guideMark, zeroIsFill, BUG_ICON, X_ICON, postal } from './helpers';
 import { areasOf } from './home';
 import { bucketOf, chanceFinal, chanceMode, chanceOf, finalRoundBridge, isChosen, modelEntry, openChance, pct, pctS, predFor } from './forecast';
 import type { School, County, Program } from './types';
@@ -53,7 +53,7 @@ export function metaHtml(s: School): string {
   // the county's own page lists every school in it: a link a crawler can follow
   // out of the sheet, and a reader can too
   if (s.fylke) meta.push(`<a href="${S.lang === 'en' ? '/en' : ''}${countyPath(s.fylke)}">${esc(t('countyLink', s.fylke))}</a>`);
-  if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
+  if (s.address) meta.push(`<span>${esc(postal(s.address))}</span>`);
   return meta.join('');
 }
 // which intake the figures are from, and whether they stop years back: what the

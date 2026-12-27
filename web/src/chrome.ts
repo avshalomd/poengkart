@@ -1,8 +1,9 @@
 import { bucketColor, chanceMode, renderPointsField } from "./chance";
-import { BIN_EDGES, BINS, cssVar, esc, fmtAvg, HELD_OUT, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
+import { BIN_EDGES, BINS, capFirst, cssVar, esc, fmtAvg, HELD_OUT, levelScope, MISSING_COUNTIES, shownCounties, shownPrograms, shownSchools, staleCounties } from "./helpers";
 import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
+import { listed } from "./listview";
 import { placeToast } from "./locate";
 import { anyClusters, foldPanel, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
@@ -96,6 +97,7 @@ export function levelChip() {
 export function renderLegend() {
   const rounds = [...new Set(visibleSchools().map(s => s.round).filter(Boolean))];
   const anyUnknown = visibleSchools().some(s => !s.round);
+  document.getElementById('legend')!.classList.toggle('chance', chanceMode());
   document.getElementById('legend-title')!.innerHTML =
     // the title is short; what the colour stands for in full is its tip
     `<span class="tipped" title="${esc(t(chanceMode() ? 'legendChanceTip' : 'legendAllTip'))}">` +
@@ -107,8 +109,8 @@ export function renderLegend() {
     (rounds.length === 1 && !anyUnknown
       ? ` <span class="round" title="${esc(t('roundTitle'))}">${t('roundChip', rounds[0])}</span>`
       : !rounds.length && anyUnknown
-      ? ` <span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${t('roundUnknown')}</span>`
-      : rounds.length ? ` <span class="round" title="${esc(t('mixedRounds'))}">${t('roundsMixed')}</span>` : '') +
+      ? ` <span class="round unknown" title="${esc(t('roundUnknownTitle'))}">${capFirst(t('roundUnknown'))}</span>`
+      : rounds.length ? ` <span class="round mixed" title="${esc(t('mixedRounds'))}">${t('roundsMixed')}</span>` : '') +
     levelChip() + `</span>`;
   const mix = document.getElementById('legend-mixed');
   mix!.hidden = !(rounds.length > 1 || (rounds.length && anyUnknown));   // said among the keys, one press away
@@ -136,7 +138,7 @@ export function renderLegend() {
   const held = [...new Set(visibleSchools().filter(s => HELD_OUT.has(s.fylke)).map(s => s.fylke))];
   const heldEl = document.getElementById('legend-held')!;
   heldEl.parentElement!.hidden = chanceMode() || !held.length;
-  heldEl.textContent = held.length ? t('legendHeldOut', held.join(', ')) : '';
+  heldEl.textContent = held.length ? t('legendHeldOut', listed(held), held.length) : '';
   document.getElementById('legend-zero')!.parentElement!.hidden = chanceMode();
   document.getElementById('legend-zero')!.textContent = t('noPoints');
   const privEl = document.getElementById('legend-priv')!;
@@ -164,10 +166,15 @@ export function initChrome() {
   // fit unfolded: the control card gives way, as it does to a touch on the map
   // and comes back when the legend closes.
   let gave = false;
-  document.getElementById('legend-more')!.addEventListener('toggle', ev => {
-    const open = (ev.target as HTMLDetailsElement).open, folded = () => document.body.classList.contains('panel-folded');
+  const more = document.getElementById('legend-more') as HTMLDetailsElement;
+  const fit = () => {
+    const open = more.open, folded = () => document.body.classList.contains('panel-folded');
     if (open && !folded()) { foldPanel(true); gave = folded(); }
     else if (!open && gave) { foldPanel(false); gave = false; }
     liftMapControls();
-  });
+  };
+  more.addEventListener('toggle', fit);
+  // «toggle» comes after the first picture: for one frame the map's buttons stood
+  // where the open legend had pushed them
+  more.querySelector('summary')!.addEventListener('click', ev => { ev.preventDefault(); more.open = !more.open; fit(); });
 }

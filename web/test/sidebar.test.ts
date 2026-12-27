@@ -94,7 +94,9 @@ describe('the school sheet', () => {
     const head = ch.likely ? t('chanceHeadL', '4,5', ch.likely, ch.n, noPred, ch.total)
                : ch.possible ? t('chanceHeadR', '4,5', ch.possible, ch.n, noPred, ch.total)
                : t('chanceHeadU', '4,5', ch.n, noPred, ch.total);
-    expect(box.querySelector('.h')!.textContent).toBe(head);
+    // the same words, the answer on a line of its own with a capital
+    expect(box.querySelector('.h')!.textContent!.toLowerCase()).toBe(head.toLowerCase());
+    expect(box.querySelector('.h .ans')!.textContent).toMatch(/^[A-ZÆØÅ]/);
     expect(box.textContent).toMatch(/%/);
     // one stretch per band with a programme in it
     expect(box.querySelectorAll('.bar span').length).toBe([ch.likely, ch.possible, ch.unlikely].filter(Boolean).length);

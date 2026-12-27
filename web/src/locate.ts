@@ -1,5 +1,5 @@
 import { t } from "./i18n";
-import { hideLocation, mapZoom, prefersStill, showLocation } from "./map";
+import { goTo, hideLocation, mapZoom, showLocation } from "./map";
 import { shownSchools } from './helpers';
 import { distKm } from './places';
 import { S } from './state';
@@ -40,6 +40,7 @@ function dismissToast() {
   if (next) showToast(next);
 }
 export function toast(msg, ms = 4000) {
+  document.getElementById('pick-note')?.classList.remove('show');   // the two stand in the same place
   const el: any = document.getElementById('toast');
   // a fresh #toast (a page's single one, in practice) starts with no history:
   // guards against a stale queue if the element were ever replaced outright
@@ -165,8 +166,7 @@ export function locate() {
     showLocation(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy || 0);
     S.locBtnEl!.classList.add('on');
     updateLocateAria();
-    const to = { center: [pos.coords.longitude, pos.coords.latitude] as [number, number], zoom: Math.max(mapZoom(), 9) };
-    prefersStill() ? S.map!.jumpTo(to) : S.map!.flyTo(to);
+    goTo(pos.coords.longitude, pos.coords.latitude, Math.max(mapZoom(), 9));
   }, err => {
     S.locBusy = false;
     if (err && err.code === 1) toast(t('locDenied') + ' ' + t('locHow', ...locHelpKind()), 12000);

@@ -5,9 +5,9 @@
    pixel, or the schools would jump when the app takes over. */
 import type { Pad } from './geo';
 
-/** The level of clusters a zoom shows. A phone frames the country at 4.8 or 4.9,
+/** The level of clusters a zoom shows. A phone frames the country at 3.6 to 3.9,
     and rounded down it opened on the clusters of a whole level further out. */
-export const clusterLevel = (zoom: number) => Math.floor(zoom + 0.25);
+export const clusterLevel = (zoom: number) => Math.floor(zoom + 0.4);
 
 export function framePad(): Pad {
   // The panel and legend float over the map, so fit the country into what is

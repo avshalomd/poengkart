@@ -75,7 +75,7 @@ export async function showAdvisor() {
   el.addEventListener('pointerdown', chartTip);
   el.addEventListener('scroll', e => { if ((e.target as HTMLElement).classList?.contains('talk')) scrolled(e.target as HTMLElement); }, true);
   for (const kind of ['wheel', 'touchmove']) el.addEventListener(kind, () => { stick = false; }, { passive: true });
-  let was = '';
+  let was = listLayout();
   addEventListener('resize', () => { if (S.view !== 'adv') return; placeRail(); const now = listLayout(); if (now !== was) { was = now; if (page === 'talks' && railed()) go('chat'); else redraw(); } else if (!cur.run && wide !== chartWidth() && cur.turns.some(t => t.charts)) { const y = q('.talk')?.scrollTop || 0; drawAll(); if (q('.talk')) q('.talk')!.scrollTop = y; } });
   redraw();
   const r = await call({ do: 'me' });
@@ -203,7 +203,7 @@ function membersHtml(): string {
       m.by && m.by !== me.email ? `<span class="sub">${esc(tx('by', m.by))}</span>` : ''}
       ${m.can ? `<span class="links">${act('change', m.email, tx('change'))}${m.joined ? '' : act('resend', m.email, tx('resend'))}${m.owner ? '' : act('revoke', m.email, tx('revoke'))}</span>` : ''}</td>
       <td data-l="${esc(tx('colSeen'))}">${esc(day(m.seen))}</td><td class="num" data-l="${esc(tx('colAsked'))}">${m.asked || 0}</td><td class="num" data-l="${esc(tx('colUsd'))}">${esc(tx('ofCredit', usd(m.mon), usd(m.credit)))}</td></tr>${
-      pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
+      pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button><p class="said" role="status"></p></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
 }
 
 /** An owner's key to the conversations: made, shown once, closed again. */
@@ -327,17 +327,22 @@ function chatHtml(): string {
     <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p>${foot ? `<p class="note">${esc(foot)}</p>` : ''}</form>${fresh ? tries() : ''}`;
 }
 
-let drawn: Page | '' = '';     // the page as it was drawn last: the same one again keeps its place
+let drawn: Page | '' = '', drawnTalk: Talk | null = null;     // the page as it was drawn last: the same one again keeps its place
 export function redraw() {
   const el = root(), inside = page === 'chat' || page === 'talks' || page === 'account' || page === 'members';
   el.classList.toggle('chatting', page === 'chat');
   const was = page !== 'chat' && page === drawn ? q('.talk')?.scrollTop || 0 : 0;
-  drawn = page;
+  const at = page === 'chat' && drawn === 'chat' && drawnTalk === cur && !stick ? top : -1, writing = document.activeElement?.id === 'adv-in';
+  drawn = page; drawnTalk = cur;
   const typed = [...el.querySelectorAll<HTMLInputElement>('.col input[type=text], .col input[type=email]')].map(i => [i.id, i.value]);
   el.innerHTML = `${inside ? `<aside class="rail">${talksHtml()}</aside>` : ''}<div class="col${page === 'chat' && !cur.turns.length ? ' hello' : ''}">${page === 'chat' ? chatHtml() : `<div class="talk narrow">${pageHtml()}</div>`}</div>`;
   for (const [id, v] of typed) { const i = document.getElementById(id) as HTMLInputElement | null; if (i && !i.value) i.value = v; }
   placeRail();
-  if (page === 'chat') { drawAll(); grow(); } else if (was) q('.talk')!.scrollTop = was;
+  if (page === 'chat') {
+    drawAll(); grow();
+    if (at >= 0) { q('.talk')!.scrollTop = at; stick = false; downButton(); }
+    if (writing) q('#adv-in')?.focus({ preventScroll: true });
+  } else if (was) q('.talk')!.scrollTop = was;
 }
 function drawAll(mend = false) {
   const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p><button type="button" class="new more" data-do="fresh">${ICON.plus}<span>${esc(tx('fresh'))}</span></button>` : '');
@@ -537,15 +542,33 @@ async function onClick(ev: Event) {
   const id = b.dataset.id || '';
   switch (b.dataset.do) {
     case 'reload': { page = 'load'; redraw(); const r = await call({ do: 'me' }); if (r.error) { said = errorText(r.error); go('down'); } else await enter(r); return; }
-    case 'again': await call({ do: 'code', email, lang: S.lang }); bad = false; said = tx('codeSent', email); redraw(); return;
+    case 'again': {
+      const r = await call({ do: 'code', email, lang: S.lang });
+      bad = !!r.error; said = r.error ? errorText(r.error) : tx('codeNew');
+      if (q<HTMLInputElement>('#adv-code')) q<HTMLInputElement>('#adv-code')!.value = '';     // the old one is no good now
+      redraw();
+      return;
+    }
     case 'other': go('email'); return;
     case 'chat': go('chat'); return;
     case 'list': go('talks'); return;
     case 'account': go('account'); return;
     case 'members': team = null; go('members'); showTeam(await call({ do: 'members' })); if (page === 'members') go('members'); return;
     case 'out': await call({ do: 'out' }); leave(); return;
-    case 'forget': if (sure(b, tx('forgetSure')) && !(await call({ do: 'forget' })).error) leave(); return;
-    case 'resend': await invite(b.dataset.e!); return;
+    case 'forget': {
+      if (!sure(b, tx('forgetSure'))) return;
+      const r = await call({ do: 'forget' });
+      if (r.error) b.textContent = errorText(r.error); else leave();
+      return;
+    }
+    case 'resend': {
+      const e = b.dataset.e!;
+      await invite(e);
+      // the form's own line is at the top of the page: the answer stands where the press was
+      const now = [...root().querySelectorAll<HTMLElement>('[data-do=resend]')].find(x => x.dataset.e === e);
+      if (now) now.textContent = bad ? said : tx('resent');
+      return;
+    }
     case 'change': pay = pay === b.dataset.e ? '' : b.dataset.e!; said = ''; redraw(); q('#adv-set-usd')?.focus(); return;
     case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
     case 'keymake': case 'keynew':
@@ -555,7 +578,7 @@ async function onClick(ev: Event) {
     case 'keycopy': try { await navigator.clipboard.writeText(team!.secret!); b.textContent = tx('copied'); } catch (e) { q<HTMLInputElement>('#adv-key')?.select(); } return;
     // the conversations
     case 'fresh': enterTalk(blank()); return;
-    case 'talk': await show(id); return;
+    case 'talk': if (!open.get(id)) b.insertAdjacentHTML('beforeend', '<i class="ring"></i>'); await show(id); return;
     case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); return;
     case 'rename': naming = id; menu = badName = ''; drawRail(); return;
     case 'unname': naming = badName = ''; drawRail(); return;
@@ -563,17 +586,20 @@ async function onClick(ev: Event) {
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
       const r = await call({ do: 'drop', id });
-      if (r.error) return;
+      if (r.error) { b.textContent = errorText(r.error); return; }
       open.get(id)?.run?.abort(); open.delete(id);
       list = r.talks; menu = '';
       if (cur.id === id) { if (page === 'chat') enterTalk(blank()); else cur = blank(); }
       drawRail();
       return;
     }
-    case 'dropall':
-      if (!sure(b, tx('dropAllSure')) || (await call({ do: 'dropall' })).error) return;
+    case 'dropall': {
+      if (!sure(b, tx('dropAllSure'))) return;
+      const r = await call({ do: 'dropall' });
+      if (r.error) { b.textContent = errorText(r.error); return; }
       forget(); list = []; said = tx('dropped'); bad = false; redraw();
       return;
+    }
     // one turn
     case 'undo': putBack?.go(); if (putBack) putBack.t.wishes = 0; putBack = null; b.parentElement!.textContent = tx('undone'); return;
     case 'retry': if (!cur.run) { const n = cur.turns.length - 1; ask(cur, cur.turns[n].ask, n); } return;
@@ -618,7 +644,7 @@ async function onSubmit(ev: Event) {
     return;
   }
   const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
-  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); } };
+  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = f.querySelector<HTMLElement>('.said') || q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); } };
   btn.disabled = true;
   try {
     if (kind === 'email') {

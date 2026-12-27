@@ -8,7 +8,7 @@ import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./help
 import { homeSelect, saveHome } from './homeui';
 import { t } from "./i18n";
 import { toast } from "./locate";
-import { foldIfCrowded, mapZoom, recolourMap, viewSchool } from "./map";
+import { foldIfCrowded, mapZoom, recolourMap, reframeCard, viewSchool } from "./map";
 import { EASE, easeOut, play, still } from "./motion";
 import { syncPicks } from "./programs";
 import { openSide, renderSide } from "./sidebar";
@@ -62,7 +62,9 @@ export function toggleChoice(s, p) {
       const note: any = document.querySelector('#choices .vnote'), card = document.getElementById('panel');
       const onScreen = note && note.offsetParent && card && (() => {
         const n = note.getBoundingClientRect(), c = card.getBoundingClientRect();
-        return n.top >= c.top && n.bottom <= c.bottom + 1;
+        // and in the window, with no sheet over it: a phone's list is read far below the card
+        const over = document.elementFromPoint?.(n.left + 4, (n.top + n.bottom) / 2);
+        return n.top >= c.top && n.bottom <= c.bottom + 1 && (over === undefined || (!!over && note.contains(over)));
       })();
       if (!onScreen) pickNote(t(key)); else say(t(key));
     };
@@ -288,6 +290,7 @@ export function renderChoices() {
   const items = S.choices.map(resolveChoice).filter(Boolean) as Wish[];
   box!.hidden = !items.length;
   if (!items.length) return;
+  const later = items.some(({ p }) => p.level !== 'Vg1');   // the level only where they differ
   let rows = '', L = 0, R = 0, U = 0, n = 0, pNone = 1;
   items.forEach(({ s, p }, i) => {
     let chip = '';
@@ -299,17 +302,17 @@ export function renderChoices() {
         pNone *= 1 - w.c;
         chip = w.open ? `<span class="ch b-likely" title="${esc(t('openNearTitle'))}">${esc(t('listOpen'))}</span>`
           : `<span class="ch b-${b}">${pctS(w.c)}</span>`;
-      } else chip = `<span class="ch" style="--b:var(--ink-3)">${esc(t('choicesNoPred'))}</span>`;
+      } else chip = `<span class="ch none">${esc(t('choicesNoPred'))}</span>`;
     }
     // each row names its own school and programme: "Remove from my choices",
     // repeated identically down a list, tells a screen reader nothing
-    const what = `${progName(p)}, ${p.level}`;
+    const what = `${progName(p)}, ${p.level}`, said = later ? what : progName(p);
     const mv = (d, glyph, off) => `<button class="mv" data-i="${i}" data-d="${d}"${off ? ' disabled' : ''}` +
       ` aria-label="${esc(t(d === 'up' ? 'choicesUpOne' : 'choicesDownOne', s.name, what, i + 1))}">${glyph}</button>`;
     rows += `<div class="row"><span class="rk" aria-hidden="true">${i + 1}.</span>` +
       `<button class="who" data-i="${i}" title="${esc(t('choicesOpen'))}"` +
         ` aria-label="${esc(t('choicesOpenOne', s.name, what))}">` +
-        `<span class="sc">${esc(s.name)}</span><span class="pr">${esc(what)}</span></button>` +
+        `<span class="sc">${esc(s.name)}</span><span class="pr">${esc(said)}</span></button>` +
       chip + `<span class="mvs">${mv('up', UP_ICON, i === 0)}${mv('dn', DOWN_ICON, i === items.length - 1)}</span>` +
       `<button class="rm" data-i="${i}"` +
         ` aria-label="${esc(t('choicesRemoveOne', s.name, what))}">${X_ICON}</button></div>`;
@@ -449,6 +452,7 @@ export function submitPoints() {
   // Where the card cannot hold the figure and the note under it, it folds to one
   // line and the figure. Not under one it could not read: that asks a question.
   if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
+  reframeCard();
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the

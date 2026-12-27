@@ -4,7 +4,7 @@ import { forecastYears, liftMapControls } from "./chrome";
 import { byNorwegian, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, soft, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
-import { drawMarkers, fitVisible, foldIfCrowded, mapZoom, prefersStill, resizeMap, visibleSchools } from "./map";
+import { drawMarkers, fitVisible, foldIfCrowded, goTo, mapZoom, reframe, resizeMap, visibleSchools } from "./map";
 import { distOf, fmtKm, placeLabel, saveNear } from "./places";
 import { schoolUrl } from './router';
 import { EASE, play, still } from "./motion";
@@ -49,11 +49,14 @@ export function openAdvisor() {
 }
 
 /* ================= list view ================= */
+let listAt = 0;
 export function setView(v) {
   if (v !== 'map' && v !== 'list' && v !== 'adv') return;
   if (v === 'map' && !S.map && S.DATA) return;  // the map view cannot be entered without a map
   if (v !== 'map' && !S.DATA) return;      // the toggle is live before the fetch lands
-  const moved = viewShown && S.view !== v;
+  const moved = viewShown && S.view !== v, from = S.view;
+  // Rådgiver is a page one window high, and the browser takes the list's scroll place for it
+  if (from === 'list' && v === 'adv') listAt = document.getElementById('app')!.scrollTop;
   S.view = v;
   // the view the app opens in is not a switch: the pill starts where it is
   const over = document.querySelector('#view-toggle .over') as HTMLElement;
@@ -73,14 +76,14 @@ export function setView(v) {
   try { localStorage.setItem('pk-view', v); } catch (e) {}
   listLayout();
   sideTrap(document.body.classList.contains('side-open'));   // the two views cover differently
-  if (v === 'list') renderListView();
+  if (v === 'list') { renderListView(); if (from === 'adv') document.getElementById('app')!.scrollTop = listAt; }
   else if (v === 'adv') import('./radgiver').then(m => m.showAdvisor());
   else if (S.map) {
     drawMarkers();                       // list mode skipped every marker rebuild
     resizeMap();
     liftMapControls();
     foldIfCrowded();
-    if (S.refitPending) { S.refitPending = false; fitVisible(false); }
+    if (S.refitPending) { S.refitPending = false; fitVisible(false); } else reframe(false);
     if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
   if (moved) pushView(v);
@@ -148,8 +151,7 @@ export function setNear(p: Place | null) {
   else if (S.listSort.key === 'dist') S.listSort = { key: 'value', dir: -1 };
   if (S.view === 'list') renderListView();
   else if (S.near && S.map) {
-    const to = { center: [S.near.lon, S.near.lat] as [number, number], zoom: Math.max(mapZoom(), 9.5) };
-    if (prefersStill()) S.map.jumpTo(to); else S.map.flyTo(to);
+    goTo(S.near.lon, S.near.lat, Math.max(mapZoom(), 9.5));
   }
   say(S.near ? t('nearSet', S.near.name) : t('nearCleared'));
 }
@@ -196,7 +198,7 @@ export function areaRows(): AreaRow[] {
   }
   return out;
 }
-const listed = (names: string[]) => names.length < 2 ? names.join() : names.slice(0, -1).join(', ') + t('listAnd') + names[names.length - 1];
+export const listed = (names: string[]) => names.length < 2 ? names.join() : names.slice(0, -1).join(', ') + t('listAnd') + names[names.length - 1];
 export function renderListView() {
   const host = document.getElementById('listview');
   const chance = chanceMode();
@@ -270,10 +272,12 @@ export function renderListView() {
     ? ` aria-sort="${S.listSort.dir < 0 ? 'descending' : 'ascending'}"` : '';
   // the column key rides on the cell so the stylesheet can drop a whole column
   // at a breakpoint without this function having to know about viewports
+  // a phone has no column for the distance, and once sorted by another the list had no way back to it
+  const byDist = S.near ? `<button type="button" class="by-dist${S.listSort.key === 'dist' ? ' on' : ''}" onclick="sortList('dist')">${esc(t('listColDist'))}${arrow('dist')}</button>` : '';
   const th = (k, label, num?, tip?) =>
     `<th class="col-${k} ${num ? 'num ' : ''}${S.listSort.key === k ? 'on' : ''}"${ariaSort(k)} scope="col"` +
     `${tip ? ` title="${esc(tip)}"` : ''}>` +
-    `<button type="button" onclick="sortList('${k}')"${tip ? ` aria-describedby="thd-${k}"` : ''}>${esc(label)}${arrow(k)}</button>` +
+    `<button type="button" onclick="sortList('${k}')"${tip ? ` aria-describedby="thd-${k}"` : ''}>${esc(label)}${arrow(k)}</button>${k === 'name' ? byDist : ''}` +
     `${tip ? `<span id="thd-${k}" hidden>${esc(tip)}</span>` : ''}</th>`;
   const catLabel = S.mapCat === 'all' ? t('allCats') : (CATS[S.mapCat] || {})[S.lang] || S.mapCat;
   // admission by documentation is a published fact, not a hole in the data
@@ -340,8 +344,9 @@ export function renderListView() {
       ` aria-pressed="${on}" aria-label="${esc(lab)} – ${esc(`${progName(r.p)}, ${r.s.name}`)}" title="${esc(lab)}">${PICK_FACE}</button>`;
   };
   const yrs = forecastYears(rows.map(r => r.s));
-  const nearBtn = `<button type="button" id="list-near" class="near${S.near ? ' on' : ''}" onclick="openSearchOv('places')">` +
-    `${PIN_ICON}<span>${esc(S.near ? t('nearChip', S.near.name) : t('nearBtn'))}</span></button>` +
+  const nearBtn = `<button type="button" id="list-near" class="near${S.near ? ' on' : ''}" onclick="openSearchOv('places')"${S.near ? ` aria-label="${esc(t('nearChip', S.near.name))}"` : ''}>` +
+    // the pin says «Nær» where a phone has no room for the word and the name (.pre)
+    `${PIN_ICON}<span>${S.near ? `<span class="pre">${esc(t('nearChip', ''))}</span>${esc(S.near.name)}` : esc(t('nearBtn'))}</span></button>` +
     (S.near ? `<button type="button" id="list-near-x" class="near-x" onclick="setNear(null)" aria-label="${esc(t('nearClear'))}" title="${esc(t('nearClear'))}">${X_ICON}</button>` : '');
   const modeSeg = `<div class="seg lmode" role="group" aria-label="${esc(t('listModeLabel'))}">` +
     [['schools', t('listModeSchools')], ['areas', t('listModeAreas')]].map(([m, l]) =>
@@ -365,7 +370,7 @@ export function renderListView() {
         `<td class="num fc">${r.m === null ? `<span class="none-v">—</span>` : esc(fmt(r.m))}</td>` +
         (chance ? `<td class="num ch-cell">${areaChance(r)}</td>` : '') +
         `<td class="pk">${pick(r)}</td>`
-      : `<td class="num">${chip(r)}</td>` +
+      : `<td class="num cut">${chip(r)}</td>` +
         `<td class="num dl">${deltaCell(r)}</td>` +
         (chance ? `<td class="ch-cell">${chanceCell(r)}</td>` : '')) +
     `<td class="go" aria-hidden="true">${GO_ICON}</td></tr>`;
@@ -417,6 +422,7 @@ export function renderListView() {
       // the row just pressed went down by it, out from under the finger
       const app = document.getElementById('app')!, at = tr.getBoundingClientRect().top;
       toggleChoice(S.DATA!.schools[+b.dataset.si], S.DATA!.schools[+b.dataset.si].programs[+b.dataset.idx]);
+      document.querySelectorAll('#choices .row').forEach(r => r.getAnimations?.().forEach(a => a.finish()));   // it opens from no height at all
       if (app.scrollTop) app.scrollTop += tr.getBoundingClientRect().top - at;
     });
     bindTitleTips(tr);

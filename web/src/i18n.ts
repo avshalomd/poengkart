@@ -103,7 +103,7 @@ export const T = {
       ['Chance', 'An estimate, worked out from earlier years. It is measured against the threshold the forecast expects, which can sit above or below last year’s.'],
       ['1st, 2nd and 3rd intake', 'Offers of a place come in rounds over the summer. The threshold often falls from one intake to the next, as places free up. Under the threshold on each school it says which intake the figures are from.'],
       ['Programme area', 'What you apply for within an education programme, such as Music or Dance. Each programme area has its own threshold.'],
-      ['SK 3 år', 'A vocational track that leads to general university admission in three years. It has its own threshold.'],
+      ['3-year academic track (SK 3 år)', 'A vocational track that leads to general university admission in three years. It has its own threshold.'],
       ['No waiting list and Filled', 'No waiting list: every qualified applicant got a place. Filled, last admitted without points: the places filled, but the last applicant admitted had no registered points.'],
       ['Documentation', 'Admission rests on documents, for example for IB and elite sport, and not on grades alone. So there is no threshold and no chance. The school or the county says what you must send in.'],
       ['Inntaksområde (catchment)', 'Some counties divide into catchment areas, and applicants living in the school’s area go first. Answer “Where do you live?” under your grade average, and the chance takes it into account.'],
@@ -312,7 +312,7 @@ export const T = {
   allCats:    { no: 'Alle utdanningsprogram', en: 'All education programmes' },
   scopeCount: { no: n => `${n} ${n === 1 ? 'skole' : 'skoler'}`, en: n => `${n} ${n === 1 ? 'school' : 'schools'}` },
   catNote:    { no: n => `${n} ${n === 1 ? 'skole' : 'skoler'} tilbyr dette`, en: n => `${n} ${n === 1 ? 'school offers' : 'schools offer'} this` },
-  legendAll:  { no: 'Snittgrense (siste år)', en: 'Average threshold (latest year)' },
+  legendAll:  { no: 'Snittgrense (siste år)', en: 'Average threshold (latest\u00a0year)' },
   legendAllTip: { no: 'Fargen er snittet av poenggrensene det siste året skolen har tall for. Poenggrensen er poengene til den siste som fikk plass: karaktersnittet ganger ti.',
                   en: 'The colour is the average of the thresholds in the newest year the school has figures for. A threshold is the points of the last applicant who got a place: the grade average times ten.' },
   legendChanceTip: { no: 'Sjansen for plass på det programområdet på skolen der den er best. Den er et estimat og regnes mot poenggrensen prognosen venter, som kan ligge over eller under fjorårets.',
@@ -340,11 +340,11 @@ export const T = {
   heroTypicalAll: { no: 'alle programområder', en: 'all programme areas' },
   // the figure covers some of the areas only: the others had no poenggrense
   heroTypicalSome: { no: (k, n) => `${k}\u00a0av\u00a0${n} programområder`, en: (k, n) => `${k}\u00a0of\u00a0${n} programme areas` },
-  legendCat:  { no: c => `${CATS[c].no} (siste år)`, en: c => `${CATS[c].en} (latest year)` },
+  legendCat:  { no: c => `${CATS[c].no} (siste\u00a0år)`, en: c => `${CATS[c].en} (latest\u00a0year)` },
   // a held-out county publishes no fill state, so its dots cannot carry the
   // share the size legend describes: they take a dashed ring and this line
-  legendHeldOut: { no: f => `Stiplet ring: ${f} oppgir ikke om programområdene ble fylt opp`,
-                   en: f => `Dashed ring: ${f} does not report whether the programme areas filled up` },
+  legendHeldOut: { no: (f, _n = 1) => `Stiplet ring: ${f} oppgir ikke om programområdene ble fylt opp`,
+                   en: (f, n = 1) => `Dashed ring: ${f} ${n === 1 ? 'does' : 'do'} not report whether the programme areas filled up` },
   /* ---- private schools: an info page, no thresholds (private.ts) ---- */
   legendPriv: { no: 'Privat skole', en: 'Private school' },
   setPrivate: { no: 'Private skoler', en: 'Private schools' },
@@ -687,7 +687,7 @@ export const T = {
                 en: b => ({ likely: '≥ 70%', possible: '35–70%', unlikely: '< 35%' })[b] },
   legendZoomHint: { no: 'Zoom inn for å se sjansen per skole.', en: 'Zoom in to see each school’s chance.' },
   legendChance: { no: (x, ys) => `Estimert sjanse med ${x}\u00a0i\u00a0snitt, ${ys}`,
-                  en: (x, ys) => `Estimated chance with an average of ${x}, ${ys}` },
+                  en: (x, ys) => `Estimated chance with average ${x}, ${ys}` },
   yearsOr: { no: ys => ys.length < 2 ? ys.join('') : `${ys.slice(0, -1).join(', ')} eller ${ys.at(-1)}`,
              en: ys => ys.length < 2 ? ys.join('') : `${ys.slice(0, -1).join(', ')} or ${ys.at(-1)}` },
   legendChanceSize: { no: 'Fargen gjelder det programområdet på skolen der sjansen er best. Størrelsen viser hvor stor andel av programområdene som er innen rekkevidde (≥\u00a035\u00a0%)',
