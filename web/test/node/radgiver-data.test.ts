@@ -7,6 +7,7 @@ import { AREA_LAW, chanceAt, countyFacts, data, findCategory, loadData, pct, res
 import { loadRules } from '../../../server/rules.ts';
 import { database, planCost, programmeById, programmeId, query } from '../../../server/db.ts';
 import { type Action, anyOf, findHome, listFlags, makeTools } from '../../../server/tools.ts';
+import { anyChanceText } from '../../src/chance';
 import { chanceOf, predFor } from '../../src/forecast';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -108,11 +109,11 @@ describe('the tools', () => {
     expect(r.pupils[1].any_place).toMatch(/%$/);
     expect(r.pupils[2].error).toMatch(/Narnia/);
   });
-  it('three schools with the same programme are more chances than one, and the span says how much', () => {
-    expect(anyOf([0.1, 0.13, 0.53])).toBe('between 53 % (the best single wish) and 63 %');
-    expect(anyOf([0.93, 0.78, 0.77])).toBe('93 % or more');         // the top is past the cap
-    expect(anyOf([0.98, 0.5])).toBe('over 95 %');
-    expect(anyOf([0.4])).toBe('about 40 %');
+  it('several wishes give the figure the list on the map gives, in the same words', () => {
+    const page = (cs: number[]) => /(inntil|over|ca\.) \d+ %/.exec(anyChanceText(1 - cs.reduce((a, c) => a * (1 - c), 1), cs.length))![0];
+    for (const cs of [[0.1, 0.13, 0.53], [0.93, 0.78, 0.77], [0.4], [0.05, 0.06], [0.95], [0.952]])
+      expect(anyOf(cs)!.replace('up to', 'inntil').replace('about', 'ca.')).toBe(page(cs));
+    expect(anyOf([0.1, 0.13, 0.53])).toBe('up to 63 %');
     expect(anyOf([])).toBeUndefined();
   });
   it('one programme that was cut at its comma is one wish, and two programmes stay two', async () => {

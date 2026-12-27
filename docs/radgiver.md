@@ -212,9 +212,9 @@ After the launch: asked about three schools with the same programme, it said tha
 they «count as one wish» and add nothing. It took the rule (a Vg1 list needs three
 programmes) for the chance, and our own words invited it. Every school adds to the
 chance, and Rogaland allows three per programme (its inntaksforskrift § 4). The
-instructions now keep the two apart, and `check_wishes` gives the chance of any
-place as a span, from the best single wish to the figure for independent wishes
-(cases D20 and D21).
+instructions now keep the two apart, and the chance of any place always comes from
+`check_wishes`: the same figure in the same words as under the list on the map
+(cases D20 to D22).
 
 What remains: longer answers (an overview for a manager, a class list, a rule
 with several conditions) are where Haiku still goes wrong, about one in ten.

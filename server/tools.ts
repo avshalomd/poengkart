@@ -9,6 +9,7 @@ import { progKeyMap } from '../web/src/forecast.ts';
 import { MISSING_COUNTIES, schoolNewest, slug, staleBefore } from '../web/src/helpers.ts';
 import type { Chart } from '../web/src/advisor-shared.ts';
 import type { Program, School } from '../web/src/types.ts';
+import { CHANCE_CAP } from '../web/src/forecast.ts';
 import {
   CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
   privateOffer, privateSchools, programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, SCHOOLS_PER_PROGRAMME,
@@ -147,16 +148,13 @@ export function listFlags(rows: Row[], chances: (number | null)[] | null): strin
   return flags;
 }
 
-/** The chance of at least one place, as a span. Its floor is the best single
-    wish. Its top counts the wishes as independent, which they are not (a hard
-    year hits all the schools): the page's «inntil», 10 to 20 points too high when
-    it is under 50 % (technical report, 7.5). */
+/** The chance of at least one place, the same figure in the same words as under the
+    page's own list (anyChanceText in chance.ts). Counted as independent it is a
+    ceiling: a hard year hits all the schools at once (technical report, 7.5). */
 export function anyOf(known: number[]): string | undefined {
   if (!known.length) return undefined;
-  const low = pct(Math.max(...known)), top = pct(1 - known.reduce((a, c) => a * (1 - c), 1));
-  if (low > CHANCE_CAP_PCT) return `over ${CHANCE_CAP_PCT} %`;
-  if (low === top) return `about ${low} %`;
-  return top > CHANCE_CAP_PCT ? `${low} % or more` : `between ${low} % (the best single wish) and ${top} %`;
+  const any = 1 - known.reduce((a, c) => a * (1 - c), 1);
+  return any > CHANCE_CAP ? `over ${CHANCE_CAP_PCT} %` : `${known.length > 1 ? 'up to' : 'about'} ${pct(any)} %`;
 }
 
 type Obj = Record<string, unknown>;
