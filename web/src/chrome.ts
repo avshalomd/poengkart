@@ -163,8 +163,12 @@ export function initChrome() {
   // the legend's height feeds the panel's reserve and the control lift, so an
   // unfolded legend has to be measured again. On a phone the two do not both
   // fit unfolded: the control card gives way, as it does to a touch on the map
+  // and comes back when the legend closes.
+  let gave = false;
   document.getElementById('legend-more')!.addEventListener('toggle', ev => {
-    if ((ev.target as HTMLDetailsElement).open) foldPanel(true);
+    const open = (ev.target as HTMLDetailsElement).open, folded = () => document.body.classList.contains('panel-folded');
+    if (open && !folded()) { foldPanel(true); gave = folded(); }
+    else if (!open && gave) { foldPanel(false); gave = false; }
     liftMapControls();
   });
 }

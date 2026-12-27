@@ -669,8 +669,8 @@ export const T = {
   ptsBridge: { no: (a, p) => `${a} i snitt tilsvarer ${p} karakterpoeng.`,
                en: (a, p) => `An average of ${a} corresponds to ${p} grade points.` },
   // the forecast under each chance: what the percentage is measured against
-  fcLine: { no: (y, m, s) => `Forventet poenggrense ${schoolYear(y)}: ca. ${m} ± ${s}`,
-            en: (y, m, s) => `Expected threshold ${schoolYear(y)}: about ${m} ± ${s}` },
+  fcLine: { no: (y, m, s) => `Forventet poenggrense ${schoolYear(y)}: ca.\u00a0${m}\u00a0±\u00a0${s}`,
+            en: (y, m, s) => `Expected threshold ${schoolYear(y)}: about ${m}\u00a0±\u00a0${s}` },
   fcOpen: { no: f => `${f} % sjanse for ingen venteliste`, en: f => `${f}% chance of no waiting list` },
   // an area that never had a waiting list (openChance): no figure to expect, and a word for it
   fcNoQueue: { no: 'Trolig ingen venteliste', en: 'Probably no waiting list' },

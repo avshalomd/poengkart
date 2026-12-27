@@ -46,10 +46,10 @@ export function layControls() {
   // what a scrollbar takes here: 0 where it lies over the page (a phone, a Mac)
   root.setProperty('--sbw', scrollbarWidth() + 'px');
   // held sideways the notes under the points field run under all three fields
-  const fr = panel.querySelector<HTMLElement>('.viewrow')?.offsetWidth;
-  if (fr) root.setProperty('--fields', fr + 'px');
+  const ps = getComputedStyle(panel), inner = panel.clientWidth - parseFloat(ps.paddingLeft) - parseFloat(ps.paddingRight);
+  if (inner > 0) root.setProperty('--fields', Math.floor(inner) + 'px');
   // An opened legend takes what the control card leaves at its full height, and
-  // at least 45% of the window: at 1280x640 it squeezed the card until the points
+  // at least a good third of the window: at 1280x640 it squeezed the card until the points
   // field was out of sight, and on a phone held sideways it lay over it.
   const lg = document.getElementById('legend');
   if (lg?.querySelector('.more[open]')) {

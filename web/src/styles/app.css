@@ -298,9 +298,11 @@
   @media (max-width: 400px) {
     #settings .row { column-gap: 8px; }
     #settings .seg button { padding-inline: 8px; }
-    /* «Fargeblindvennlig» whole down to 320px; still larger than at the normal size */
+  }
+  /* «Fargeblindvennlig» whole down to 320px; still larger than at the normal size */
+  @media (max-width: 440px) {
     :root[data-font="xl"] #settings .seg { zoom: .85; }
-    :root[data-font="xl"] #settings .seg button { padding-inline: 5px; }
+    :root[data-font="xl"] #settings .seg button { padding-inline: 5px; min-width: 30px; }
   }
   @media (max-width: 340px) {
     :root[data-font="xl"] #settings .seg { zoom: .82; }
@@ -1180,7 +1182,7 @@
   /* the held-out county's marker as the map draws it: the fill with a dashed
      edge in the surface colour. At 9px with a 1.5px grey dash it read as a
      plain solid dot beside a line that begins «Stiplet ring» */
-  #legend .none .dot.held-dot { width: 13px; height: 13px; margin: -2px; padding: 1.5px; background: var(--seq-450) content-box; border: 1.5px dashed var(--seq-450); }
+  #legend .none .dot.held-dot { width: 13px; height: 13px; margin: -2px; padding: 1px; background: var(--seq-450) content-box; border: 2px dashed var(--seq-450); }
   /* the filled-without-points marker: the open ring with a solid 35% fill */
   #legend .none .dot.zero-dot { background: color-mix(in srgb, var(--accent) 35%, var(--surface-solid));
                                 border: 1.5px solid var(--accent); }
@@ -1786,6 +1788,8 @@
        wishes shared a line and read as one */
     body.lv-stack #panel #choices { order: 5; flex: 0 0 100%; min-width: 0; }
   }
+  /* with the room for it, wide enough for the note under it to be one line */
+  @media (min-width: 1000px) { body.lv-stack #panel #pts-field { flex-basis: 262px; } }
   /* Where the three controls cannot share a row (the points label alone is
      169px), the points field used to wrap to a row of its own and stop at its
      label, with 270–420px empty beside it. It takes the whole row instead, as

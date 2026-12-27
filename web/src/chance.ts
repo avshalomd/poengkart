@@ -442,10 +442,19 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
-  // the notes under the field may not fit a small phone or large text: the card
-  // then folds to its one line and the figure, rather than cut the figure itself.
-  // Not under a figure it could not read, whose question has to be answered.
-  if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
+  // Where the card cannot hold the figure and the note under it together, or at
+  // a larger text size cannot hold them without cutting its first row, it folds
+  // to one line and the figure. Not under one it could not read: that asks a
+  // question.
+  if (S.myPoints !== null && !S.ptsBad && (document.documentElement.dataset.font || noteHidesFigure())) foldIfCrowded();
+}
+function noteHidesFigure() {
+  const panel = document.getElementById('panel'), box = document.getElementById('my-points'), home = document.getElementById('home-row');
+  if (!panel || !box) return false;
+  const under = home?.getClientRects().length ? home : document.getElementById('pts-note');
+  if (!under?.getClientRects().length) return false;
+  const fade = parseFloat(getComputedStyle(panel, '::after').height) || 0;
+  return under.getBoundingClientRect().bottom - box.getBoundingClientRect().top + fade > panel.getBoundingClientRect().height;
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the
