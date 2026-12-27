@@ -4,7 +4,7 @@ import { CATS, schoolYear, t } from "./i18n";
 import { renderControls } from "./intro";
 import { layControls } from "./layout";
 import { placeToast } from "./locate";
-import { anyClusters, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
+import { anyClusters, foldPanel, laterPublished, renderPanelSum, setLevels, visiblePrivate, visibleSchools } from "./map";
 import { S } from './state';
 import { bindTitleTips, say } from "./tips";
 
@@ -161,6 +161,10 @@ export function initChrome() {
     say(t(S.allLevels ? 'levelsSaidAll' : 'levelsSaidVg1'));
   });
   // the legend's height feeds the panel's reserve and the control lift, so an
-  // unfolded legend has to be measured again
-  document.getElementById('legend-more')!.addEventListener('toggle', liftMapControls);
+  // unfolded legend has to be measured again. On a phone the two do not both
+  // fit unfolded: the control card gives way, as it does to a touch on the map
+  document.getElementById('legend-more')!.addEventListener('toggle', ev => {
+    if ((ev.target as HTMLDetailsElement).open) foldPanel(true);
+    liftMapControls();
+  });
 }

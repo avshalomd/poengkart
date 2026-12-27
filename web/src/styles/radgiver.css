@@ -58,6 +58,8 @@ body.lv-stack.view-adv #app { overflow: hidden; }
 #advisor .role input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 #advisor .role + .note { margin-top: 8px; }
 #advisor .set td { padding-top: 0; }
+/* room for a focus ring inside the edge the table scrolls at */
+#advisor .people { margin-inline: -4px; padding-inline: 4px; }
 #advisor tr:has(+ .set) td { border-bottom: 0; }
 /* a person is a table row where there is room, and a card of lines where there is not */
 @container (max-width: 560px) {
@@ -65,7 +67,7 @@ body.lv-stack.view-adv #app { overflow: hidden; }
   #advisor .people :is(table, tbody, tr, td) { display: block; min-width: 0; }
   #advisor .people tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
   #advisor .people tr:has(+ .set) { border-bottom: 0; }
-  #advisor .people td { padding: 1px 0; border: 0; text-align: start; }
+  #advisor .people td { padding: 1px 0; border: 0; text-align: start; overflow-wrap: anywhere; }
   #advisor .people td[data-l] { font-size: 13px; color: var(--ink-2); }
   #advisor .people td[data-l]::before { content: attr(data-l) ': '; color: var(--ink-3); }
 }
@@ -114,7 +116,10 @@ body.lv-wide #advisor .bar0 .name { text-align: start; }
 body.lv-wide #advisor .hello .bar0 { display: none; }
 
 /* the first page: a greeting, the box, and what one can ask */
-#advisor .hello .talk { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+/* safe: a greeting taller than its room starts at the top and scrolls. Centred
+   without it, the first lines went up under the bar, out of reach */
+#advisor .hello .talk { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
+#advisor .hello .talk > * { flex: none; }
 #advisor .hello h2:not(.name) { font-size: 32px; margin-bottom: 8px; }
 #advisor .hello .lead { margin-bottom: 8px; }
 #advisor .beta { max-width: 72ch; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
@@ -130,7 +135,7 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 @container (min-width: 620px) {
   #advisor .talk .new { width: auto; padding: 0 22px; }
   /* the box stands in the middle, with the examples under it */
-  #advisor .hello .talk { flex: 1 1 0; justify-content: flex-end; overflow: visible; padding-bottom: 10px; }
+  #advisor .hello .talk { flex: 1 0 auto; justify-content: safe flex-end; overflow: visible; padding-bottom: 10px; }
   #advisor .hello .composer { order: 1; }
   #advisor .hello .tries { order: 2; flex: 1.6 1 0; min-height: 0; overflow-y: auto; padding: 18px max(16px, (100cqw - 860px) / 2) 24px; }
   #advisor .hello .tries ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 0; padding: 0; overflow: visible; }
@@ -239,7 +244,7 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 #advisor .composer { flex: none; position: relative; padding: 6px max(16px, (100% - 860px) / 2) max(12px, env(safe-area-inset-bottom)); }
 #advisor .box { display: flex; align-items: flex-end; gap: 6px; padding: 8px 8px 8px 20px; border: 1.5px solid var(--line-strong); border-radius: 28px; background: var(--surface-solid); box-shadow: 0 6px 20px rgba(15,23,32,.07); }
 #advisor .box:focus-within { border-color: var(--accent); }
-#advisor textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 7px 0; resize: none; max-height: 220px; }
+#advisor textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 7px 0; resize: none; max-height: min(220px, 34dvh); }
 #advisor textarea:focus-visible { outline: none; }
 #advisor textarea::placeholder { color: var(--ink-3); }
 #advisor #adv-send { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); cursor: pointer; position: relative; }

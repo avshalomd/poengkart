@@ -8,7 +8,7 @@ import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./help
 import { homeSelect, saveHome } from './homeui';
 import { t } from "./i18n";
 import { toast } from "./locate";
-import { mapZoom, recolourMap, viewSchool } from "./map";
+import { foldIfCrowded, mapZoom, recolourMap, viewSchool } from "./map";
 import { EASE, easeOut, play, still } from "./motion";
 import { syncPicks } from "./programs";
 import { openSide, renderSide } from "./sidebar";
@@ -442,6 +442,10 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
+  // the notes under the field may not fit a small phone or large text: the card
+  // then folds to its one line and the figure, rather than cut the figure itself.
+  // Not under a figure it could not read, whose question has to be answered.
+  if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the
@@ -486,6 +490,8 @@ function commitPoints() {
       const note = document.getElementById(id);
       if (note && !note.hidden && note.getClientRects().length) note.scrollIntoView?.({ block: 'nearest' });
     }
+    // folded, the note is not shown: the figure itself is what has to be in sight
+    if (document.body.classList.contains('panel-folded')) document.getElementById('my-points')?.scrollIntoView?.({ block: 'nearest' });
   }));
 }
 // The first chips an open sheet shows count up from 0 to their figure, 50ms

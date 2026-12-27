@@ -9,9 +9,18 @@ const TXT = 'Med 42 poeng er det **trygt** på to av skolene:\n\n| Skole | Progr
 const ans = ch => [{ t: 'talk', id: 'aaaaaaaa-1', title: 'En elev' }, { t: 'step', name: 'find_programmes' }, { t: 'what', d: 'studiespesialisering, Asker' }, { t: 'ran' }, { t: 'title', d: 'Studiespesialisering i Asker' }, ...(ch ? [line, bar].map(chart => ({ t: 'action', action: { type: 'chart', chart } })) : []), { t: 'text', d: TXT }, { t: 'done', full: false }, { t: 'used', d: .01 }].map(e => JSON.stringify(e)).join('\n') + '\n';
 const person = (email, x) => ({ email, invited: '2026-12-27', credit: 5, mon: .25, admin: false, can: true, ...x });
 let mode = 'in';
+// SELF=1: every page asks for its next step, so a phone's own browser can be led without a driver
+const AGENT = `<script>(async () => { const F = Object.getPrototypeOf(async function () {}).constructor; const me = Math.random(); for (let k = 0; ; k = 1) { let j; try { j = await (await fetch('/__next?' + (k ? '' : 'new'))).json(); } catch { await new Promise(r => setTimeout(r, 300)); continue; } if (!j.id) continue; let v, e; try { v = await new F(j.code)(); } catch (x) { e = String(x); } await fetch('/__did', { method: 'POST', body: JSON.stringify({ id: j.id, v, e }) }).catch(() => {}); } })()</script>`;
+let seq = 0, todo = [], hang = null, fresh = []; const open = new Map();
+const feed = () => { if (hang && todo.length) { const h = hang; hang = null; h.end(JSON.stringify(todo.shift())); } };
+export const ask = code => new Promise((ok, no) => { const id = ++seq, t = setTimeout(() => { open.delete(id); no(Error('no answer')); }, 45000); open.set(id, r => { clearTimeout(t); r.e ? no(Error(r.e)) : ok(r.v); }); todo.push({ id, code }); feed(); });
+export const waitNew = () => new Promise(r => fresh.push(r));
 http.createServer((q, s) => {
   const u = new URL(q.url, 'http://x'); let p = decodeURIComponent(u.pathname);
   if (p.startsWith('/__mode/')) { mode = p.slice(8); return s.end(mode); }
+  if (p === '/__blank') { s.setHeader('content-type', 'text/html'); return s.end('<!doctype html><meta name=viewport content="width=device-width"><p>ready' + AGENT); }
+  if (p === '/__next') { if (u.search === '?new') { todo = []; fresh.splice(0).forEach(f => f()); } if (hang) hang.end('{}'); hang = s; setTimeout(() => { if (hang === s) { hang = null; s.end('{}'); } }, 20000); return feed(); }
+  if (p === '/__did') { let t = ''; q.on('data', d => t += d); return q.on('end', () => { const r = JSON.parse(t); open.get(r.id)?.(r); open.delete(r.id); s.end(); }); }
   if (q.method === 'POST') { let t = ''; q.on('data', d => t += d); return q.on('end', () => {
     if (p !== '/api/radgiver') return s.end('{}');
     let b = {}; try { b = JSON.parse(t); } catch {}
@@ -23,5 +32,6 @@ http.createServer((q, s) => {
   let f = path.join(root, p === '/' ? 'index.html' : p); if (!f.startsWith(root)) f = root;
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = f.replace(/\/$/, '') + '.html';
   let code = 200; if (!fs.existsSync(f)) { f = path.join(root, '404.html'); code = 404; }
+  if (process.env.SELF && f.endsWith('.html')) { s.writeHead(code, { 'content-type': T.html }); return s.end(fs.readFileSync(f, 'utf8') + AGENT); }
   s.writeHead(code, { 'content-type': T[f.split('.').pop()] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s);
 }).listen(port, '0.0.0.0', () => console.log('up', port));

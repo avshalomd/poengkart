@@ -17,7 +17,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: web/dist, retention-days: 3 }
   desk:
-    if: ${{ vars.UIQA_ALL == '1' }}
     needs: build
     strategy:
       fail-fast: false
@@ -63,17 +62,14 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: dist, path: web/dist }
       - run: |
-          sudo safaridriver --enable
-          node uiqa/server.mjs 4300 & sleep 2
-          node uiqa/ios.mjs "${{ matrix.device }}" no,en n,xl shots || (cat ~/Library/Logs/com.apple.WebDriver/* | tail -60; exit 1)
+          node uiqa/self.mjs ios "${{ matrix.device }}" no,en n,xl shots
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "qa-ios-${{ strategy.job-index }}", path: shots, retention-days: 5 }
   android:
-    if: ${{ vars.UIQA_ALL == '1' }}
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -92,7 +88,7 @@ jobs:
           arch: x86_64
           profile: pixel_7
           script: |
-            sh -c 'node uiqa/server.mjs 4300 & sleep 2; node uiqa/android.mjs pixel7 no,en n,xl shots'
+            sh -c 'node uiqa/server.mjs 4300 & sleep 2; timeout 900 node uiqa/android.mjs pixel7 no,en n,xl,os shots'; adb emu kill || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: qa-android, path: shots, retention-days: 5 }

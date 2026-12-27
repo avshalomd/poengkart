@@ -63,6 +63,9 @@ export function pickOv(i) {
   const held = !!(history.state || {}).pkSheet;
   if (s.place) {                           // a place row: measure the list from there
     if (held) try { history.replaceState(null, '', location.href); } catch (e) {}
+    // over the map, a filter on another county would leave the place with no school
+    // in sight, though the row promised some
+    if (S.view === 'map' && S.mapFylke !== 'all' && s.place.fylke && s.place.fylke !== S.mapFylke) onMapFylke('all');
     setNear(s.place);
     const b = document.getElementById(S.view === 'list' ? 'list-near' : 'searchov-btn');
     (b && b.offsetParent ? b : document.getElementById('panel'))?.focus();
