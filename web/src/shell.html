@@ -68,13 +68,14 @@
     </div>
   </div>
   <!-- search opens a sheet rather than switching the view, so it is a control
-       of its own; it looks like the field it leads to -->
+       of its own; pressed, its circle stretches into the field over the whole
+       row (placeOvBox) -->
   <div class="viewrow">
     <button id="searchov-btn" type="button" onclick="openSearchOv()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
            stroke-linecap="round" aria-hidden="true">
         <circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/>
-      </svg><span id="searchov-t"></span>
+      </svg>
     </button>
     <div class="seg" id="view-toggle" role="group">
       <button id="view-map" type="button" onclick="setView('map')" aria-pressed="true"></button>
@@ -243,6 +244,8 @@
 
 <div id="searchov" class="modal" hidden onclick="if (event.target === this) closeSearchOv()">
   <div class="ovbox" id="ov-box" role="dialog" aria-modal="true">
+    <svg class="mg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>
     <input id="ov-q" type="text" role="combobox" aria-expanded="false" aria-controls="ov-list"
            aria-autocomplete="list" autocomplete="off" spellcheck="false" autocapitalize="off">
     <button class="x" id="ov-x" onclick="closeSearchOv()"><svg class="xi" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>

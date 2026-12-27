@@ -90,6 +90,30 @@ export function pickOv(i) {
   if (s.lat && S.view === 'map' && S.map) viewSchool(s as School, Math.max(mapZoom(), 10));
   openSide(s);
 }
+/* The search stands in the control card's own row: the round button stretches
+   over the Kart/Liste switch and the hits hang below it, so the map stays in
+   view. Only when that row is scrolled away (the list's «Nær …» button on a
+   phone) does the box stand in the middle of the window. */
+function placeOvBox() {
+  const el = document.getElementById('searchov'), box = document.getElementById('ov-box');
+  const row = document.querySelector<HTMLElement>('.viewrow'), btn = document.getElementById('searchov-btn');
+  if (!el || !box || !row || !btn) return;
+  const r = row.getBoundingClientRect(), b = btn.getBoundingClientRect();
+  const inline = r.width > 0 && r.top >= 0 && r.bottom <= innerHeight;
+  el.classList.toggle('inline', inline);
+  if (!inline) return;
+  // the text-size setting zooms the box, and lengths inside it with it
+  const z = parseFloat(getComputedStyle(box).zoom) || 1, from = r.right - b.left;
+  const width = Math.max(from, Math.min(r.width, 480 * z));   // the whole row, or a field's width of a wide one
+  const seen = window.visualViewport ? visualViewport!.offsetTop + visualViewport!.height : innerHeight;   // above a phone's keyboard
+  const px = (name: string, v: number) => box.style.setProperty(name, Math.max(0, v / z) + 'px');
+  px('--ov-x', r.right - width);
+  px('--ov-y', r.top);
+  px('--ov-w', width);
+  px('--ov-h', r.height);
+  px('--ov-from', from);
+  px('--ov-room', seen - r.bottom - 18);
+}
 export function openSearchOv(mode?: 'all' | 'places') {
   ovMode = mode === 'places' ? 'places' : 'all';
   const q: any = document.getElementById('ov-q');
@@ -103,6 +127,7 @@ export function openSearchOv(mode?: 'all' | 'places') {
   document.getElementById('ov-x')!.setAttribute('aria-label', t('close'));
   renderOvList();
   showSheet('searchov');
+  placeOvBox();
   setModalTrap();
   openSheetHistory();
   setTimeout(() => q.focus(), 40);
@@ -116,4 +141,7 @@ export function closeSearchOv(fromHistory?) {
 }
 
 export function initSearchov() {
+  const again = () => { if (!document.getElementById('searchov')!.hidden) placeOvBox(); };
+  addEventListener('resize', again);
+  window.visualViewport?.addEventListener('resize', again);
 }

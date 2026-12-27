@@ -53,6 +53,9 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
 - Scrollbars are thin and grey. A headless browser hides them: look at a new
   scrolling box with `ignoreDefaultArgs: ['--hide-scrollbars']`.
 
+- The search is a round button at every size. Pressed, it stretches over the whole
+  row and hides the views beside it, and the hits hang below. Nothing opens in the
+  middle of the window while that row is in sight.
 - Look at a change on a 320px phone, on a phone held sideways (667x331) and at
   Ekstra stor, in both languages. The control card, an opened legend and the
   figure just typed have to be whole there, and no label breaks inside a word.

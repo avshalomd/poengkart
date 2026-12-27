@@ -359,8 +359,8 @@
   }
   /* 92vw is multiplied by the text-size zoom as well: at Ekstra stor on a 375px
      phone the box ran to x 466 and took the ✕ off the screen with it */
-  :root[data-font="lg"] #searchov .ovbox { width: min(480px, 92vw / 1.15); }
-  :root[data-font="xl"] #searchov .ovbox { width: min(480px, 92vw / 1.3); }
+  :root[data-font="lg"] #searchov:not(.inline) .ovbox { width: min(480px, 92vw / 1.15); }
+  :root[data-font="xl"] #searchov:not(.inline) .ovbox { width: min(480px, 92vw / 1.3); }
   #ov-q {
     width: 100%; padding: 14px 56px 14px 14px; font: inherit; font-size: 19px; font-weight: 550; color: var(--ink);
     background: none; border: 0; outline: none;
@@ -380,8 +380,8 @@
      zoom, so the budget is divided by it as the sheets' is. */
   #ov-list:not(:empty) { border-top: 1px solid var(--line); padding-top: 6px; }
   #ov-list { max-height: min(400px, calc(100dvh - min(18vh, 150px) - 112px)); overflow-y: auto; }
-  :root[data-font="lg"] #ov-list { max-height: min(400px, calc((100dvh - 36px) / 1.15 - min(18vh, 150px) - 76px)); }
-  :root[data-font="xl"] #ov-list { max-height: min(400px, calc((100dvh - 36px) / 1.3 - min(18vh, 150px) - 76px)); }
+  :root[data-font="lg"] #searchov:not(.inline) #ov-list { max-height: min(400px, calc((100dvh - 36px) / 1.15 - min(18vh, 150px) - 76px)); }
+  :root[data-font="xl"] #searchov:not(.inline) #ov-list { max-height: min(400px, calc((100dvh - 36px) / 1.3 - min(18vh, 150px) - 76px)); }
   @media (max-height: 480px) { #searchov .ovbox { margin-top: 0; } }
   #ov-list .opt {
     display: flex; justify-content: space-between; gap: 10px; align-items: baseline;
@@ -396,6 +396,41 @@
      another, both looked chosen and Enter took the one you were not pointing at. */
   #ov-list .opt.act { outline: 2px solid var(--accent); outline-offset: -2px; }
   #ov-list .none { padding: 11px 14px; font-size: 13px; color: var(--ink-3); }
+  #searchov .mg { display: none; }
+  /* In the control card the field is the round button, stretched over its row:
+     the clip opens from the button's place, and the hits hang below. Nothing is
+     dimmed, so the map and the list stay in view; a press outside closes it. */
+  #searchov.inline { display: block; background: none; backdrop-filter: none; animation: none; }
+  #searchov.inline .ovbox {
+    position: absolute; left: var(--ov-x); top: var(--ov-y); width: var(--ov-w); height: var(--ov-h); margin: 0; padding: 0;
+    display: flex; align-items: center; background: none; box-shadow: none; border-radius: 999px; animation: none;
+  }
+  #searchov.inline .ovbox::before {
+    content: ''; position: absolute; inset: 0; border-radius: 999px; background: var(--surface-solid);
+    box-shadow: inset 0 0 0 2px var(--accent); animation: ov-stretch .26s var(--ease-io);
+  }
+  @keyframes ov-stretch { from { left: calc(100% - var(--ov-from)); right: calc(var(--ov-from) - var(--ov-h)); background: var(--track); box-shadow: inset 0 0 0 0 var(--accent); } }
+  @keyframes ov-back { to { left: calc(100% - var(--ov-from)); right: calc(var(--ov-from) - var(--ov-h)); background: var(--track); box-shadow: inset 0 0 0 0 var(--accent); } }
+  #searchov.inline :is(.mg, #ov-q, .x) { position: relative; }
+  #searchov.inline .mg { display: block; flex: none; width: 18px; height: 18px; margin-left: calc((var(--ov-h) - 18px) / 2); color: var(--ink-2); }
+  #searchov.inline #ov-q { flex: 1; min-width: 0; height: 100%; padding: 0 8px; font-size: 16px; }
+  #searchov.inline #ov-q::placeholder { font-size: 14px; }
+  #searchov.inline .x { flex: none; top: auto; right: auto; margin-right: calc((var(--ov-h) - 30px) / 2); }
+  #searchov.inline :is(#ov-q, .x) { animation: fade .16s ease-out .1s backwards; }
+  #searchov.inline #ov-list:not(:empty) {
+    position: absolute; left: 0; right: 0; top: calc(100% + 6px); max-height: min(400px, var(--ov-room)); padding: 6px; border: 0;
+    border-radius: 20px; box-shadow: var(--shadow); animation: fade .14s ease-out;
+    /* not quite solid: under a solid scroller Chromium leaves out the map canvas as
+       far as the unscrolled rows reach, which showed as a pale box below the list */
+    background: color-mix(in srgb, var(--surface-solid) 99%, transparent);
+  }
+  /* a name and its place take two lines where the card is narrow */
+  #searchov.inline #ov-list { container-type: inline-size; }
+  @container (max-width: 400px) { #searchov.inline #ov-list .opt { flex-direction: column; gap: 0; padding-block: 8px; } }
+  #searchov.inline.closing { animation: none; }
+  #searchov.inline.closing .ovbox { animation: none; }
+  #searchov.inline.closing .ovbox::before { animation: ov-back .16s var(--ease-io) forwards; }
+  #searchov.inline.closing :is(#ov-q, .x, #ov-list) { animation: unfade .08s ease-out forwards; }
   /* ---------- list view (same filters, table instead of map) ---------- */
   /* halves of the wider label, not of the two together: a flex row was as wide
      as «Kart» and «Liste» side by side, so each half was 1.5px short of «Liste»
@@ -421,16 +456,15 @@
   body.has-adv :is(#view-toggle, #view-toggle .over) { grid-template-columns: repeat(3, 1fr); }
   body.has-adv #view-toggle :is(button, .over span) { min-width: 0; padding-inline: 10px; }
   :root[data-font="xl"] body.has-adv #view-toggle :is(button, .over span) { padding-inline: 6px; }
-  body.has-adv #searchov-btn { min-width: 38px; }     /* the three parts leave it its icon */
   @media (max-width: 340px) {
     body.has-adv #view-toggle :is(button, .over span) { padding-inline: 6px; }
-    /* larger text and three parts leave search no room beside them: it takes a row of its own */
-    :root[data-font="lg"] body.has-adv .viewrow { flex-wrap: wrap; }
-    :root[data-font="lg"] body.has-adv .viewrow > * { flex: 1 0 100%; }
   }
-  @media (max-width: 390px) {
-    :root[data-font="xl"] body.has-adv .viewrow { flex-wrap: wrap; }
-    :root[data-font="xl"] body.has-adv .viewrow > * { flex: 1 0 100%; }
+  /* the largest text on the smallest phones: the three parts beside the button */
+  @media (max-width: 350px) {
+    :root[data-font="xl"] #searchov.inline #ov-q::placeholder { font-size: 12px; }
+    :root[data-font="xl"] #searchov.inline #ov-q { padding: 0 4px; }
+    :root[data-font="xl"] body.has-adv #view-toggle { zoom: .77; }
+    :root[data-font="xl"] body.has-adv #view-toggle :is(button, .over span) { padding-inline: 2px; }
   }
   body.has-adv #view-toggle .over { clip-path: inset(0 66.667% 0 0 round 999px); }
   body.has-adv.view-list #view-toggle .over { clip-path: inset(0 33.333% 0 33.333% round 999px); }
@@ -935,15 +969,12 @@
   .brand .util .ico { width: 31px; height: 31px; }
   /* search and the view switch: one row, one height */
   .viewrow { display: flex; align-items: stretch; gap: 6px; margin: 0 0 6px; }
-  #searchov-btn { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 8px 0 14px; border: 0;
-                  border-radius: 999px; background: var(--track); color: var(--ink-2); font: inherit; font-size: 13px;
-                  text-align: left; cursor: pointer; position: relative; }
-  #searchov-btn svg { flex: none; width: 16px; height: 16px; }
-  #searchov-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* with room for a letter or two it is the icon alone */
-  #searchov-btn { container-type: inline-size; }
-  @container (max-width: 84px) { #searchov-t { display: none; } }
-  .viewrow #view-toggle { flex: none; }
+  /* a round button, at every size: beside three parts the field had room for one
+     letter and three dots. It stretches over the row when pressed (#searchov.inline). */
+  #searchov-btn { flex: none; width: 38px; min-height: 38px; display: grid; place-items: center; padding: 0; border: 0;
+                  border-radius: 999px; background: var(--track); color: var(--ink-2); cursor: pointer; position: relative; }
+  #searchov-btn svg { width: 18px; height: 18px; }
+  .viewrow #view-toggle { flex: 1; }
   /* the folded phone panel's one line for fylke and utdanningsprogram: drawn
      like the selects it stands in for, and shown only while folded */
   #panel-sum {
@@ -1580,6 +1611,8 @@
     .modal, .sheet, .modal.closing, .modal.closing .sheet { animation: none; }
     /* the overlay's box is styled by id, so a class alone would lose to it */
     #searchov .ovbox, #searchov.closing .ovbox { animation: none; }
+    #searchov.inline :is(#ov-q, .x, #ov-list) { animation: none; }
+    #searchov.inline .ovbox::before { animation: none; }
     #view-toggle .over { transition: none; }
     /* the pick keeps its crossfade and loses the turn, the blur and the spread
        (!important outranks the 0s every transition gets above) */
@@ -1759,8 +1792,7 @@
     body.lv-stack #panel .brand .mark { margin-right: -5px; }     /* the brand's own 9px */
     body.lv-stack #panel .brand .util { order: 1; margin-left: 0; }
     body.lv-stack #panel .viewrow { flex: 1 1 0; justify-content: flex-end; margin: 0; }
-    body.lv-stack #panel #searchov-btn { max-width: 260px; }
-    body.has-adv.lv-stack #panel .viewrow { min-width: 276px; }
+    body.lv-stack #panel .viewrow #view-toggle { flex: none; }
     body.lv-stack #panel #view-toggle button, body.lv-stack #panel #view-toggle .over span { min-width: 64px; }
     body.lv-stack #panel::after {
       display: block; content: ''; order: 2; flex: 0 0 100%; height: 12px;
@@ -1813,23 +1845,19 @@
   @media (min-width: 561px) and (max-width: 660px) {
     :root[data-font="xl"] body.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
     :root[data-font="xl"] body.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
-    :root[data-font="xl"] body.lv-stack #panel #searchov-btn { max-width: none; }
   }
   /* and sooner with Rådgiver as a third part of the switch */
   @media (min-width: 561px) and (max-width: 572px) {
     body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
     body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
-    body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
   }
   @media (min-width: 561px) and (max-width: 656px) {
     :root[data-font="lg"] body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
     :root[data-font="lg"] body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
-    :root[data-font="lg"] body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
   }
   @media (min-width: 661px) and (max-width: 744px) {
     :root[data-font="xl"] body.has-adv.lv-stack #panel .brand .util { order: 0; margin-left: auto; }
     :root[data-font="xl"] body.has-adv.lv-stack #panel .viewrow { flex: 1 1 100%; margin: 8px 0 0; }
-    :root[data-font="xl"] body.has-adv.lv-stack #panel #searchov-btn { max-width: none; }
   }
   /* sideways the card keeps the phone's 12px sides, and its 4px bottom counted
      on the fade's 8px row gap; with the fade turned into the row break the
@@ -2032,7 +2060,9 @@
     /* the row stands 39-41px on a phone; the Kart/Liste halves and search reach
        up and down to 44, never sideways into each other. The focus ring's own
        ::after (inset 0) outranks this one while it shows. */
-    #view-toggle button::after, #searchov-btn::after { content: ''; position: absolute; inset: -3px 0; }
+    #view-toggle button::after { content: ''; position: absolute; inset: -3px 0; }
+    #searchov-btn { width: 46px; }     /* the row's height here, so it stays round */
+    @media (max-width: 350px) { :root[data-font="xl"] body.has-adv #searchov-btn { width: 37.5px; } }
     #choices .h button::after { inset: -15px -10px; }
     /* the map's zoom and locate buttons are 30px; 40 is the floor on a phone */
     .maplibregl-ctrl-group button.pk-zoom, .maplibregl-ctrl-group button.locate { width: 40px; height: 40px; line-height: 40px; }
