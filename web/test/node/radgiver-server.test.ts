@@ -11,7 +11,7 @@ import { contextOf, langOf, screenOf, SYSTEM } from '../../../server/prompt.ts';
 import { findRules, loadRules } from '../../../server/rules.ts';
 import { Memory, useStore } from '../../../server/store.ts';
 import { whatOf } from '../../../server/tools.ts';
-import { isOfficial } from '../../src/advisor-shared';
+import { isOfficial, TERMS } from '../../src/advisor-shared';
 import { identifiers, withLetters } from '../../src/identity';
 import { type Reply, stub } from './claude-stub';
 
@@ -43,7 +43,7 @@ const code = () => /\d{6}/.exec(mails[mails.length - 1].subject)![0];
 async function signIn(email: string, joined = true): Promise<string> {
   await post({ do: 'code', email });
   const c = cookieOf(await post({ do: 'verify', email, code: code() }));
-  if (joined) await post({ do: 'profile', name: 'Test Testesen', role: 'radgiver', work: 'Testskolen', terms: true }, c);
+  if (joined) await post({ do: 'profile', name: 'Test Testesen', role: 'radgiver', work: 'Testskolen', terms: true, v: TERMS }, c);
   return c;
 }
 const lines = async (r: Response) => (await r.text()).trim().split('\n').map(l => JSON.parse(l));
@@ -72,7 +72,7 @@ describe('getting in', () => {
     expect(await (await post({ do: 'me' }, c)).json()).toMatchObject({ in: true, joined: false, admin: false });
     expect((await post({ do: 'chat', text: 'hei' }, c)).status).toBe(403);     // the terms come first
     expect((await post({ do: 'profile', name: 'A B', role: 'rektor', work: 'Skolen', terms: false }, c)).status).toBe(400);
-    expect(await (await post({ do: 'profile', name: 'A B', role: 'rektor', work: 'Skolen', terms: true }, c)).json()).toMatchObject({ joined: true });
+    expect(await (await post({ do: 'profile', name: 'A B', role: 'rektor', work: 'Skolen', terms: true, v: TERMS }, c)).json()).toMatchObject({ joined: true });
     expect((await post({ do: 'members' }, c)).status).toBe(403);
     expect((await post({ do: 'invite', email: 'x@y.no' }, c)).status).toBe(403);
   });
@@ -363,6 +363,55 @@ describe('conversations', () => {
     now += 366 * 86_400_000;
     vi.useFakeTimers({ toFake: ['Date'], now });
     try { const again = await signIn('owner@example.no'); expect(await list(again)).toEqual([]); expect((await post({ do: 'open', id }, again)).status).toBe(404); } finally { vi.useRealTimers(); }
+  });
+});
+
+describe('reading conversations to improve the answers', () => {
+  const read = (key: string, body: object = {}) => post({ do: 'review', ...body }, '', { authorization: `Bearer ${key}`, origin: 'https://poengkart.no' });
+  async function setup() {
+    const owner = await signIn('owner@example.no');
+    await post({ do: 'invite', email: 'kari@skole.no', lang: 'no' }, owner);
+    const kari = await signIn('kari@skole.no');
+    useClient(() => stub([{ content: [{ type: 'text', text: 'Svaret.' }], stop_reason: 'end_turn' }]).client);
+    await lines(await post({ do: 'chat', text: 'Hva er poenggrensen på Asker?' }, kari));
+    return { owner, kari, key: (await (await post({ do: 'key' }, owner)).json()).secret as string };
+  }
+  it('takes a key that only an owner can make, that is kept as a hash, and that opens nothing else', async () => {
+    const { kari, key, owner } = await setup();
+    expect((await post({ do: 'key' }, kari)).status).toBe(403);
+    expect(JSON.stringify([...(db as any).m])).not.toContain(key);
+    for (const bad of ['', 'x', key.slice(0, -1), `${key}x`, key.replace(/.$/, c => c === 'A' ? 'B' : 'A')]) expect((await read(bad)).status).toBe(401);
+    expect((await read(key)).status).toBe(200);
+    for (const what of ['members', 'talks', 'chat', 'key', 'forget']) expect((await post({ do: what }, '', { authorization: `Bearer ${key}` })).status).toBe(401);
+    expect((await (await post({ do: 'members' }, owner)).json()).key).toMatchObject({ n: 1 });
+  });
+  it('shows what was asked and answered, and not by whom', async () => {
+    const { key } = await setup(), list = await read(key), all = await list.text(), { talks } = JSON.parse(all);
+    expect(talks).toHaveLength(1);
+    expect(talks[0]).toMatchObject({ role: 'radgiver', q: 'Hva er poenggrensen på Asker?' });
+    const one = await (await read(key, { who: talks[0].who, id: talks[0].id })).text();
+    expect(JSON.parse(one)).toMatchObject({ turns: [{ ask: 'Hva er poenggrensen på Asker?', text: 'Svaret.' }] });
+    expect(JSON.parse(one).history.length).toBeGreaterThan(1);
+    expect(all + one).not.toMatch(/kari|Testesen|Testskolen/i);
+    expect((await read(key, { who: '00000000', id: talks[0].id })).status).toBe(404);
+  });
+  it('ends with a new key and when it is deleted', async () => {
+    const { key, owner } = await setup(), next = (await (await post({ do: 'key' }, owner)).json()).secret;
+    expect([(await read(key)).status, (await read(next)).status]).toEqual([401, 200]);
+    const left = await (await post({ do: 'key', drop: true }, owner)).json();
+    expect([left.key, left.secret, (await read(next)).status]).toEqual([null, undefined, 401]);
+  });
+  it('waits for the reader to accept terms that say so', async () => {
+    const { kari, key } = await setup(), m = JSON.parse((await db.cmd<string>('HGET', 'pk:members', 'kari@skole.no')));
+    await db.cmd('HSET', 'pk:members', 'kari@skole.no', JSON.stringify({ ...m, terms: undefined }));
+    expect((await (await read(key)).json()).talks).toEqual([]);
+    expect((await (await post({ do: 'me' }, kari)).json()).joined).toBe(false);
+    expect((await post({ do: 'chat', text: 'Hei' }, kari)).status).toBe(403);
+    // a page from before the change does not know what it accepts
+    const who = { do: 'profile', name: 'Test Testesen', role: 'radgiver', work: 'Testskolen', terms: true };
+    expect((await (await post(who, kari)).json()).joined).toBe(false);
+    expect((await (await post({ ...who, v: TERMS }, kari)).json()).joined).toBe(true);
+    expect((await (await read(key)).json()).talks).toHaveLength(1);
   });
 });
 

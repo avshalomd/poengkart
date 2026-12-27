@@ -100,6 +100,31 @@ describe('the door', () => {
     await press('revoke');
     expect(asked.at(-1)).toEqual({ do: 'revoke', email: 'ola@skole.no' });
   });
+  it('gives an owner a key to the conversations, once, and an admin none', async () => {
+    const list = { members: [], month: 0, cap: 50, usual: 5 };
+    answers = { me: { ...ME, admin: true }, members: list };
+    await open(); await press('members');
+    expect($('[data-do=keymake]')).toBeNull();
+    answers = { me: { ...ME, admin: true, owner: true }, members: { ...list, key: null }, key: { ...list, key: { made: '2026-12-27T18:00:00Z', n: 0 }, secret: 'pkr_x' } };
+    await open(); await press('members'); await press('keymake');
+    expect(($('#adv-key') as HTMLInputElement).value).toBe('pkr_x');
+    answers.members = { ...list, key: { made: '2026-12-27T18:00:00Z', used: '2026-12-28T09:00:00Z', n: 3 } };
+    await press('chat'); await press('members');
+    expect($('#adv-key')).toBeNull();
+    expect($('.talk').textContent).toContain('Brukt 3 ganger');
+    answers.key = { ...list, key: null };
+    await press('keydrop');
+    expect(asked.some(a => a.drop)).toBe(false);
+    await press('keydrop');
+    expect(asked.at(-1)).toEqual({ do: 'key', drop: true });
+    expect($('[data-do=keymake]')).not.toBeNull();
+  });
+  it('says why it asks again when the terms have changed', async () => {
+    answers.me = { ...ME, joined: false };
+    await open();
+    expect($('.lead').textContent).toContain('Vilkårene er endret');
+    expect(($('#adv-name') as HTMLInputElement).value).toBe('Kari');
+  });
 });
 
 describe('a conversation', () => {
