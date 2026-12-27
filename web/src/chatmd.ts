@@ -41,8 +41,6 @@ function inline(txt: string): string {
     // a model sometimes writes a path JSON-escaped: (\/oslo\/…)
     const ok = allowedHref(u.replace(/&amp;/g, '&').replace(/\\\//g, '/'));
     if (!ok) return label;
-    // the number of a source, as the page writes it behind what it supports
-    if (/^\d+$/.test(label) && !ok.school) return `<a class="cite" href="${esc(ok.href)}" target="_blank" rel="noopener">${label}</a>`;
     return ok.school ? `<a href="${esc(ok.href)}" data-school="${esc(ok.href)}">${label}</a>`
                      : `<a href="${esc(ok.href)}" target="_blank" rel="noopener">${label} ↗</a>`;
   });
@@ -96,3 +94,15 @@ export function md(src: string): string {
   return out.join('');
 }
 
+
+/** What can be shown of an answer that is still coming: without the start of a
+    link, a table or a bold word whose end has not arrived. */
+export function sofar(txt: string): string {
+  let s = txt.replace(/\[[^\]\n]*(\]\([^)\s]*)?$/, '').replace(/\*+$/, '');
+  const at = s.lastIndexOf('\n') + 1, line = s.slice(at);
+  if (/^\s*\|/.test(line)) s = s.slice(0, at);
+  // a heading row says nothing before the rule under it has come
+  if (!/\n\s*\|[\s:|-]+\|?\s*(\n|$)/.test(s.slice(s.lastIndexOf('\n\n') + 1))) s = s.replace(/(^|\n)\s*\|[^\n]*\n?$/, '$1');
+  const row = s.slice(s.lastIndexOf('\n') + 1);
+  return (row.match(/\*\*/g) || []).length % 2 ? s + '**' : s;
+}

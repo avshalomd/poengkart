@@ -1,14 +1,15 @@
-/* The rådgiver view (radgiver.ts), fetched with it. The page is one column of
-   860px, as the list is. The conversation scrolls in .talk and the box to
-   write in stands still under it. */
+/* The rådgiver view (radgiver.ts), fetched with it. On a wide window the
+   conversations stand in a column of their own under the docked panel; on a
+   narrower one they are a page. The conversation is one column of 860px, as
+   the list is: it scrolls in .talk, and the box to write in stands still
+   under it. */
 #advisor { display: flex; justify-content: center; }
-#advisor .col { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.5; }
-#advisor .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px max(16px, (100% - 860px) / 2) 24px; }
-body.lv-wide #advisor { padding-left: 346px; }
+#advisor .col { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 1.55; container-type: inline-size; }
+#advisor .talk { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-gutter: stable; padding: 22px calc(max(16px, (100% - 860px) / 2) - min(var(--bar, 0px), 16px)) 24px max(16px, (100% - 860px) / 2); }
 /* above the page the card scrolls away with the list; here it stays, so the box to write in does */
 body.lv-stack.view-adv #app { overflow: hidden; }
-:root[data-font="lg"] #advisor .col { zoom: 1.15; }
-:root[data-font="xl"] #advisor .col { zoom: 1.3; }
+:root[data-font="lg"] #advisor :is(.col, .rail) { zoom: 1.15; }
+:root[data-font="xl"] #advisor :is(.col, .rail) { zoom: 1.3; }
 
 #advisor h2 { font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; }
 #advisor .ahead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
@@ -21,6 +22,12 @@ body.lv-stack.view-adv #app { overflow: hidden; }
 #advisor .said { font-size: 13px; color: var(--ink-2); min-height: 20px; }
 #advisor .said.bad { color: var(--danger); }
 #advisor :is(button, summary, a, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+/* a button with one icon is a circle */
+#advisor .ico { flex: none; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer; position: relative; }
+#advisor .ico::after { content: ''; position: absolute; inset: -6px -3px; }
+#advisor .ico svg { width: 17px; height: 17px; }
+#advisor .ico:focus-visible { border-radius: 999px; outline-offset: 0; }
+#advisor .ico:disabled { color: var(--context); cursor: default; }
 
 /* signing in, the first visit, the account, the invitations */
 #advisor form:not(.composer) { max-width: 480px; }
@@ -35,29 +42,94 @@ body.lv-stack.view-adv #app { overflow: hidden; }
 #advisor .go { display: block; margin: 16px 0 8px; padding: 11px 22px; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); font: inherit; font-weight: 650; cursor: pointer; }
 #advisor .go:focus-visible { border-radius: 999px; }
 #advisor .go:disabled { opacity: .55; cursor: default; }
-#advisor details { max-width: 60ch; margin: 10px 0; color: var(--ink-2); }
-#advisor summary { cursor: pointer; font-weight: 600; color: var(--accent-ink); font-size: 13px; }
-#advisor details p { margin-top: 8px; }
+#advisor details.fold { max-width: 60ch; margin: 10px 0; color: var(--ink-2); }
+#advisor .fold summary { cursor: pointer; font-weight: 600; color: var(--accent-ink); font-size: 13px; }
+#advisor .fold p { margin-top: 8px; }
 #advisor form + .links { margin-top: 10px; }
+#advisor .quota { max-width: 60ch; }
+#advisor .bar { max-width: 480px; height: 6px; margin: 8px 0 18px; border-radius: 999px; background: var(--track); overflow: hidden; }
+#advisor .bar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+#advisor form.inline { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+#advisor form.inline label { flex: 1 0 100%; }
+#advisor form.inline input { width: 110px; }
+#advisor form.inline .go { margin: 0; }
 
-/* the examples: rows that open something */
-#advisor .tries { list-style: none; padding: 0; }
-#advisor .tries button { display: block; width: calc(100% + 20px); margin: 0 -10px; padding: 11px 34px 11px 10px; border: 0; border-radius: 12px; font: inherit; text-align: start; color: var(--ink); cursor: pointer; white-space: pre-line;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808a95' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 6 6 6-6 6'/%3E%3C/svg%3E") right 10px center / 14px no-repeat; }
-#advisor .tries li + li { box-shadow: inset 0 1px var(--line); }
-@media (hover: hover) { #advisor .tries button:hover { background-color: var(--track); } }
+/* the conversations: beside the chat, or a page */
+#advisor .rail { display: none; }
+body.lv-wide.view-adv #panel { background: none; border-color: transparent; box-shadow: none; }
+body.lv-wide.view-adv #panel::after { display: none; }
+body.lv-wide #advisor .rail { flex: none; display: flex; flex-direction: column; width: 346px; min-height: 0; padding: calc(var(--rail-top, 124px) + 6px) 18px 14px 20px; background: var(--page); border-right: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
+:root[data-font="lg"] body.lv-wide #advisor .rail { padding-top: calc(var(--rail-top, 124px) / 1.15 + 6px); }
+:root[data-font="xl"] body.lv-wide #advisor .rail { padding-top: calc(var(--rail-top, 124px) / 1.3 + 6px); }
+#advisor .new { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); font: inherit; font-weight: 650; cursor: pointer; }
+#advisor .new:focus-visible { border-radius: 999px; }
+#advisor .new svg { width: 17px; height: 17px; }
+#advisor #adv-find { flex: none; height: 38px; margin-top: 10px; font-size: 14px; border-color: transparent; background-color: var(--track); }
+#advisor .rail #adv-find { background-color: var(--surface-solid); }
+#advisor .rows { margin: 0 -8px; }
+#advisor .rail .rows { flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; }
+#advisor .rows .note { padding: 14px 8px; }
+#advisor .rows h3 { margin: 16px 8px 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+#advisor .rows ul { list-style: none; padding: 0; margin: 0; }
+#advisor .rows li { display: flex; flex-wrap: wrap; align-items: center; border-radius: 12px; }
+#advisor .rows li.on { background: var(--accent-soft); }
+#advisor .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 4px 7px 8px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+#advisor .row span:not(.vh) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#advisor .row:focus-visible { border-radius: 12px; outline-offset: -2px; }
+#advisor .rows .links { flex: 0 0 100%; padding: 0 8px 8px; }
+#advisor .rows .ren { flex: 1; max-width: none; }
+#advisor .rows .ren input { height: 36px; padding: 6px 12px; font-size: 14px; }
+#advisor .rows .ren input:focus-visible { outline-offset: -2px; }
+#advisor .rows .ren input[aria-invalid] { border-color: var(--danger); }
+#advisor .foot { flex: none; padding-top: 12px; }
+#advisor .talk .row { min-height: 44px; }
+
+/* the bar over a conversation: its name, and on a narrow window the way to the others */
+#advisor .bar0 { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px max(8px, (100% - 860px) / 2 - 8px); }
+#advisor .bar0 .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; letter-spacing: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#advisor .bar0 .ico { width: 36px; height: 36px; }
+#advisor .bar0 .ico svg { width: 20px; height: 20px; }
+body.lv-wide #advisor .bar0 { padding: 18px max(16px, (100% - 860px) / 2) 0; }
+body.lv-wide #advisor .bar0 .ico { display: none; }
+body.lv-wide #advisor .bar0 .name { text-align: start; }
+body.lv-wide #advisor .hello .bar0 { display: none; }
+
+/* the first page: a greeting, the box, and what one can ask */
+#advisor .hello .talk { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+#advisor .hello h2:not(.name) { font-size: 32px; margin-bottom: 8px; }
+#advisor .hello .lead { margin-bottom: 4px; }
+#advisor .hello .tries { flex: none; order: 1; padding: 0 16px 6px; }
+#advisor .hello .composer { order: 2; }
+#advisor .tries ul { list-style: none; display: flex; gap: 8px; margin: 6px -16px 0; padding: 0 16px 6px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 16px; scrollbar-width: none; }
+#advisor .tries li { flex: none; width: 230px; scroll-snap-align: start; }
+#advisor .tries button { width: 100%; height: 100%; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--track); color: var(--ink); font: inherit; text-align: start; cursor: pointer; display: flex; flex-direction: column; justify-content: flex-start; gap: 2px; }
+#advisor .tries button:focus-visible { border-radius: 16px; }
+#advisor .tries b { font-weight: 650; }
+#advisor .tries span { font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@container (min-width: 620px) {
+  #advisor .talk .new { width: auto; padding: 0 22px; }
+  /* the box stands in the middle, with the examples under it */
+  #advisor .hello .talk { flex: 1 1 0; justify-content: flex-end; overflow: visible; padding-bottom: 10px; }
+  #advisor .hello .composer { order: 1; }
+  #advisor .hello .tries { order: 2; flex: 1.6 1 0; min-height: 0; overflow-y: auto; padding: 18px max(16px, (100cqw - 860px) / 2) 24px; }
+  #advisor .hello .tries ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 6px 0 0; padding: 0; overflow: visible; }
+  #advisor .hello .tries li { width: auto; }
+}
 
 /* a question and its answer */
-#advisor .turn + .turn { margin-top: 26px; }
-#advisor .me { width: fit-content; max-width: min(85%, 60ch); margin: 14px 0 14px auto; padding: 10px 16px; border-radius: 18px; background: var(--track); white-space: pre-wrap; overflow-wrap: anywhere; }
-#advisor .bot { overflow-wrap: break-word; }
-#advisor .bot :is(p, ul, ol, .tblwrap) { margin: 0 0 10px; }
+#advisor .turn + .turn { margin-top: 22px; }
+#advisor .ask { display: flex; align-items: center; justify-content: flex-end; gap: 4px; margin-top: 8px; }
+#advisor .ask .ico { color: var(--ink-3); }
+#advisor .me { max-width: min(85%, 60ch); padding: 10px 16px; border-radius: 20px; background: var(--track); white-space: pre-wrap; overflow-wrap: anywhere; }
+#advisor .tools { display: flex; gap: 2px; margin: 2px 0 0 -8px; color: var(--ink-3); }
+#advisor .tools .ico { color: var(--ink-3); }
+#advisor .bot { margin-top: 16px; overflow-wrap: break-word; }
+#advisor .bot :is(p, .tblwrap), #advisor .bot > :is(ul, ol) { margin: 0 0 12px; }
 #advisor .bot > :is(p, ul, ol) { max-width: 72ch; }
-#advisor .bot :is(ul, ol) { padding-left: 22px; }
-#advisor .bot li { margin: 3px 0; }
-#advisor .bot :is(h3, h4) { font-size: 16px; font-weight: 700; margin: 16px 0 6px; }
-#advisor .bot a { color: var(--accent-ink); }
-#advisor a.cite { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--track); color: var(--ink-2); font-size: 12px; line-height: 18px; text-align: center; text-decoration: none; }
+#advisor .bot > :is(ul, ol) { padding-left: 22px; }
+#advisor .bot > :is(ul, ol) > li { margin: 4px 0; }
+#advisor .bot :is(h3, h4) { font-size: 16px; font-weight: 700; margin: 18px 0 6px; }
+#advisor .bot a { color: var(--accent-ink); text-underline-offset: 2px; }
 /* wider than the screen, it fades at the edge there is more behind (as the list does) */
 #advisor .tblwrap { overflow-x: auto; background:
   linear-gradient(to right, var(--surface-solid) 50%, transparent) left center / 28px 100% no-repeat local,
@@ -65,42 +137,69 @@ body.lv-stack.view-adv #app { overflow: hidden; }
   linear-gradient(to right, var(--shade), transparent) left center / 14px 100% no-repeat scroll,
   linear-gradient(to left, var(--shade), transparent) right center / 14px 100% no-repeat scroll; }
 #advisor table { border-collapse: collapse; min-width: min(100%, 420px); font-size: 14px; }
-#advisor :is(th, td) { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+#advisor :is(th, td) { padding: 8px 18px 8px 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
 #advisor :is(th, td):last-child { padding-right: 0; }
 #advisor th { font-size: 12px; font-weight: 600; color: var(--ink-3); vertical-align: bottom; }
 #advisor .num { text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #advisor td .sub { display: block; font-size: 12px; color: var(--ink-3); }
 #advisor .narrow table { width: 100%; }
-#advisor .step { color: var(--ink-3); }
 #advisor .act { font-weight: 600; }
-#advisor .src { font-size: 12px; color: var(--ink-3); margin-bottom: 8px; }
-#advisor .src ol { margin: 2px 0 0; }
+
+/* what it is doing: done, and under way */
+#advisor .bot .work { list-style: none; margin: 0 0 10px; padding: 0; color: var(--ink-3); font-size: 13px; }
+#advisor .work li { display: flex; align-items: flex-start; gap: 9px; padding: 3px 0; }
+#advisor .work li:last-child:has(.ring) { color: var(--ink); }
+#advisor .work span { min-width: 0; overflow-wrap: anywhere; }
+#advisor .work svg { flex: none; width: 14px; height: 14px; margin-top: 3px; color: var(--ink-3); }
+#advisor .work .secs { color: var(--ink-3); font-variant-numeric: tabular-nums; margin-left: 4px; }
+#advisor .ring { flex: none; width: 14px; height: 14px; margin-top: 3px; border: 2px solid var(--track); border-top-color: var(--accent); border-radius: 999px; animation: adv-turn .8s linear infinite; }
+#advisor .row .ring { margin: 0; }
+@keyframes adv-turn { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { #advisor .ring { animation-duration: 3s; } }
+#advisor .how { font-size: 13px; color: var(--ink-3); }
+#advisor .how summary { width: fit-content; cursor: pointer; padding: 2px 0; }
+#advisor .bot .how .work { margin: 4px 0 6px; }
 
 /* the box to write in */
-#advisor .composer { flex: none; padding: 6px max(16px, (100% - 860px) / 2) max(12px, env(safe-area-inset-bottom)); }
-#advisor .box { display: flex; align-items: flex-end; gap: 6px; padding: 5px 5px 5px 18px; border: 1.5px solid var(--line-strong); border-radius: 24px; background: var(--surface-solid); }
+#advisor .composer { flex: none; position: relative; padding: 6px max(16px, (100% - 860px) / 2) max(12px, env(safe-area-inset-bottom)); }
+#advisor .box { display: flex; align-items: flex-end; gap: 6px; padding: 8px 8px 8px 20px; border: 1.5px solid var(--line-strong); border-radius: 28px; background: var(--surface-solid); box-shadow: 0 6px 20px rgba(15,23,32,.07); }
 #advisor .box:focus-within { border-color: var(--accent); }
-#advisor textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 6px 0; resize: none; max-height: 220px; }
+#advisor textarea { flex: 1; min-width: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: 16px; line-height: 1.4; padding: 7px 0; resize: none; max-height: 220px; }
 #advisor textarea:focus-visible { outline: none; }
 #advisor textarea::placeholder { color: var(--ink-3); }
-#advisor #adv-send { flex: none; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); cursor: pointer; position: relative; }
+#advisor #adv-send { flex: none; width: 36px; height: 36px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: var(--sel); color: var(--on-sel); cursor: pointer; position: relative; }
 #advisor #adv-send:focus-visible { border-radius: 999px; }
-#advisor #adv-send::after { content: ''; position: absolute; inset: -5px; }
+#advisor #adv-send::after { content: ''; position: absolute; inset: -4px; }
 #advisor #adv-send:disabled { background: var(--track); color: var(--ink-3); cursor: default; }
 #advisor #adv-send svg { width: 18px; height: 18px; }
 #advisor .composer .said { min-height: 0; margin: 4px 0 0 2px; }
 #advisor .composer .said:empty { display: none; }
-#advisor .composer .note { margin: 6px 2px 0; }
+#advisor .composer .note { margin: 7px 2px 0; }
+#advisor .composer .edit { margin: 0 2px 6px; font-size: 13px; }
+#advisor .composer .edit .lnk { margin-left: 6px; }
+#advisor .toend { position: absolute; left: 50%; top: -38px; margin-left: -18px; width: 36px; height: 36px; background: var(--surface-solid); box-shadow: var(--shadow); }
+#advisor [hidden] { display: none; }
 
-@media (max-width: 560px) {
-  #advisor .talk { padding-top: 14px; }
-  #advisor .me { max-width: 92%; }
+@media (hover: hover) and (pointer: fine) {
+  #advisor .ico:not(:disabled):hover { background: var(--track); color: var(--ink); }
+  #advisor .toend:not(:disabled):hover { background: var(--surface-solid); }
+  #advisor .rows li:not(.on):hover { background: var(--track); }
+  #advisor .rows .ico:hover { background: none; }
+  #advisor .tries button:hover { background: var(--accent-soft); }
+  /* these wait until the pointer or the keyboard is at them */
+  #advisor .rows .ico, #advisor .ask .ico { opacity: 0; }
+  #advisor .rows li:is(:hover, :focus-within, .on) .ico, #advisor .ask:is(:hover, :focus-within) .ico { opacity: 1; }
 }
-/* a phone held sideways, or with its keyboard up: the note is said on the first page too */
-@media (max-height: 480px) { #advisor .composer .note { display: none; } }
-@media (forced-colors: active) { #advisor #adv-send, #advisor .me { border: 1px solid; } }
+@media (max-width: 560px) {
+  #advisor .talk { padding-top: 12px; }
+  #advisor .me { max-width: 92%; }
+  #advisor .hello h2:not(.name) { font-size: 24px; }
+}
+/* a phone held sideways, or with its keyboard up: the box and the answer need the room */
+@media (max-height: 480px) { #advisor .composer .note:not(.edit), #advisor .hello .tries { display: none; } }
+@media (forced-colors: active) { #advisor :is(#adv-send, .me, .ico, .tries button) { border: 1px solid; } }
 @media print {
   body.view-adv #listview { display: none; }
   body.view-adv :is(#advisor, #advisor .col, #advisor .talk) { display: block; padding: 0; overflow: visible; height: auto; }
-  body.view-adv.side-open #advisor, #advisor :is(.composer, .links, .lnk, .copy) { display: none; }
+  body.view-adv.side-open #advisor, #advisor :is(.rail, .composer, .links, .lnk, .tools, .bar0 .ico, .how) { display: none; }
 }

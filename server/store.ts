@@ -1,4 +1,4 @@
-/* Where invitations, sign-in codes, sessions and the month's spending live: a
+/* Where invitations, sessions, conversations and the month's spending live: a
    Redis database reached over HTTPS (Upstash, which Vercel's marketplace
    connects by setting the two variables read below). Without one, only a
    machine that is not Vercel may use the stand-in, which keeps everything in
@@ -29,6 +29,7 @@ export class Memory implements Store {
     const out = (): unknown => {
       switch (op) {
         case 'GET': return live?.v ?? null;
+        case 'MGET': return [k, ...a.map(String)].map(x => { const e2 = this.m.get(x); return e2 && (!e2.exp || e2.exp > this.now()) ? e2.v : null; });
         case 'GETDEL': this.m.delete(k); return live?.v ?? null;
         case 'SET': this.m.set(k, { v: String(a[0]), exp: a[1] === 'EX' ? this.now() + Number(a[2]) * 1000 : undefined }); return 'OK';
         case 'DEL': this.m.delete(k); return live ? 1 : 0;

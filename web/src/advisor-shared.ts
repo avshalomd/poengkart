@@ -2,9 +2,8 @@
    sites the chat may read and link to, and the check that keeps national
    identity numbers out of it. No DOM here; the server imports this file. */
 
-/** The official sources: search and fetch are limited to these on the server
-    (server/chat.ts), and the page prints links to no others (radgiver.ts).
-    Subdomains count. */
+/** The official sources: the page prints links to no others (chatmd.ts), and
+    the model opens pages on these alone (server/chat.ts). Subdomains count. */
 export const OFFICIAL = [
   // the national ones: application, programmes, rules, figures, careers
   'vigo.no', 'vilbli.no', 'udir.no', 'lovdata.no', 'regjeringen.no', 'utdanning.no', 'karriereveiledning.no', 'hkdir.no',
@@ -29,3 +28,27 @@ export function hasIdNumber(txt: string): boolean {
 /** Longest message one can write, in characters: room for a class of 40 with
     their wishes. */
 export const MAX_TEXT = 12_000;
+
+/** What the model did on the way to an answer: a tool, and what it was asked. */
+export interface Step { n: string; w?: string; ok?: boolean }
+/** A question and what came of it, as the page draws it and the server keeps it. */
+export interface Turn { ask: string; text: string; steps: Step[]; wishes?: number; error?: string; done?: boolean }
+/** A conversation in the list. `q` is how it began, for the search. */
+export interface TalkInfo { id: string; title: string; q: string; at: string }
+
+/** Take in one event of the stream; the page and the server both do. */
+export function take(t: Turn, e: any) {
+  const last = t.steps[t.steps.length - 1];
+  if (e.t === 'text') { t.text += e.d; for (const s of t.steps) s.ok = true; }
+  else if (e.t === 'step') t.steps.push({ n: e.name });
+  else if (e.t === 'what' && last) last.w = e.d;
+  else if (e.t === 'ran') for (const s of t.steps) s.ok = true;
+  else if (e.t === 'action') t.wishes = e.action.wishes.length;
+  else if (e.t === 'error') t.error = e.code;
+  else if (e.t === 'done') t.done = true;
+}
+/** A name made of the question's own first words, until there is a better one. */
+export function firstWords(text: string): string {
+  const s = text.replace(/\s+/g, ' ').trim();
+  return s.length <= 48 ? s : s.slice(0, 48).replace(/\s\S*$/, '') + ' …';
+}

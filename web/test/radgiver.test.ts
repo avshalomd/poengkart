@@ -44,8 +44,8 @@ describe('the chat renders a small, safe Markdown', () => {
     // half a table, as it streams, is still text
     expect(md('| Skole | Sjanse |')).not.toContain('<table');
   });
-  it('writes the number of a source behind what it supports', () => {
-    expect(md('Fristen er 1. mars [1](https://www.vigo.no/)')).toContain('<a class="cite" href="https://www.vigo.no/" target="_blank" rel="noopener">1</a>');
+  it('links a rule to its paragraph, and nothing to a site that is not official', () => {
+    expect(md('Fristen er 1. mars ([§ 4-9](https://lovdata.no/forskrift/2024-06-03-900/%C2%A74-9)).')).toContain('(<a href="https://lovdata.no/forskrift/2024-06-03-900/%C2%A74-9" target="_blank" rel="noopener">§ 4-9 ↗</a>).');
     expect(md('[1](https://evil.example/)')).toBe('<p>1</p>');
   });
   it('draws bullets and numbered lists', () => {

@@ -254,6 +254,7 @@ const COUNTY_MODEL: Record<string, string> = {
     an address a tool has named, and unlike a search it costs nothing beyond
     the page's own tokens. */
 const COUNTY_PAGE: Record<string, string> = {
+  Agder: 'https://agderfk.no/vare-tjenester/skole-og-opplaring/skolestruktur-innhold-og-rammeverk/inntaksregler-og-inntaksmodell/',
   Akershus: 'https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
   Buskerud: 'https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
   Finnmark: 'https://www.ffk.no/tjenester/skole-og-opplaring/opplaring-i-skole-for-elever/inntak-til-videregaende-opplaring/slik-soker-du-skoleplass/',
@@ -299,7 +300,7 @@ export function countyFacts(fylkeTxt: string, home?: string | null) {
   const c = findFylke(fylkeTxt);
   if (!c) {
     const miss = MISSING_COUNTIES.find(m => slug(m).startsWith(slug(fylkeTxt)));
-    return miss ? { fylke: miss, in_poengkart: false, official_page: COUNTY_PAGE[miss], note: `Poengkart has no poenggrenser for ${miss} yet; check the county's own site and vilbli.no.` }
+    return miss ? { fylke: miss, in_poengkart: false, official_page: COUNTY_PAGE[miss], note: `Poengkart has no poenggrenser for ${miss} yet; find_rules has the county's regulation.` }
                 : { error: `Unknown county "${fylkeTxt}". Counties with data: ${data().counties.map(x => x.fylke).join(', ')}.` };
   }
   const ys = data().schools.filter(s => s.fylke === c.fylke).flatMap(s => s.programs.flatMap(p => Object.keys(p.values))).map(Number);
@@ -311,7 +312,7 @@ export function countyFacts(fylkeTxt: string, home?: string | null) {
       ? 'Fritt skolevalg: admission to a school is by points across the county.'
       : 'Not fully free choice: the county also weighs where the applicant lives (nærskole or inntaksområde rules).'),
     intake_areas: intakeAreas(c.fylke, home),
-    admission_model_caveat: 'County rules change from year to year: check vilbli.no and the county\'s own site for this year.',
+    admission_model_caveat: 'County rules change from year to year: find_rules has the county\'s regulation.',
     history_only: HISTORY_ONLY.has(c.fylke) || undefined,
     forecasts_less_certain: HELD_OUT.has(c.fylke) || undefined,
     levels: c.levels, source: c.source, official_page: COUNTY_PAGE[c.fylke],

@@ -1,29 +1,43 @@
 /* POST /api/radgiver: everything the rådgiver view asks of a server, one
    function with the request's `do` saying what. Only signed-in members reach
    the model, and three ceilings hold whatever happens: questions per person
-   and ten minutes, dollars per person and day, and dollars per month for
+   and ten minutes, each person's monthly credit, and dollars per month for
    everybody. */
+import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { hasIdNumber, MAX_TEXT } from '../web/src/advisor-shared.ts';
+import { firstWords, hasIdNumber, MAX_TEXT, take } from '../web/src/advisor-shared.ts';
 import {
   cookieOf, Email, invite, isAdmin, type Member, members, Profile, requestCode, revoke, save, setCookie, signedIn, signOut, touch, verify,
 } from './access.ts';
-import { ask, newClient, readHistory } from './chat.ts';
+import { ask, newClient, titleOf } from './chat.ts';
 import { Context } from './prompt.ts';
 import { type Store, store, under } from './store.ts';
+import { dropTalk, dropTalks, info, isTalkId, readTalk, saveInfo, saveTalk, type Talk, talks } from './talks.ts';
 
-const MAX_BODY = 3_000_000;    // Vercel stops at 4.5 MB
+const MAX_BODY = 100_000;
 const PER_10_MIN = 25;
 const cap = (name: string, usd: number) => { const v = Number(process.env[name]); return Number.isFinite(v) && v > 0 ? v : usd; };
 export const MONTH_USD = () => cap('RADGIVER_MONTH_USD', 50);
-export const DAY_USD = () => cap('RADGIVER_DAY_USD', 1);
+/** What one person may use in a month, unless the owner has set another sum. */
+export const CREDIT_USD = () => cap('RADGIVER_CREDIT_USD', 1);
 
-const day = () => new Date().toISOString().slice(0, 10), month = () => day().slice(0, 7);
+const month = () => new Date().toISOString().slice(0, 7);
+const mine = (email: string) => `pk:usd:${month()}:${email}`, all = () => `pk:usd:${month()}`;
+const creditOf = (m: Member) => m.credit ?? CREDIT_USD();
 const json = (status: number, body: unknown, cookie?: string) => new Response(JSON.stringify(body), {
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...(cookie ? { 'set-cookie': cookie } : {}) } });
 const Lang = z.enum(['no', 'en']).catch('no');
 
-const me = (m: Member) => ({ in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: !!m.joined, admin: isAdmin(m.email) });
+async function me(db: Store, m: Member) {
+  const spent = Number(await db.cmd('GET', mine(m.email)) || 0), credit = creditOf(m);
+  return { in: true, email: m.email, name: m.name, role: m.role, work: m.work, joined: !!m.joined, admin: isAdmin(m.email),
+    /** the share of the month's credit that is used */ used: credit > 0 ? Math.min(1, +(spent / credit).toFixed(4)) : 1 };
+}
+/** The owner's list: who, how much this month, and out of what. */
+async function team(db: Store) {
+  const who = await members(db), spent = who.length ? await db.cmd<(string | null)[]>('MGET', ...who.map(m => mine(m.email)) as [string]) : [];
+  return { members: who.map((m, i) => ({ ...m, credit: creditOf(m), mon: Number(spent[i] || 0) })), month: Number(await db.cmd('GET', all()) || 0), cap: MONTH_USD() };
+}
 
 /** Another site's page may not post here with the reader's cookie. */
 function sameSite(req: Request): boolean {
@@ -64,11 +78,11 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
     }
     const t = await verify(db, email.data, String(b.code || '').slice(0, 12));
     if (!t) return json(403, { error: 'code' });
-    return json(200, me((await signedIn(db, t))!), setCookie(t, req.url));
+    return json(200, await me(db, (await signedIn(db, t))!), setCookie(t, req.url));
   }
 
   const m = await signedIn(db, token);
-  if (b.do === 'me') return m ? json(200, me(m)) : json(200, { in: false }, token ? setCookie(null, req.url) : undefined);
+  if (b.do === 'me') return m ? json(200, await me(db, m)) : json(200, { in: false }, token ? setCookie(null, req.url) : undefined);
   if (b.do === 'out') { await signOut(db, token); return json(200, { in: false }, setCookie(null, req.url)); }
   if (!m) return json(401, { error: 'out' }, setCookie(null, req.url));
 
@@ -79,60 +93,110 @@ async function route(req: Request, db: Store, b: any): Promise<Response> {
       const { terms: _, ...who } = p.data;
       const now = { ...m, ...who, joined: m.joined || new Date().toISOString() };
       await save(db, now);
-      return json(200, me(now));
+      return json(200, await me(db, now));
     }
     // the reader's own record, gone; an admin's comes back by itself
     case 'forget': await revoke(db, m.email); await signOut(db, token); return json(200, { in: false }, setCookie(null, req.url));
-    case 'chat': return m.joined ? chat(req, db, m, b) : json(403, { error: 'profile' });
+    case 'chat': return m.joined ? chat(db, m, b) : json(403, { error: 'profile' });
+    case 'talks': return json(200, { talks: await talks(db, m.email) });
+    case 'open': {
+      const t = isTalkId(b.id) ? await Promise.all([info(db, m.email, b.id), readTalk(db, m.email, b.id)]) : [null, null];
+      if (!t[0] || !t[1]) return json(404, { error: 'gone' });
+      return json(200, { ...t[0], turns: t[1].turns.map(({ at: _, ...x }) => x), full: !!t[1].full });
+    }
+    case 'rename': {
+      const t = isTalkId(b.id) ? await info(db, m.email, b.id) : null, title = String(b.title || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      if (!t) return json(404, { error: 'gone' });
+      if (!title) return json(400, { error: 'bad' });
+      if (hasIdNumber(title)) return json(400, { error: 'idnumber' });
+      await saveInfo(db, m.email, { ...t, title });
+      return json(200, { talks: await talks(db, m.email) });
+    }
+    case 'drop': if (isTalkId(b.id)) await dropTalk(db, m.email, b.id); return json(200, { talks: await talks(db, m.email) });
+    case 'dropall': await dropTalks(db, m.email); return json(200, { talks: [] });
   }
 
   if (!isAdmin(m.email)) return json(403, { error: 'admin' });
   switch (b.do) {
-    case 'members': return json(200, { members: await members(db), month: Number(await db.cmd('GET', `pk:usd:${month()}`) || 0), cap: MONTH_USD() });
+    case 'members': return json(200, await team(db));
     case 'invite': {
       const email = Email.safeParse(b.email);
       if (!email.success) return json(400, { error: 'email' });
       const r = await invite(db, email.data, Lang.parse(b.lang), new URL(req.headers.get('origin') || req.url).origin);
-      return json(200, { sent: r.sent, members: await members(db) });
+      return json(200, { sent: r.sent, ...await team(db) });
     }
     case 'revoke': {
       const email = Email.safeParse(b.email);
       if (email.success) await revoke(db, email.data);
-      return json(200, { members: await members(db) });
+      return json(200, await team(db));
+    }
+    case 'credit': {
+      const email = Email.safeParse(b.email), usd = Number(b.usd);
+      if (!email.success || b.usd == null || !(usd >= 0 && usd <= MONTH_USD())) return json(400, { error: 'credit' });
+      await touch(db, email.data, x => { x.credit = +usd.toFixed(2); });
+      return json(200, await team(db));
     }
   }
   return json(400, { error: 'bad' });
 }
 
-async function chat(req: Request, db: Store, m: Member, b: any): Promise<Response> {
-  const text = typeof b.text === 'string' ? b.text.trim() : '', history = readHistory(b.history ?? []);
-  if (!text || text.length > MAX_TEXT || !history) return json(400, { error: 'bad' });
+async function chat(db: Store, m: Member, b: any): Promise<Response> {
+  const text = typeof b.text === 'string' ? b.text.trim() : '';
+  if (!text || text.length > MAX_TEXT || (b.id != null && !isTalkId(b.id))) return json(400, { error: 'bad' });
   if (hasIdNumber(text)) return json(400, { error: 'idnumber' });
   if (!process.env.ANTHROPIC_API_KEY) return json(503, { error: 'setup' });
-  const mine = `pk:usd:${day()}:${m.email}`, all = `pk:usd:${month()}`;
   if (!await under(db, `pk:asks:${m.email}`, PER_10_MIN, 600)) return json(429, { error: 'rate' });
-  const [today, sofar] = await Promise.all([db.cmd<string>('GET', mine), db.cmd<string>('GET', all)]);
+  const [own, sofar] = await db.cmd<(string | null)[]>('MGET', mine(m.email), all());
   if (Number(sofar || 0) >= MONTH_USD()) return json(429, { error: 'month' });
-  if (Number(today || 0) >= DAY_USD()) return json(429, { error: 'day' });
+  if (Number(own || 0) >= creditOf(m)) return json(429, { error: 'credit' });
 
-  const stop = new AbortController();
+  const [was, kept] = b.id ? await Promise.all([info(db, m.email, b.id), readTalk(db, m.email, b.id)]) : [null, null];
+  if (b.id && (!was || !kept)) return json(404, { error: 'gone' });
+  const talk: Talk = kept || { turns: [], history: [] };
+  // a question that is changed or asked again takes the place of the old one, and what came after it goes
+  const from = Number.isInteger(b.from) && b.from >= 0 && b.from < talk.turns.length ? b.from as number : talk.turns.length;
+  if (from < talk.turns.length) { talk.history = talk.history.slice(0, talk.turns[from].at); talk.turns = talk.turns.slice(0, from); talk.full = false; }
+  if (talk.full) return json(400, { error: 'full' });
+  const turn: Talk['turns'][number] = { ask: text, text: '', steps: [], at: talk.history.length };
+  talk.turns.push(turn);
+  const now = () => new Date().toISOString();
+  const head = { id: was?.id || randomUUID(), title: was?.title || firstWords(text), q: was && from ? was.q : text.slice(0, 200), at: now() };
+  // kept before the answer comes: a tab that is closed meanwhile loses the answer, not the question
+  await Promise.all([saveTalk(db, m.email, head.id, talk), saveInfo(db, m.email, head)]);
+
+  const stop = new AbortController(), c0 = client();
   let usd = 0;
-  const events = ask({ history, text, context: Context.parse(b.context ?? {}), signal: stop.signal, client: client(), spent: x => { usd += x; } });
+  const spent = (x: number) => { usd += x; };
+  const events = ask({ history: talk.history, text, context: Context.parse(b.context ?? {}), signal: stop.signal, client: c0, spent });
   const enc = new TextEncoder();
   const settle = async () => {
     try {
-      await db.cmd('INCRBYFLOAT', mine, usd.toFixed(6)); await db.cmd('EXPIRE', mine, 2 * 86_400);
-      await db.cmd('INCRBYFLOAT', all, usd.toFixed(6)); await db.cmd('EXPIRE', all, 100 * 86_400);
-      await touch(db, m.email, x => { x.seen = new Date().toISOString(); x.usd = +((x.usd || 0) + usd).toFixed(4); x.asked = (x.asked || 0) + 1; });
-    } catch (e) { console.error('[radgiver] usage', (e as Error).message); }
+      if (!turn.done && !turn.error) turn.error = 'stopped';
+      // renamed or deleted while the answer came: that stands
+      const on = await info(db, m.email, head.id);
+      if (on) await Promise.all([saveTalk(db, m.email, head.id, talk), saveInfo(db, m.email, { ...on, at: now() })]);
+      for (const [key, ttl] of [[mine(m.email), 40], [all(), 100]] as const) { await db.cmd('INCRBYFLOAT', key, usd.toFixed(6)); await db.cmd('EXPIRE', key, ttl * 86_400); }
+      await touch(db, m.email, x => { x.seen = now(); x.usd = +((x.usd || 0) + usd).toFixed(4); x.asked = (x.asked || 0) + 1; });
+    } catch (e) { console.error('[radgiver] save', (e as Error).message); }
   };
   const body = new ReadableStream<Uint8Array>({
     async start(c) {
       let open = true;
       const put = (o: unknown) => { if (open) try { c.enqueue(enc.encode(JSON.stringify(o) + '\n')); } catch { open = false; stop.abort(); } };
       stop.signal.addEventListener('abort', () => { open = false; });
-      for await (const e of events) put(e);
+      put({ t: 'talk', id: head.id, title: head.title });
+      const naming = was ? null : titleOf(text, c0, spent, stop.signal).then(async title => {
+        const on = await info(db, m.email, head.id);
+        if (on && on.title === head.title) { await saveInfo(db, m.email, { ...on, title }); put({ t: 'title', d: title }); }
+      }).catch(e => console.error('[radgiver] title', (e as Error).message));
+      for await (const e of events) {
+        take(turn, e);
+        if (e.t === 'done') { talk.history.push(...e.append); talk.full = e.full; put({ t: 'done', full: e.full }); } else put(e);
+      }
+      await naming;
       await settle();      // before the stream ends: afterwards the function may be frozen
+      const credit = creditOf(m);
+      put({ t: 'used', d: credit > 0 ? Math.min(1, +((Number(own || 0) + usd) / credit).toFixed(4)) : 1 });
       if (open) c.close();
     },
     cancel() { stop.abort(); },

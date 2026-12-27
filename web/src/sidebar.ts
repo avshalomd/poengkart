@@ -68,8 +68,12 @@ export function applyUrlFilters(boot?) {
 // [split, wide] per text size: the CSS's 668px column (×1.15, ×1.3) plus the
 // 400px sheet, and the docked panel's 346px on top of a 760px column
 export const LIST_LAYOUT = { n: [1068, 1582], lg: [1168, 1734], xl: [1268, 1905] };
+// The rådgiver view has its conversations under the docked panel, and gives
+// them that column as soon as a chat of 480px and a school's sheet fit beside it
+const ADV_WIDE = { n: 1226, lg: 1400, xl: 1580 };
 export function listLayout() {
-  const [split, wide] = LIST_LAYOUT[document.documentElement.dataset.font as string] || LIST_LAYOUT.n;
+  const font = document.documentElement.dataset.font as string;
+  const [split, list] = LIST_LAYOUT[font] || LIST_LAYOUT.n, wide = S.view === 'adv' ? ADV_WIDE[font] || ADV_WIDE.n : list;
   const lv = S.view === 'map' ? '' : innerWidth >= wide ? 'wide' : innerWidth >= split ? 'split' : 'thin';
   const c = document.body.classList;
   // Wide scrolls #listview and the stacked layouts scroll #app, so crossing

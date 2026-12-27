@@ -6,13 +6,14 @@ import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
 import { homesOf, okHome, homeName, WHOLE } from '../web/src/home.ts';
 import { progKeyMap } from '../web/src/forecast.ts';
-import { schoolNewest, slug, staleBefore } from '../web/src/helpers.ts';
+import { MISSING_COUNTIES, schoolNewest, slug, staleBefore } from '../web/src/helpers.ts';
 import type { Program, School } from '../web/src/types.ts';
 import {
   CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
   privateOffer, privateSchools, programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, SCHOOLS_PER_PROGRAMME,
   siteLink, wishChance, words,
 } from './data.ts';
+import { findRules } from './rules.ts';
 import { programmeById, programmeId, query, SCHEMA, schoolId } from './db.ts';
 
 export type Action = { type: 'wishes'; wishes: { f: string; s: string; k: string }[]; average: number | null };
@@ -233,8 +234,17 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
       }),
 
     tool('county_info',
-      'How a county admits, as Poengkart has it: free choice, areas or nearest school, which intake round its figures are from, which years and levels exist, and its own source. With home (a kommune in Akershus, Trøndelag or Vestland) it names the pupil\'s intake area and the schools where they stand first in line. Call it when an answer depends on the county\'s rules; for dates, documents and this year\'s changes open its official_page with web_fetch.',
+      'How a county admits, as Poengkart has it: free choice, areas or nearest school, which intake round its figures are from, which years and levels exist, and its own source. With home (a kommune in Akershus, Trøndelag or Vestland) it names the pupil\'s intake area and the schools where they stand first in line. Its official_page can be opened with web_fetch for what a county announces there (dates, forms, this year\'s offer).',
       z.object({ fylke: z.string().max(40), home: Home }), ({ fylke, home }) => countyFacts(fylke, findHome(home))),
+
+    tool('find_rules',
+      'The admission rules word for word: opplæringslova, opplæringsforskrifta, forvaltningsloven on appeals, and with fylke that county\'s own inntaksforskrift. Deadlines, points, fortrinnsrett, individuell behandling, omvalg, moving, waiting lists, appeals. Search with a few Norwegian words for the rule («klagefrist inntak», «søknadsfrist fortrinnsrett»), or a paragraph («§ 4-21»); also lists other paragraphs you can ask for. Within a paragraph a part marked «Endret» with a date replaces the older wording of the same ledd.',
+      z.object({ query: z.string().min(2).max(200), fylke: County }),
+      ({ query: q, fylke }) => {
+        const f = fylke ? data().counties.find(x => slug(x.fylke) === slug(fylke))?.fylke || MISSING_COUNTIES.find(m => slug(m).startsWith(slug(fylke))) : undefined;
+        if (fylke && !f) throw new Miss({ error: `Unknown county "${fylke}".` });
+        return findRules(q, f);
+      }),
 
     tool('private_schools',
       'Private upper-secondary schools: what each states about admission, how and when to apply, fees, programmes and applicants. They publish no poenggrense, so there is never a threshold or a chance. A single match by name gives the full card.',
@@ -261,4 +271,21 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         return { done: true, wishes: rows.map(({ s, p }, i) => `${i + 1}. ${s.name}, ${p.program} (${p.level})`) };
       }),
   ];
+}
+
+/** What a tool was asked, in a few of the question's own words, for the line
+    the page shows while the reader waits. */
+export function whatOf(name: string, json: string): string {
+  let a: any;
+  try { a = JSON.parse(json || '{}'); } catch { return ''; }
+  const names = (list: any) => Array.isArray(list) ? list.map(x => x?.school) : [];
+  const picked = name === 'query_database'
+    // the counties and kinds of programme a query names
+    ? [...String(a.sql).matchAll(/'([^']{2,40})'/g)].map(m => data().counties.find(c => c.fylke === m[1])?.fylke || CATS[m[1]]?.no)
+    : name === 'web_fetch' ? [(() => { try { return new URL(a.url).hostname.replace(/^www\./, ''); } catch { return ''; } })()]
+    : name === 'check_wishes' ? (a.pupils?.length > 1 ? [] : names(a.pupils?.[0]?.wishes))
+    : name === 'average_needed' ? names(a.programmes)
+    : [a.query, CATS[a.programme]?.no || a.programme, a.school, a.near || a.fylke, name === 'find_rules' ? '' : a.home?.split('/').pop()];
+  const out = [...new Set(picked.filter((x): x is string => typeof x === 'string' && !!x))];
+  return (out.length > 3 ? out.slice(0, 3).join(', ') + ' …' : out.join(', ')).slice(0, 90);
 }

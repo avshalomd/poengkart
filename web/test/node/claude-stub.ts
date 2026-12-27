@@ -26,15 +26,22 @@ function sse(r: Exclude<Reply, { status: number }>, n: number): string {
   return ev.map(e => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
 }
 
-/** A client that gives these replies in turn, and the requests it was sent. */
-export function stub(replies: Reply[]) {
-  const sent: any[] = [];
+/** A client that gives these replies in turn, and the requests it was sent.
+    The request for a conversation's name is answered apart from them. */
+export function stub(replies: Reply[], title: string | null = 'Et navn') {
+  const sent: any[] = [], named: any[] = [];
   const client = new Anthropic({ apiKey: 'test', maxRetries: 0, baseURL: 'https://api.anthropic.test', fetch: async (_url: any, init: any) => {
-    sent.push(JSON.parse(init.body));
+    const body = JSON.parse(init.body);
+    if (!body.stream) {
+      named.push(body);
+      return new Response(JSON.stringify(title == null ? { type: 'error', error: { type: 'x', message: 'no' } } : { id: 'msg_t', type: 'message', role: 'assistant', model: body.model, content: [{ type: 'text', text: title }], stop_reason: 'end_turn', usage: { input_tokens: 100, output_tokens: 10 } }),
+        { status: title == null ? 500 : 200, headers: { 'content-type': 'application/json' } });
+    }
+    sent.push(body);
     const r = replies[sent.length - 1];
     if (!r) throw new Error('the stub has no reply left');
     if ('status' in r) return new Response(JSON.stringify({ type: 'error', error: { type: 'x', message: 'no' } }), { status: r.status, headers: { 'content-type': 'application/json' } });
     return new Response(sse(r, sent.length), { headers: { 'content-type': 'text/event-stream' } });
   } });
-  return { client, sent };
+  return { client, sent, named };
 }

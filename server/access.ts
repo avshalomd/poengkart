@@ -1,8 +1,9 @@
 /* Who may use the rådgiver view. The owner invites an address; only that
    address can sign in, and it proves itself with a six-digit code sent to it.
-   There are no passwords. What is kept about a person is one record: address,
-   name, role, workplace, when they were invited and last here, and what their
-   questions have cost. Conversations are never stored.
+   There are no passwords. What is kept about a person is one record (address,
+   name, role, workplace, when they were invited and last here, what their
+   questions have cost, and their monthly credit) and their conversations
+   (talks.ts).
 
    A request for a code answers the same whether or not the address is
    invited, so the form cannot be used to find out who is. */
@@ -10,6 +11,7 @@ import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto
 import { z } from 'zod';
 import { codeMail, inviteMail, type Lang, type Mail, send } from './mail.ts';
 import { type Store, under } from './store.ts';
+import { dropTalks } from './talks.ts';
 
 export const ROLES = ['radgiver', 'rektor', 'leder', 'kommune', 'fylke', 'annet'] as const;
 export interface Member {
@@ -18,6 +20,8 @@ export interface Member {
   /** when they registered and accepted the terms */
   joined?: string;
   seen?: string; usd?: number; asked?: number;
+  /** dollars a month, where the owner has set another sum than the usual */
+  credit?: number;
 }
 
 const DAY = 86_400, SESSION = 30 * DAY, CODE_TTL = 600, TRIES = 5;
@@ -58,6 +62,7 @@ export async function invite(db: Store, email: string, lang: Lang, origin: strin
 export async function revoke(db: Store, email: string) {
   await db.cmd('HDEL', MEMBERS, email);
   await db.cmd('DEL', `pk:code:${email}`);
+  await dropTalks(db, email);
 }
 
 export async function requestCode(db: Store, email: string, lang: Lang, ip: string, mail: Sender = send): Promise<void> {

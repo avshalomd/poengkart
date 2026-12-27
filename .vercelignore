@@ -10,6 +10,7 @@
 /data/*
 !/data/applicants.csv
 !/data/model-backtest.csv
+!/data/regelverk.json
 !/web
 /web/dist
 /web/node_modules
