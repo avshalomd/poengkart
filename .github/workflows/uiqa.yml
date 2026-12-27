@@ -1,0 +1,100 @@
+# Temporary: looks at every main flow on real systems. Goes before the pull request.
+name: uiqa
+on:
+  push:
+    branches: [claude/project-thread-8aw479]
+    paths: ['.github/workflows/uiqa.yml', 'uiqa/**']
+permissions: { contents: read }
+env: { ASTRO_TELEMETRY_DISABLED: "1", NET: "1", SHOTS: "1" }
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: |
+          npm ci && npm run build
+          git fetch -q --depth 1 origin main && git worktree add -q /tmp/m FETCH_HEAD && ln -s $PWD/node_modules /tmp/m/node_modules && (cd /tmp/m && npm run build) && cp -r /tmp/m/web/dist dist-main
+      - uses: actions/upload-artifact@v4
+        with: { name: dist-main, path: dist-main, retention-days: 3 }
+      - uses: actions/upload-artifact@v4
+        with: { name: dist, path: web/dist, retention-days: 3 }
+  desk:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, engine: msedge, views: 'd1280,d1440' }
+          - { os: windows-latest, engine: msedge, views: 'd1920,t820' }
+          - { os: windows-latest, engine: firefox, views: 'd1280,d1920' }
+          - { os: macos-latest, engine: webkit, views: 'd1280,d1440' }
+          - { os: macos-latest, engine: webkit, views: 't820,t1024' }
+          - { os: ubuntu-latest, engine: webkit, views: 'p320,p375' }
+          - { os: ubuntu-latest, engine: webkit, views: 'p402,land844' }
+          - { os: ubuntu-latest, engine: firefox, views: 'p360,t768' }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: web/dist }
+      - run: npm ci
+      - run: test ${{ matrix.engine }} = msedge || npx playwright install --with-deps ${{ matrix.engine }}
+      - run: |
+          node uiqa/server.mjs 4300 & sleep 2
+          node uiqa/run.mjs ${{ matrix.engine }} ${{ matrix.views }} no,en n,xl shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "qa-${{ matrix.os }}-${{ matrix.engine }}-${{ strategy.job-index }}", path: shots, retention-days: 5 }
+  ios:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone SE', 'iPhone 17 Pro', 'iPad mini']
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24 }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: web/dist }
+      - uses: actions/download-artifact@v4
+        with: { name: dist-main, path: dist-main }
+      - run: |
+          node uiqa/self.mjs ios "${{ matrix.device }}" no n,xl shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "qa-ios-${{ strategy.job-index }}", path: shots, retention-days: 5 }
+  android:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/download-artifact@v4
+        with: { name: dist, path: web/dist }
+      - run: |
+          npm ci
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          which convert || (sudo apt-get update -q && sudo apt-get install -qy imagemagick)
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          script: |
+            sh -c 'node uiqa/server.mjs 4300 & sleep 2; timeout 900 node uiqa/android.mjs pixel7 no,en n,xl shots; timeout 400 node uiqa/android.mjs pixel7os no,en os shots; pkill -f uiqa/server.mjs'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: qa-android, path: shots, retention-days: 5 }
