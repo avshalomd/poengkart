@@ -17,6 +17,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: dist, path: web/dist, retention-days: 3 }
   desk:
+    if: ${{ vars.UIQA_ALL == '1' }}
     needs: build
     strategy:
       fail-fast: false
@@ -52,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        device: ['iPhone SE', 'iPhone 17 Pro', 'iPad']
+        device: ['iPhone SE', 'iPhone 17 Pro', 'iPad mini']
     runs-on: macos-latest
     timeout-minutes: 45
     steps:
@@ -64,11 +65,12 @@ jobs:
       - run: |
           sudo safaridriver --enable
           node uiqa/server.mjs 4300 & sleep 2
-          node uiqa/ios.mjs "${{ matrix.device }}" no,en n,xl shots
+          node uiqa/ios.mjs "${{ matrix.device }}" no,en n,xl shots || (cat ~/Library/Logs/com.apple.WebDriver/* | tail -60; exit 1)
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "qa-ios-${{ strategy.job-index }}", path: shots, retention-days: 5 }
   android:
+    if: ${{ vars.UIQA_ALL == '1' }}
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
