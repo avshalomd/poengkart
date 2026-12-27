@@ -11,7 +11,7 @@ import type { Chart } from '../web/src/advisor-shared.ts';
 import type { Program, School } from '../web/src/types.ts';
 import { CHANCE_CAP } from '../web/src/forecast.ts';
 import {
-  CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
+  AREA_LAW, CATS, type Cats, chanceAt, CHANCE_CAP_PCT, countyFacts, currentPrograms, data, findCategory, findFylke, km, pct, privateCard,
   privateOffer, privateSchools, programSummary, resolvePrivate, resolveProgram, resolveSchool, schoolCard, SCHOOLS_PER_PROGRAMME,
   siteLink, wishChance, words,
 } from './data.ts';
@@ -125,7 +125,7 @@ type Row = { s: School; p: Program };
 /** «Helse- og oppvekstfag, SK 3 år» beside «Helse- og oppvekstfag»: the chances differ widely. */
 const variants = ({ s, p }: Row) => { const o = currentPrograms(s).filter(x => x !== p && p.level === 'Vg1' && x.program.startsWith(`${p.program},`)).map(x => x.program); return o.length ? `${o.join(' and ')}: another offer with a chance of its own. If they asked for that one, look it up by its full name.` : undefined; };
 /** What vigo's and the county's own rules say about a list, in order. */
-export function listFlags(rows: Row[], chances: (number | null)[] | null): string[] {
+export function listFlags(rows: Row[], chances: (number | null)[] | null, told = false): string[] {
   const flags: string[] = [];
   const vg1 = rows.filter(r => r.p.level === 'Vg1');
   if (rows.length > 10) flags.push('More than 10 wishes.');
@@ -133,17 +133,18 @@ export function listFlags(rows: Row[], chances: (number | null)[] | null): strin
   if (cats.size > 3) flags.push('More than 3 different Vg1 utdanningsprogram, which vigo does not allow.');
   // one wish alone is a question about that wish, not a list
   if (rows.length < 2) return flags;
-  if (vg1.length && cats.size < 3) flags.push(`This pupil's list has only ${cats.size} different Vg1 utdanningsprogram (more schools with the same one raise the chance of a place in it, but are not a second programme). The right to a place is to one of three applied for; with fewer, the pupil can be placed in one they did not choose. Say it without a paragraph or a link, unless find_rules gave you one.`);
+  if (vg1.length && cats.size < 3) flags.push(told ? `${cats.size} of the 3 utdanningsprogram. You have said so in this conversation: leave it out of the answer, unless this is another pupil or they ask about it.` : `This pupil's list has only ${cats.size} different Vg1 utdanningsprogram (more schools with the same one raise the chance of a place in it, but are not a second programme). The right to a place is to one of three applied for; with fewer, the pupil can be placed in one they did not choose. Say it without a paragraph or a link, unless find_rules gave you one.`);
   const counties = new Set(rows.map(r => r.s.fylke));
   if (counties.size > 1) flags.push('Schools in several counties: an applicant normally applies in the home county, and other counties take their own residents first.');
   for (const [f, max] of Object.entries(SCHOOLS_PER_PROGRAMME)) for (const c of cats) {
     const n = new Set(vg1.filter(r => r.s.fylke === f && r.p.category === c).map(r => r.s.name)).size;
-    if (n > max) flags.push(`${n} schools for ${CATS[c as Cats]?.no || c} in ${f}, where the limit has been ${max} per utdanningsprogram. Check this year's rule.`);
+    if (n > max) flags.push(`${n} schools for ${CATS[c as Cats]?.no || c} in ${f}, where the county allows ${max} per utdanningsprogram: not a list to propose, and its any_place is not a chance the pupil can have. Look at ${max} of them.`);
   }
   if (chances && rows.length && !chances.some(c => c !== null && c >= 0.7)) flags.push('No wish is likely (70 % or more): there is no safe option on the list.');
   if (chances) {
     chances.slice(0, -1).forEach((c, i) => { if (c !== null && c >= 0.95) flags.push(`Wish ${i + 1} is close to certain, so the wishes below it will hardly ever be used.`); });
     if (chances.every((c, i) => c !== null && (!i || c >= chances[i - 1]!))) flags.push('The order is right as it is, the uncertain before the safe: do not advise moving a safer wish up.');
+    else if (chances.every(c => c !== null) && cats.size === 1) flags.push(`A likelier wish stands above a less likely one, which is then hardly used. The uncertain first: ${rows.map((r, i) => ({ n: r.s.name, c: chances[i]! })).sort((a, b) => a.c - b.c).map(x => x.n).join(', ')}.`);
   }
   return flags;
 }
@@ -172,8 +173,11 @@ export function compact(v: unknown): unknown {
   }
   return isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, compact(x)])) : v;
 }
-/** The tools for one request. `emit` hands the page an action to carry out. */
-export function makeTools(emit: (a: Action) => void = () => {}, screen: () => unknown = () => ({ wishes: [] })) {
+/** Whom a chance is for when nobody said where the pupil lives. */
+const forWhom = (fylker: string[]) => fylker.some(f => f in AREA_LAW) ? 'a pupil from the school\'s own area' : 'a pupil who lives in the county';
+/** The tools for one request. `emit` hands the page an action to carry out;
+    `told`: the answers so far have said that a Vg1 list needs three programmes. */
+export function makeTools(emit: (a: Action) => void = () => {}, screen: () => unknown = () => ({ wishes: [] }), told = false) {
   const tool = <S extends z.ZodType>(name: string, description: string, inputSchema: S, run: (a: z.infer<S>) => unknown) =>
     betaZodTool({ name, description, inputSchema, eager_input_streaming: true, run: async (a: z.infer<S>) => {
       try { return JSON.stringify(compact(run(a))); } catch (e) {
@@ -222,7 +226,9 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         rows.sort((a, b) => by(a) - by(b) || a.s.name.localeCompare(b.s.name, 'nb'));
         const bands: Record<string, number> = {};
         if (average != null) for (const r of rows) { const b = r.x.band || 'no_figure'; bands[b] = (bands[b] || 0) + 1; }
-        return { matches: rows.length, order_in_a_wish_list: average != null ? 'the lowest chance as wish 1, the highest as the last wish: a safe wish on top throws away all below it' : undefined, within_km: within, average, home: at || undefined, bands: average != null ? bands : undefined,
+        const schools = new Set(rows.map(r => r.s)).size;
+        const top = cat && (level || 'Vg1') === 'Vg1' ? [...rows].filter(r => r.x.band === 'likely').sort((a, b) => b.x.chance - a.x.chance)[0] : undefined;
+        return { matches: rows.length, schools: schools < rows.length ? `${schools}: some have a variant too` : undefined, order_in_a_wish_list: average != null ? 'the lowest chance as wish 1, the highest as the last wish: a safe wish on top throws away all below it' : undefined, within_km: within, average, home: at || undefined, bands: average != null ? bands : undefined, safe_last_wish: top ? `${top.s.name}, ${top.x.chance} %: a safe third or last wish, also after others in the same programme` : undefined, chances_are_for: average != null && !at ? forWhom(rows.map(r => r.s.fylke)) : undefined,
           private_schools_also: privateAlso(f, cat, centre, within || 30),
           rows: rows.slice(0, limit).map(({ s, p, d, x }) => ({ programme_id: programmeId(p), school: s.name, fylke: s.fylke, link: siteLink(s), km: d ?? undefined,
             programme: p.program, level: p.level, latest: Object.entries(programSummary(s, p, null, 1).poenggrenser)[0], ...x })) };
@@ -254,14 +260,14 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
           const rows = got.filter((r): r is Row => 's' in r);
           const cs = u.average == null ? null : rows.map(r => chanceAt(r.s, r.p, u.average! * 10, at));
           const n = new Set(rows.map(r => r.p.category)).size, vg1 = rows.length > 1 && rows.every(r => r.p.level === 'Vg1');
-          if (vg1 && n < 3) short.push(`${u.label} has ${n} and needs ${3 - n} more`);
+          if (vg1 && n < 3 && !told) short.push(`${u.label} has ${n} and needs ${3 - n} more`);
           const known = (cs || []).filter((c): c is number => c !== null);
           return { label: u.label, average: u.average, home: at || undefined,
             wishes: got.map((r, i) => 's' in r ? { rank: i + 1, programme_id: programmeId((r as Row).p), school: (r as Row).s.name, link: siteLink((r as Row).s), programme: (r as Row).p.program, level: (r as Row).p.level, not_looked_up: variants(r as Row),
               ...wishChance((r as Row).s, (r as Row).p, u.average == null ? null : u.average * 10, at) } : { rank: i + 1, ...r }),
             any_place: anyOf(known),
             without_figure: cs ? cs.length - known.length || undefined : undefined,
-            flags: listFlags(rows, cs) };
+            flags: listFlags(rows, cs, told) };
         } catch (e) { if (e instanceof Miss) return { label: u.label, ...e.info }; throw e; }
       }); return { different_utdanningsprogram_of_the_3_a_vg1_list_needs: short.length ? short.join('; ') : undefined, pupils: out }; }),
 

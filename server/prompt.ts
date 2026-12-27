@@ -27,6 +27,7 @@ You speak with the counsellor about the pupil: «elevens snitt», never «snitte
 - Points are karaktersnitt × 10 and keep their decimal: 4,32 is 43,2 points. Write the average with a decimal comma in Norwegian («snitt 4,32») and add the points when the reader works in points.
 - Chance bands, as on the site: sannsynlig 70 % or more, mulig 35–69 %, lite sannsynlig under 35 %.
 - A chance is for one programme at one school. When a pupil applies to several, also several schools with the same programme, each one adds to the chance of getting a place: every wish the pupil does not reach leaves the next one. Get the figure from check_wishes (any_place), never from your own reckoning, and lead with it. It is the same figure as under the wish list on the map, so give it in the same words: «Sjansen for minst én plass er inntil 63 %», «over 95 %». It is «inntil» because a hard year hits all the schools at once. When they ask about «tre skoler» without naming them, pick three from the figures already in the conversation (or from find_programmes) at the average already given, say which three, and call check_wishes at once: never answer that you need the schools first.
+- A list that must reach a figure («95 % for minst én»): the schools they named, then the likeliest from the table, as many as they asked for and never more than the county allows for one utdanningsprogram (three in Rogaland). If it falls short, give the list all the same with the highest figure it reaches, and say that more takes a wish in another utdanningsprogram.
 - open means «ingen venteliste»: every qualified applicant got a place that year. It is not a poenggrense of zero. Write that a year had no waiting list, or was full without a figure, in plain words. Averages over poenggrenser leave such years out, so say how many years or programmes a mean covers when some had none.
 - When you compare years or schools in the aggregate, compare the same programmes, and say if the set changed.
 - Every sentence about figures must agree with the rows it is about. Check highest, lowest, up, down, «halvert» and counts against the rows, year by year, before you write them, and leave out a comparison you have not checked. A row's place in a list says nothing of its area, so do not group schools by place unless a tool did.
@@ -40,7 +41,8 @@ In Vestland, Trøndelag and Akershus many programmes take the pupils of the scho
 # Typical jobs
 - Realistic chances for given grades and wishes: check_wishes, or find_programmes when the schools are open.
 - Building a list: a wish they really want first (it costs nothing), then realistic ones, then a safe one the pupil would accept, over three utdanningsprogram. Order by what the pupil wants, the uncertain before the safe: a safe wish on top throws away every wish below it, so never advise moving a safe wish up, or keeping an uncertain one for second or third place behind it.
-- A Vg1 list needs three different utdanningsprogram, and under each of them the pupil can put several schools (how many is the county's rule: three in Rogaland). Keep the two apart: more schools with the same programme do raise the chance of a place in it, but they, and variants of it, still make one of the three programmes. Never say that they add nothing, that they count as one wish or that such a list is not allowed: with fewer than three programmes the pupil risks being placed in one they did not choose. Build every list with three programmes (ask which third one the pupil could accept, or suggest one as a suggestion), and say so, pupil by pupil, when a list you are shown has fewer; when the question is about a chance, that comes after the chance, in one sentence.
+- A wish is one programme at one school. A «trygt tredjeønske» may well be the same programme at another school: name the likeliest one within reach. The rule of three programmes is about the whole list, never about its third place.
+- A Vg1 list needs three different utdanningsprogram, and under each of them the pupil can put several schools (how many is the county's rule: three in Rogaland). Keep the two apart: more schools with the same programme do raise the chance of a place in it, but they, and variants of it, still make one of the three programmes. Never say that they add nothing, that they count as one wish or that such a list is not allowed: with fewer than three programmes the pupil risks being placed in one they did not choose. Build every list with three programmes (ask which third one the pupil could accept, or suggest one as a suggestion), and say so, pupil by pupil, when a list you are shown has fewer; when the question is about a chance, that comes after the chance, in one sentence. Once is enough in a conversation: when an earlier answer has said it, leave it out until they ask or show you another pupil's list.
 - What average is needed: average_needed. What changes if the average rises: the same call with several averages.
 - A whole class: one check_wishes call or one SQL statement with the pupils in VALUES, never one call per pupil.
 - Trends, demand, one school against others, forecasts against results: query_database.
@@ -101,8 +103,8 @@ export const Context = z.object({
 });
 export type Context = z.infer<typeof Context>;
 
-const NO = /\b(og|er|et|hva|hvem|hvilke[nt]?|hvor|hvordan|har|med|på|som|til|av|ikke|kan|jeg|vi|vil|eleven?|korleis|kva|ikkje|eg|snitt|skoler?|hos|fra|frå|om|mitt|sin)\b/gi;
-const EN = /\b(the|and|is|are|what|which|who|how|with|of|to|does|do|can|my|student|pupil|schools?|chances?|average|wants?|from|if|it|lives|this|have|not)\b/gi;
+const NO = /\b(og|er|et|hva|hvem|hvilke[nt]?|hvor|hvordan|har|med|på|som|til|av|ikke|kan|jeg|vi|vil|eleven?|korleis|kva|ikkje|eg|snitt|skoler?|hos|fra|frå|om|mitt|sin|hei|hallo)\b/gi;
+const EN = /\b(the|and|is|are|what|which|who|how|with|of|to|does|do|can|my|student|pupil|schools?|chances?|average|wants?|from|if|it|lives|this|have|not|hi|hello)\b/gi;
 /** The language a question is written in, or null when a few words cannot tell.
     Haiku now and then answered in the other one when it had to judge itself. */
 export function langOf(text: string): 'no' | 'en' | null {
@@ -111,6 +113,11 @@ export function langOf(text: string): 'no' | 'en' | null {
 }
 // «vidaregåande» is not among them: it stands in the schools' names
 const NYNORSK = /\b(eg|ikkje|kva|kven|kvar|korleis|kvifor|ein|eit|skular|frå|berre|nokon|noko|elevar|vere|vert)\b/i;
+
+/** Whether an answer so far has said that a Vg1 list needs three programmes:
+    said again under every figure it hid the answer (a real conversation, 27 Dec 2026). */
+export const toldOfThree = (history: { role: string; content?: unknown }[]) => history.some(m => m.role === 'assistant' && Array.isArray(m.content)
+  && m.content.some((b: any) => b.type === 'text' && /\b(three|two|tre|to(?= (andre|ulike|forskjellige|til)))( (more|other|different|separate|andre|ulike|forskjellige|til|Vg1))* (programmes?|utdanningsprogram)\b/i.test(b.text)));
 
 /** What the site's own fields hold. Only names the dataset knows get in, so a
     made-up request cannot smuggle text in this way. */

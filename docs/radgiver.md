@@ -169,7 +169,7 @@ cache, and $0.50 out (December 2026).
 - At 70,000 tokens the page asks for a new conversation. Over 100,000 Haiku
   costs five times as much per token.
 
-Measured on 27 December 2026 with the 31 cases of `evals/cases.json`: $0.0011
+Measured on 27 December 2026 with the 38 cases of `evals/cases.json`: $0.0012
 a question on average ($0.0014 for the eight on charts, calculations and the
 report), $0.0032 at most, 1 to 16 seconds, and $0.0001 for the
 check for names. `RADGIVER_EFFORT=medium` did not make the answers reliably
@@ -177,7 +177,8 @@ better in any comparison.
 
 `npm run eval:radgiver` puts `evals/cases.json` to the real model and prints
 what each question cost. Every figure in an answer has to come from something
-the model read. It spends money, so nothing runs it by itself.
+the model read. A case can have questions `before` it, asked in the same
+conversation. It spends money, so nothing runs it by itself.
 
 ## How good and how safe the answers are
 
@@ -215,6 +216,21 @@ chance, and Rogaland allows three per programme (its inntaksforskrift § 4). The
 instructions now keep the two apart, and the chance of any place always comes from
 `check_wishes`: the same figure in the same words as under the list on the map
 (cases D20 to D22).
+
+The first conversations read with the key showed more of the same confusion, and
+cases D23 to D26 hold the fixes:
+
+- Asked for a list that reaches 95 %, it gave four to six schools. A list over the
+  county's limit is now marked as one not to propose, and the instructions ask for
+  the highest figure the allowed list reaches.
+- «A safe third wish» was answered with «it must be another programme».
+  `find_programmes` now names the safe last wish itself.
+- The rule of three programmes came back under every answer. Once one has said it
+  (`toldOfThree()` in `prompt.ts`), the tools stop asking for it.
+- Schools were counted as programmes, and a chance in Rogaland was said to be for
+  «the school's own area». Both now stand in the tool's result.
+
+The third-wish question still goes wrong now and then (one in the last nine runs).
 
 What remains: longer answers (an overview for a manager, a class list, a rule
 with several conditions) are where Haiku still goes wrong, about one in ten.
