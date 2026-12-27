@@ -15,6 +15,7 @@ import {
 import { areasOf, RULES } from '../web/src/home.ts';
 import { CATS } from '../web/src/i18n.ts';
 import type { CellValue, County, Dataset, Model, Program, School } from '../web/src/types.ts';
+import pages from './county-pages.json';
 
 export { CATS };
 export type Cats = keyof typeof CATS;
@@ -243,7 +244,7 @@ export function schoolCard(s: School) {
     counties change it, so a flag says "check", it does not refuse). */
 export const SCHOOLS_PER_PROGRAMME: Record<string, number> = { Rogaland: 3, Oslo: 6, Buskerud: 10 };
 
-const COUNTY_MODEL: Record<string, string> = {
+export const COUNTY_MODEL: Record<string, string> = {
   Oslo: 'Fritt skolevalg: ønsker are evaluated in order, by points; ties by lottery (loddtrekning). Up to 6 schools per programme.',
   Akershus: 'Fritt skolevalg within three regions (Asker/Bærum, Follo, Romerike); applicants are prioritised to their own region.',
   Buskerud: 'Fritt skolevalg; three utdanningsprogram and up to ten schools.',
@@ -252,26 +253,12 @@ const COUNTY_MODEL: Record<string, string> = {
   Trøndelag: 'Five inntaksområder under the regulation in force from 1 January 2027: a school takes the residents of its own area first.',
 };
 
-/** Each county's own page on applying, checked 27 Dec 2026. Web fetch only opens
-    an address a tool has named, and unlike a search it costs nothing beyond
-    the page's own tokens. */
-const COUNTY_PAGE: Record<string, string> = {
-  Agder: 'https://agderfk.no/vare-tjenester/skole-og-opplaring/skolestruktur-innhold-og-rammeverk/inntaksregler-og-inntaksmodell/',
-  Akershus: 'https://afk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
-  Buskerud: 'https://bfk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
-  Finnmark: 'https://www.ffk.no/tjenester/skole-og-opplaring/opplaring-i-skole-for-elever/inntak-til-videregaende-opplaring/slik-soker-du-skoleplass/',
-  Innlandet: 'https://innlandetfylke.no/tjenester/skole-og-utdanning/opplaring-i-skole/soke-skoleplass/',
-  'Møre og Romsdal': 'https://mrfylke.no/tenester/skole-og-opplaring/innsoking-til-vidaregaande-opplaring/sok-vidaregaande-opplaring/',
-  Oslo: 'https://videregaende.osloskolen.no/inntak/inntak/inntaksregler-og-poengberegning/',
-  Rogaland: 'https://www.rogfk.no/vare-tjenester/skole-og-utdanning/opplaring-i-skole/soke-skoleplass/',
-  Telemark: 'https://www.telemarkfylke.no/no/meny/tjenester/opplaring-og-folkehelse/opplaring-i-skole/soke-skoleplass/',
-  Troms: 'https://www.tromsfylke.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
-  Vestfold: 'https://www.vestfoldfylke.no/no/meny/tjenester/opplaring/opplaring-i-skole/soke-skoleplass/',
-  Vestland: 'https://www.vestlandfylke.no/utdanning-og-karriere/elev/soknad-inntak/',
-  'Østfold': 'https://ofk.no/tjenester/skole-og-opplaring/opplaring-i-skole/soke-skoleplass/',
-};
+/** Each county's own page on applying. Web fetch only opens an address a tool
+    has named, and unlike a search it costs nothing beyond the page's own
+    tokens. tools/radgiver_links.py opens them all every week. */
+const COUNTY_PAGE: Record<string, string> = pages;
 
-const AREA_LAW: Record<string, { law: string; county_wide_programmes: string }> = {
+export const AREA_LAW: Record<string, { law: string; county_wide_programmes: string }> = {
   Akershus: { law: 'FOR-2025-02-13-354 § 4-1', county_wide_programmes: 'Vg1 programmes that are not offered in all three areas' },
   Trøndelag: { law: 'FOR-2026-10-14-2285 § 1-1', county_wide_programmes: `${['FD', 'IM', 'ID', 'KD', 'MK', 'NA', 'RM'].map(k => CATS[k].no).join('; ')}; entreprenørskap` },
   Vestland: { law: 'FOR-2020-09-29-3380 §§ 2-1 and 2-2', county_wide_programmes: `${['ID', 'MD', 'NA'].map(k => CATS[k].no).join('; ')}; forberedende IB; three-year programmes that give both a trade and studiekompetanse` },

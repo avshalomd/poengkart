@@ -18,7 +18,7 @@ import { type Reply, stub } from './claude-stub';
 const here = path.dirname(fileURLToPath(import.meta.url));
 beforeAll(() => { loadData(path.join(here, '../data')); database(path.join(here, '../../../data')); loadRules(path.join(here, '../../../data')); });
 
-let mails: { to: string; subject: string; text: string }[], now: number, db: Memory, mailOk: boolean;
+let mails: { to: string; subject: string; text: string; reply_to?: string }[], now: number, db: Memory, mailOk: boolean;
 beforeEach(() => {
   mails = []; now = Date.now(); mailOk = true;
   db = new Memory(() => now);
@@ -30,7 +30,7 @@ beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.stubGlobal('fetch', async (_u: string, init: any) => {
     const b = JSON.parse(init.body);
-    mails.push({ to: b.to[0], subject: b.subject, text: b.text });
+    mails.push({ to: b.to[0], subject: b.subject, text: b.text, reply_to: b.reply_to });
     return new Response('{}', { status: mailOk ? 200 : 403 });
   });
 });
@@ -55,6 +55,13 @@ describe('getting in', () => {
     const b = await post({ do: 'code', email: ' Owner@Example.no ' });
     expect(mails).toHaveLength(1);
     expect([a.status, await a.text()]).toEqual([b.status, await b.text()]);
+  });
+  it('sends answers to the address set for them, and names none otherwise', async () => {
+    await post({ do: 'code', email: 'owner@example.no' });
+    vi.stubEnv('RADGIVER_REPLY_TO', 'svar@example.no');
+    now += 3600_000;
+    await post({ do: 'code', email: 'owner@example.no' });
+    expect(mails.map(m => m.reply_to)).toEqual([undefined, 'svar@example.no']);
   });
   it('invites an address, which then signs in with its own code', async () => {
     const owner = await signIn('owner@example.no');

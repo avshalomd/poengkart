@@ -1,7 +1,8 @@
 /* The two mails the rådgiver view sends: the invitation and the sign-in code.
    Resend delivers them, as it does the feedback form's (api/feedback.js). Its
    shared onboarding@resend.dev address reaches the account's owner only, so
-   inviting others takes a sender on poengkart.no (RADGIVER_FROM). */
+   inviting others takes a sender on poengkart.no (RADGIVER_FROM). That address
+   has no mailbox, so an answer goes to RADGIVER_REPLY_TO. */
 export type Lang = 'no' | 'en';
 export type Mail = { subject: string; text: string };
 
@@ -60,10 +61,11 @@ export async function send(to: string, m: Mail): Promise<boolean> {
     console.log(`\n--- mail to ${to} ---\n${m.subject}\n\n${m.text}\n---`);
     return true;
   }
+  const replyTo = (process.env.RADGIVER_REPLY_TO || '').trim();
   try {
     const r = await fetch('https://api.resend.com/emails', { method: 'POST', signal: AbortSignal.timeout(8000),
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: process.env.RADGIVER_FROM || process.env.FEEDBACK_FROM || 'Poengkart <onboarding@resend.dev>', to: [to], ...m }) });
+      body: JSON.stringify({ from: process.env.RADGIVER_FROM || process.env.FEEDBACK_FROM || 'Poengkart <onboarding@resend.dev>', to: [to], ...(replyTo ? { reply_to: replyTo } : {}), ...m }) });
     if (!r.ok) console.error('[radgiver] mail', r.status, (await r.text()).slice(0, 200).replace(/\S+@\S+/g, '…'));
     return r.ok;
   } catch (e) { console.error('[radgiver] mail', (e as Error).name); return false; }

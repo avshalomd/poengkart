@@ -1,0 +1,124 @@
+# Rådgiver's official sources stay current and its links alive.
+#
+# Every Monday this fetches Lovdata's free archives and compares them with
+# data/regelverk.json (tools/regelverk.py), and opens every official page the
+# chat can hand out (tools/radgiver_links.py). No model is asked and no key is
+# needed. What differs becomes one pull request, labelled `live`: it waits for
+# the owner, and the owner's merge deploys it (live.yml, deploy-merged). A page that is
+# gone gets an issue, which closes itself when the page answers again.
+name: radgiver-sources
+
+on:
+  schedule:
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: radgiver-sources
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  TITLE: "Rådgiver: an official page does not open"
+  BRANCH: live/radgiver-sources
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: The regulations against Lovdata
+        id: rules
+        continue-on-error: true
+        run: python3 tools/regelverk.py --report "$RUNNER_TEMP/rules.md"
+
+      - name: The official pages
+        id: links
+        continue-on-error: true
+        run: python3 tools/radgiver_links.py --fix --report "$RUNNER_TEMP/links.md"
+
+      - name: The issue on pages that do not open
+        env:
+          BROKEN: ${{ steps.links.outcome == 'failure' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          n=$(gh issue list --state open --limit 100 --json number,title -q ".[] | select(.title == env.TITLE) | .number" | head -1)
+          if [ "$BROKEN" = true ]; then
+            {
+              cat "$RUNNER_TEMP/links.md" 2>/dev/null || echo "The check itself failed."
+              echo; echo "Put the right address in \`server/county-pages.json\`. This issue closes itself when every page opens. Run: $RUN_URL"
+            } > "$RUNNER_TEMP/issue.md"
+            if [ -n "$n" ]; then gh issue edit "$n" --body-file "$RUNNER_TEMP/issue.md"
+            else gh issue create --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md"; fi
+          elif [ -n "$n" ]; then
+            gh issue close "$n" --comment "Every page opens again."
+          fi
+
+      - name: Is there anything new
+        id: new
+        run: |
+          if git diff --quiet; then echo "nothing new"; else echo "yes=1" >> "$GITHUB_OUTPUT"; fi
+
+      - uses: actions/setup-node@v4
+        if: steps.new.outputs.yes
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Tests
+        id: tests
+        if: steps.new.outputs.yes
+        continue-on-error: true
+        run: |
+          pip install -q pytest
+          npm ci
+          { python3 -m pytest -q tools/tests/test_regelverk.py && npm run typecheck && npm test && npm run build; } 2>&1 | tee "$RUNNER_TEMP/tests.log"
+
+      - name: Pull request
+        if: steps.new.outputs.yes
+        env:
+          TESTS: ${{ steps.tests.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          git config user.name "poengkart-live[bot]"
+          git config user.email "poengkart-live[bot]@users.noreply.github.com"
+          git switch -q -c "$BRANCH"
+          git add data/regelverk.json server/county-pages.json
+          git commit -q -m "Rådgiver: the official sources as they are now"
+          git push -q -f -u origin "HEAD:$BRANCH"
+          {
+            echo "The weekly check found that what Rådgiver answers from has changed."
+            if [ -s "$RUNNER_TEMP/rules.md" ]; then echo; echo "**Regulations** (Lovdata)"; echo; cat "$RUNNER_TEMP/rules.md"; fi
+            if [ -s "$RUNNER_TEMP/links.md" ]; then echo; echo "**Pages**"; echo; cat "$RUNNER_TEMP/links.md"; fi
+            echo
+            echo "For a county named here, also read its lines in \`COUNTY_MODEL\` and \`AREA_LAW\` (server/data.ts) and its areas in web/src/home.ts: people wrote those from the regulation, and a test only notices when the regulation is a new one."
+            echo
+            echo "Tests: **$TESTS**. Run: $RUN_URL"
+            if [ "$TESTS" != success ]; then echo; echo '```'; tail -c 2500 "$RUNNER_TEMP/tests.log"; echo '```'; fi
+            echo
+            echo "Merging deploys it."
+          } > "$RUNNER_TEMP/body.md"
+          gh label create live --force --color 0e8a16 --description "The live source watch (tools/live)" > /dev/null
+          title="Rådgiver: the official sources have changed"
+          n=$(gh pr list --state open --head "$BRANCH" --json number -q '.[0].number')
+          if [ -n "$n" ]; then gh pr edit "$n" --body-file "$RUNNER_TEMP/body.md"
+          else gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md" --label live; fi
+
+      - name: Fail when Lovdata could not be compared
+        if: steps.rules.outcome == 'failure'
+        run: |
+          echo "::error::tools/regelverk.py failed; the regulations in the app are the last good ones"
+          exit 1

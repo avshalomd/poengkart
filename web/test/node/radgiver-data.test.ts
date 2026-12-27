@@ -3,7 +3,8 @@
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { chanceAt, countyFacts, data, findCategory, loadData, pct, resolveProgram, resolveSchool } from '../../../server/data.ts';
+import { AREA_LAW, chanceAt, countyFacts, data, findCategory, loadData, pct, resolveProgram, resolveSchool } from '../../../server/data.ts';
+import { loadRules } from '../../../server/rules.ts';
 import { database, planCost, programmeById, programmeId, query } from '../../../server/db.ts';
 import { type Action, findHome, listFlags, makeTools } from '../../../server/tools.ts';
 import { chanceOf, predFor } from '../../src/forecast';
@@ -138,5 +139,12 @@ describe('the tools', () => {
     expect(await run('set_wish_list', { wishes: [{ school: 'Kristelig Gymnasium', programme: 'ST' }] })).toMatchObject({ error: expect.stringMatching(/private school/) });
     expect(actions).toHaveLength(1);
     expect((await run('private_schools', { query: 'Kristelig Gymnasium' })).schools[0].poenggrense).toMatch(/none published/);
+  });
+});
+
+describe('what people wrote from the regulations', () => {
+  it('names the regulation that is in the file now: a county that has a new one must be read again', () => {
+    const { laws } = loadRules(path.join(here, '../../../data'));
+    for (const [f, a] of Object.entries(AREA_LAW)) expect(a.law, f).toContain(laws.find(l => l.fylke === f)!.ref.replace('forskrift/', 'FOR-'));
   });
 });

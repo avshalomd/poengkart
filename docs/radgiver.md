@@ -69,13 +69,24 @@ They come from Lovdata's free download (api.lovdata.no, no key), so looking a
 rule up costs only the tokens of the text. The model cannot open lovdata.no,
 vigo.no or vilbli.no itself: they refuse it.
 
-**Refresh it every January and before 1 March**, when most counties have
-changed their regulations:
+**Kept current every Monday** by `.github/workflows/radgiver-sources.yml`, with
+no model and no key:
 
-    python3 tools/regelverk.py
+- `tools/regelverk.py` fetches Lovdata's archives again. When the wording of a
+  paragraph differs it opens a pull request that names the paragraphs, and what
+  it could not work in (`IKKE PLASSERT`). Merging deploys it. Nothing is written
+  when a law could not be found.
+- `tools/radgiver_links.py` opens the counties' pages (`server/county-pages.json`)
+  and Lovdata's page for each regulation. A page that has moved gets its new
+  address in the same pull request; one that is gone gets an issue. A dead
+  address that leads to the front page counts as gone.
 
-It prints what it could not work in (`IKKE PLASSERT`). Look at those, and at
-the diff, before committing.
+The county pages themselves are read when the question is asked, so their text
+is never older than that. What people wrote from the regulations
+(`COUNTY_MODEL`, `AREA_LAW`, web/src/home.ts) has to be read again when a county
+changes its own; a test fails when `AREA_LAW` names a regulation that has been
+replaced. Whether Anthropic's reader may open a page is not tested there: it is
+refused by Trøndelag's and Nordland's sites, which have no page in the list.
 
 ## Setting it up
 
@@ -87,6 +98,7 @@ In Vercel, for Production:
 | `DATABASE_URL` | set by connecting a Neon (Postgres) database from Vercel's Marketplace, to Production only; the table `radgiver` makes itself. Without it the view says that it is not set up |
 | `RESEND_API_KEY` | sends the mails; there already, for the feedback form |
 | `RADGIVER_FROM` | the sender, such as `Poengkart <post@poengkart.no>`. The domain has to be verified with Resend first: until then Resend delivers to the account's own address only |
+| `RADGIVER_REPLY_TO` | where an answer to a mail goes. Whoever gets a mail can see it. Without it answers bounce, as post@poengkart.no has no mailbox |
 | `RADGIVER_ADMINS` | who may invite; `FEEDBACK_TO` when it is not set |
 | `RADGIVER_MODEL` | `claude-haiku-5-5` when it is not set; `claude-sonnet-5-6` is the step up |
 | `RADGIVER_EFFORT` | `low`, `medium` or `high`; `low` when it is not set |

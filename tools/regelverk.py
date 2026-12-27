@@ -2,6 +2,10 @@
 
     python3 tools/regelverk.py            fetch and rebuild
     python3 tools/regelverk.py --dir DIR  use archives already downloaded
+    python3 tools/regelverk.py --report F say in F (markdown) what changed
+
+.github/workflows/radgiver-sources.yml runs it every week. The file is written
+only when the wording differs, and never when a law in it was not found.
 
 Lovdata gives away the current acts and national regulations, and everything
 announced in Norsk Lovtidend, as daily archives (https://api.lovdata.no, no
@@ -29,10 +33,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "data" / "regelverk.json"
+LIST = "https://api.lovdata.no/v1/publicData/list"
 API = "https://api.lovdata.no/v1/publicData/get/"
-YEAR = datetime.date.today().year
-ARCHIVES = ["gjeldende-lover.tar.bz2", "gjeldende-sentrale-forskrifter.tar.bz2",
-            f"lovtidend-avd2-2001-{YEAR - 1}.tar.bz2", f"lovtidend-avd2-{YEAR}.tar.bz2"]
+NOW = ["gjeldende-lover.tar.bz2", "gjeldende-sentrale-forskrifter.tar.bz2"]
 
 # file, short name, and the paragraphs to keep
 NATIONAL = [
@@ -158,23 +161,54 @@ class County:
         return steps
 
 
+def local_archives(names):
+    """The archives of Lovtidend's local regulations: one of the years gone by
+    and one of this year, whose names move on every January."""
+    return sorted(n for n in names if re.fullmatch(r"lovtidend-avd2-[\d-]+\.tar\.bz2", n))
+
+
 def fetch(folder):
     folder.mkdir(parents=True, exist_ok=True)
-    for name in ARCHIVES:
+    with urllib.request.urlopen(LIST, timeout=60) as r:
+        local = local_archives(x["filename"] for x in json.load(r))
+    if not local:
+        sys.exit("Lovdata lister ingen lokale forskrifter")
+    for name in NOW + local:
         if not (folder / name).exists():
             print("henter", name)
-            with urllib.request.urlopen(API + name, timeout=120) as r:
+            with urllib.request.urlopen(API + name, timeout=300) as r:
                 (folder / name).write_bytes(r.read())
+    return local
+
+
+def changes(old, new):
+    """What differs between two sets of laws, one line for each law."""
+    before, lines = {x["law"]: x for x in old}, []
+    for x in new:
+        o = before.get(x["law"])
+        if o == x:
+            continue
+        if not o or o["ref"] != x["ref"]:
+            lines.append(f"**{x['law']}**: ny forskrift, {x['ref']}, i kraft {x['from']}")
+            continue
+        a, b = ({n: rest for n, *rest in y["sections"]} for y in (o, x))
+        what = [f"{word} § " + ", ".join(ns) for word, ns in (
+            ("endret", [n for n in b if n in a and a[n] != b[n]]), ("ny", [n for n in b if n not in a]),
+            ("borte", [n for n in a if n not in b])) if ns]
+        lines.append(f"**{x['law']}** ({x['ref']}): " + ("; ".join(what) or "bare datoene er endret"))
+    return lines
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--dir", type=Path, default=ROOT / "tools" / ".cache" / "lovdata")
-    folder = ap.parse_args().dir
-    fetch(folder)
+    ap.add_argument("--report", type=Path)
+    args = ap.parse_args()
+    folder = args.dir
+    local_names = fetch(folder)
     laws, local = [], []
     want = {f: (name, keep) for f, name, keep in NATIONAL}
-    for arch in ARCHIVES[:2]:
+    for arch in NOW:
         with tarfile.open(folder / arch) as t:
             for m in t:
                 hit = want.get(Path(m.name).name)
@@ -184,7 +218,7 @@ def main():
                 ref = meta(doc, "refid")[0]
                 laws.append({"law": hit[0], "ref": ref, "from": (meta(doc, "lastChangeInForce") or meta(doc, "dateInForce"))[0][:10],
                              "sections": [[n, title, "\n".join(ps)] for n, title, ps in articles(doc) if re.fullmatch(hit[1], n) and ps]})
-    for arch in ARCHIVES[2:]:
+    for arch in local_names:
         with tarfile.open(folder / arch) as t:
             for m in t:
                 if not m.isfile() or Path(m.name).name < "lf-2020":
@@ -215,13 +249,25 @@ def main():
         laws.append({"law": f"Inntaksforskrift for {c}", "fylke": c, "ref": ref, "from": meta(doc, "dateInForce")[0][:10],
                      **({"changed": changed} if changed else {}),
                      "sections": [[n, s["title"], "\n".join(s["ledd"] + s["later"])] for n, s in reg.sections.items() if s["ledd"]]})
-    out = {"source": "Lovdata, https://api.lovdata.no/publicData", "fetched": datetime.date.today().isoformat(), "laws": laws}
-    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=0, separators=(",", ":")) + "\n", encoding="utf-8")
+    old = json.loads(OUT.read_text(encoding="utf-8"))["laws"] if OUT.exists() else []
     for x in laws:
         print(f"{x['law']:38}{x['ref']:32}{x['from']}  {x.get('changed', ''):12}{len(x['sections']):4} §§")
-    print(f"{OUT.stat().st_size // 1024} kB")
     for t in trouble:
         print("IKKE PLASSERT ", t, file=sys.stderr)
+    gone = {x["law"] for x in old} - {x["law"] for x in laws if x["sections"]}
+    if gone:
+        sys.exit(f"Ikke funnet hos Lovdata, så ingenting er skrevet: {', '.join(sorted(gone))}")
+    lines = changes(old, laws)
+    if args.report:
+        args.report.write_text("".join(f"- {x}\n" for x in lines) + (
+            "\nIkke plassert, se på dem for hånd:\n\n" + "".join(f"- {t}\n" for t in trouble) if lines and trouble else ""), encoding="utf-8")
+    if not lines:
+        print("uendret")
+        return
+    print("\n".join(lines))
+    out = {"source": "Lovdata, https://api.lovdata.no/publicData", "fetched": datetime.date.today().isoformat(), "laws": laws}
+    OUT.write_text(json.dumps(out, ensure_ascii=False, indent=0, separators=(",", ":")) + "\n", encoding="utf-8")
+    print(f"{OUT.stat().st_size // 1024} kB")
 
 
 if __name__ == "__main__":
