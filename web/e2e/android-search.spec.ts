@@ -43,7 +43,10 @@ for (const [width, height, font] of SIZES) for (const adv of [false, true]) {
     const l = await box(page, '#ov-list'), e = await box(page, '#ov-list .opt:last-of-type');
     expect(l.y + l.height).toBeLessThanOrEqual(height);
     expect(e.y + e.height).toBeLessThanOrEqual(height);
-    expect(await page.evaluate(() => { const x = document.getElementById('ov-list')!; return x.scrollWidth - x.clientWidth; })).toBeLessThanOrEqual(0);
+    // no name runs out of the list (a pixel is Safari's rounding), and it cannot be pushed sideways
+    const side = await page.evaluate(() => { const x = document.getElementById('ov-list')!; return [x.scrollWidth - x.clientWidth, getComputedStyle(x).overflowX]; });
+    expect(side[0]).toBeLessThanOrEqual(1);
+    expect(side[1]).toBe('hidden');
 
     await page.keyboard.press('Escape');
     await expect(page.locator('#searchov')).toBeHidden();
