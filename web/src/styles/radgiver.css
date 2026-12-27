@@ -145,10 +145,10 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 #advisor .tools { display: flex; gap: 2px; margin: 2px 0 0 -8px; color: var(--ink-3); }
 #advisor .tools .ico { color: var(--ink-3); }
 #advisor .bot { margin-top: 16px; overflow-wrap: break-word; }
-#advisor .bot :is(p, .tblwrap), #advisor .bot > :is(ul, ol) { margin: 0 0 12px; }
-#advisor .bot > :is(p, ul, ol) { max-width: 72ch; }
-#advisor .bot > :is(ul, ol) { padding-left: 22px; }
-#advisor .bot > :is(ul, ol) > li { margin: 4px 0; }
+#advisor .bot :is(p, .tblwrap), #advisor .md > :is(ul, ol) { margin: 0 0 12px; }
+#advisor :is(.md, .bot) > :is(p, ul, ol) { max-width: 72ch; }
+#advisor .md > :is(ul, ol) { padding-left: 22px; }
+#advisor .md > :is(ul, ol) > li { margin: 4px 0; }
 #advisor .bot :is(h3, h4) { font-size: 16px; font-weight: 700; margin: 18px 0 6px; }
 #advisor .bot a { color: var(--accent-ink); text-underline-offset: 2px; }
 /* wider than the screen, it fades at the edge there is more behind (as the list does) */
@@ -204,6 +204,21 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 #advisor .bars .mark { position: absolute; z-index: 1; top: 0; bottom: 0; border-left: 1.5px dashed var(--ink-2); }
 #advisor .chart .key .marked i { width: 18px; height: 0; border-radius: 0; background: none; border-top: 1.5px dashed var(--ink-2); vertical-align: middle; }
 #advisor .bot .chart .note { margin: 4px 0; }
+/* the lines are drawn from the left, the bars grow from zero, and the figures come last */
+#advisor .plot { display: grid; }
+#advisor .plot svg { grid-area: 1 / 1; }
+@media (prefers-reduced-motion: no-preference) {
+  #advisor .live .w { animation: adv-in .38s ease-out backwards; }
+  #advisor .live .work li { animation: adv-in .3s ease-out backwards; }
+  #advisor .live .chart { animation: adv-in .4s ease-out backwards; }
+  #advisor .live .plot .data { animation: adv-draw 1.1s .15s cubic-bezier(.45, .05, .25, 1) backwards; }
+  #advisor .live .bars .b i { transform-origin: left; animation: adv-grow .7s cubic-bezier(.2, .75, .2, 1) backwards; animation-delay: calc(.1s + var(--i) * 35ms); }
+  #advisor .live .bars .b i.neg { transform-origin: right; }
+  #advisor .live .bars .b b { animation: adv-in .35s ease-out backwards; animation-delay: calc(.55s + var(--i) * 35ms); }
+}
+@keyframes adv-in { from { opacity: 0; } }
+@keyframes adv-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes adv-grow { from { transform: scaleX(0); } }
 
 /* what it is doing: done, and under way */
 #advisor .bot .work { list-style: none; margin: 0 0 10px; padding: 0; color: var(--ink-3); font-size: 13px; }
