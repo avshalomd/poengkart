@@ -79,3 +79,18 @@ test('the stretched search follows its row when the window changes', async ({ pa
     return Math.round(Math.abs(o.x + o.width - r.x - r.width) + Math.abs(o.y - r.y));
   }).toBeLessThanOrEqual(2);
 });
+
+test('the search opens over the row on the Rådgiver page too', async ({ page }) => {
+  await page.route('**/api/radgiver', r => r.fulfill({ json: { in: true, email: 'kari@skole.no', name: 'Kari', role: 'radgiver', work: 'Skolen', joined: true, admin: false, talks: [] } }));
+  await boot(page, '/radgiver');
+  await expect(page.locator('body')).toHaveClass(/view-adv/);
+  await page.click('#searchov-btn');
+  await expect(page.locator('#ov-q')).toBeFocused();
+  await page.keyboard.type('berg');
+  await expect(page.locator('#ov-list .opt').first()).toBeVisible();
+  const o = await box(page, '#ov-box'), r = await box(page, '.viewrow');
+  expect(Math.abs(o.y - r.y)).toBeLessThanOrEqual(1.5);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#searchov')).toBeHidden();
+  await expect(page.locator('body')).toHaveClass(/view-adv/);
+});

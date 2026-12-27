@@ -422,7 +422,7 @@
     border-radius: 20px; box-shadow: var(--shadow); animation: fade .14s ease-out;
     /* not quite solid: under a solid scroller Chromium leaves out the map canvas as
        far as the unscrolled rows reach, which showed as a pale box below the list */
-    background: color-mix(in srgb, var(--surface-solid) 99%, transparent);
+    background: color-mix(in srgb, var(--surface-solid) 99.6%, transparent);
   }
   /* a name and its place take two lines where the card is narrow */
   #searchov.inline #ov-list { container-type: inline-size; overflow-x: hidden; }   /* Safari's zoom rounds a row 1px too wide */
