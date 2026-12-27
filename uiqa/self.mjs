@@ -19,18 +19,22 @@ let up = false; for (let i = 0; i < 6 && !up; i++) { const w = waitNew(); try { 
 if (!up) process.exit(1);
 const go = async u => { const w = waitNew(); ask(`location.href = ${JSON.stringify(u)}`).catch(() => {}); if (!await Promise.race([w.then(() => 1), sleep(45000)])) throw Error('page did not come'); };
 // does Safari live through the map page, and if not, is it the map engine? Today's site (main) and the new one
-const works = {}; for (const [d, dist] of [['main', '../dist-main'], ['new', '../web/dist']]) for (const v of ['plain', 'nogl', 'hang']) {
+const works = {}; if (!process.env.ONLY) for (const [d, dist] of [['main', '../dist-main'], ['new', '../web/dist']]) for (const v of ['plain', 'nogl', 'hang']) {
   if (sys !== 'ios') break; variant(dist, v); let r;
   try { const w = waitNew(); open(B + '/__blank?' + d + v); await Promise.race([w, sleep(30000)]); await ask(`localStorage.clear(); localStorage.setItem('pk-intro-v1','1')`, 15000); await go('/'); await sleep(9000); r = 'alive ' + JSON.stringify(await ask(`return [document.body.className, !!document.querySelector('.maplibregl-canvas'), performance.getEntriesByName('pk:boot-done').length, performance.getEntriesByType('navigation')[0].type]`, 12000)); } catch (e) { r = 'DEAD ' + e.message; }
   snap(`${out}/try-${d}-${v}`); console.log(new Date().toISOString(), 'try', d, v, r); works[d + v] = r.startsWith('alive');
 }
+if (process.env.ONLY) works.newhang = 1;
 if (sys === 'ios') { const v = ['plain', 'hang', 'nogl'].find(v => works['new' + v]); console.log('going on with', v); if (!v) process.exit(1); variant('../web/dist', v); const w = waitNew(); open(B + '/__blank?go'); await Promise.race([w, sleep(30000)]); }
 let bad = 0;
 const probe = fs.readFileSync(new URL('./probe.js', import.meta.url), 'utf8'), res = []; console.log(JSON.stringify(await ask('return { ua: navigator.userAgent, w: innerWidth, h: innerHeight, dpr: devicePixelRatio }')));
 for (const lang of ls.split(',')) for (const font of fs_.split(',')) {
   const tag = `${sys}-${id}-${lang}-${font}`; await go('/__blank?' + tag);
   await ask(`localStorage.clear(); localStorage.setItem('pk-intro-v1','1'); localStorage.setItem('pk-help-hint','9'); localStorage.setItem('pk-lang','${lang}'); ${font === 'n' ? '' : `localStorage.setItem('pk-font','${font}');`}`);
-  for (const [n, url, body, mode] of [...STATES, ...ADVISOR]) {
+  const S = `tap($('#searchov-btn')); await z(900);`, H = `type('#ov-q', 'berg'); await z(600);`, C = `closeSearchOv(); await z(500);`;
+  const LIST = process.env.ONLY ? [['map', '/', ``], ['m-search', null, S], ['m-hits', null, H], ['m-closed', null, C], ['list', null, `setView('list'); await z(700);`], ['l-search', null, S], ['l-hits', null, H], ['l-closed', null, C],
+    ['near', null, `const b = all('#listview button').find(b => /Nær/.test(b.textContent)); tap(b); await z(900);`], ['adv-hello', '/radgiver', `await z(900);`, 'in'], ['adv-search', null, S], ['adv-hits', null, H], ['adv-closed', null, C]] : [...STATES, ...ADVISOR];
+  for (const [n, url, body, mode] of LIST) {
     try {
       if (url) { if (mode) await fetch(`${B}/__mode/${mode}`); if (n.startsWith('adv')) await ask(mode === 'out' ? `localStorage.removeItem('pk-adv')` : `localStorage.setItem('pk-adv','1')`); await go(url); await ask(`for (let i = 0; i < 100 && document.getElementById('panel') && !performance.getEntriesByName('pk:boot-done').length; i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 900));`); }
       await ask(js(body)); for (const i of await ask(`${probe}; await document.fonts.ready; await new Promise(r => setTimeout(r, 350)); return window.__probe();`)) res.push({ tag, state: n, ...i });
