@@ -60,8 +60,8 @@ body.lv-stack.view-adv #app { overflow: hidden; }
 #advisor a.cite { display: inline-block; min-width: 18px; padding: 0 5px; border-radius: 999px; background: var(--track); color: var(--ink-2); font-size: 12px; line-height: 18px; text-align: center; text-decoration: none; }
 /* wider than the screen, it fades at the edge there is more behind (as the list does) */
 #advisor .tblwrap { overflow-x: auto; background:
-  linear-gradient(to right, var(--surface-solid) 40%, transparent) left center / 28px 100% no-repeat local,
-  linear-gradient(to left, var(--surface-solid) 40%, transparent) right center / 28px 100% no-repeat local,
+  linear-gradient(to right, var(--surface-solid) 50%, transparent) left center / 28px 100% no-repeat local,
+  linear-gradient(to left, var(--surface-solid) 50%, transparent) right center / 28px 100% no-repeat local,
   linear-gradient(to right, var(--shade), transparent) left center / 14px 100% no-repeat scroll,
   linear-gradient(to left, var(--shade), transparent) right center / 14px 100% no-repeat scroll; }
 #advisor table { border-collapse: collapse; min-width: min(100%, 420px); font-size: 14px; }
