@@ -4,6 +4,7 @@ import { esc, isCurrentSchool, staleBefore, staleCounties } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { setLang } from "./lang";
+import { openAdvisor } from "./listview";
 import { drawMarkers, setLevels, setMapStyle, setPrivate, setStale } from "./map";
 import { listLayout, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
@@ -44,6 +45,8 @@ export function applyPrefs(rerender) {
     sideTrap(document.body.classList.contains('side-open'));
   }
 }
+/** Signed in to the rådgiver view on this browser, as far as it knows (radgiver.ts). */
+const signedIn = () => { try { return !!localStorage.getItem('pk-adv'); } catch (e) { return false; } };
 export function renderSettings() {
   document.getElementById('settings-h')!.textContent = t('settingsLabel');
   document.getElementById('settings-x')!.setAttribute('aria-label', t('close'));
@@ -73,8 +76,13 @@ export function renderSettings() {
     row('lang', t('langLabel'), [['no', 'NO'], ['en', 'EN']], S.lang) +
     row('theme', t('setTheme'), [['auto', esc(t('setThemeAuto'))], ['light', SUN, t('setThemeLight')], ['dark', MOON, t('setThemeDark')]], PREFS.theme) +
     row('font', t('setFont'), [['n', esc(t('setFontN'))], ['lg', esc(t('setFontL'))], ['xl', esc(t('setFontX'))]], PREFS.font) +
-    row('cvd', t('setColors'), [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0');
+    row('cvd', t('setColors'), [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0') +
+    // not a choice but a door: the rådgiver view, for those who are invited
+    `<div class="row"><div class="t"><span class="tipped" title="${esc(t('setAdvHint'))}">${esc(t('setAdv'))}</span></div>` +
+    `<button type="button" class="door" aria-describedby="set-adv-tip">${esc(t(signedIn() ? 'setAdvOpen' : 'setAdvIn'))}</button>` +
+    `<span id="set-adv-tip" hidden>${esc(t('setAdvHint'))}</span></div>`;
   bindTitleTips(document.getElementById('settings-body'));
+  (document.querySelector('#settings .door') as HTMLElement).onclick = () => { closeSettings(); openAdvisor(); };
   document.getElementById('settings-body')!.querySelectorAll('.seg button').forEach((b: any) => {
     b.onclick = () => {
       const k = b.dataset.k, v = b.dataset.v;

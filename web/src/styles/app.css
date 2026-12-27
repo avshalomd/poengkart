@@ -293,6 +293,9 @@
     color: var(--ink-2); cursor: pointer; min-width: 0; hyphens: auto; -webkit-hyphens: auto;
   }
   .seg button.on { background: var(--sel); color: var(--on-sel); }
+  /* the way in to the rådgiver view: as tall as the choices above it */
+  #settings .door { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--track); color: var(--accent-ink);
+                    font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
   /* ---------- grade calculator ---------- */
   #calc-open svg { width: 16px; height: 16px; }
   #calc .lede { font-size: 13px; color: var(--ink-2); line-height: 1.5; margin: 2px 0 12px; }
@@ -1859,6 +1862,7 @@
     /* the list row needs nothing: the whole <tr> is the tap target and already
        stands 49px tall, so padding here would only cost rows on screen */
     .seg button { padding-top: 12px; padding-bottom: 12px; }
+    #settings .door { padding-block: 15px; }
     /* widen the gap first, then spend it: the reach can only be as generous as
        the space between two icons, or each starts firing its neighbour */
     /* 14px between three 31px icons is 121px. With a fourth it was 166px, 17px
