@@ -67,5 +67,6 @@ test('the list is no wider than the phone at the largest text', async ({ page })
   await start(page, 360, 640, 'xl');
   await page.click('#view-list');
   await expect(page.locator('#listview table').first()).toBeVisible();
-  expect(await page.locator('#listview table').first().evaluate(e => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0);
+  // it slides in from the right: measured where it comes to rest
+  await expect.poll(() => page.locator('#listview table').first().evaluate(e => e.getBoundingClientRect().right - innerWidth)).toBeLessThanOrEqual(0);
 });
