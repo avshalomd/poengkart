@@ -302,7 +302,7 @@ export function renderListView() {
   };
   // the same figure in words, under the name where a phone has no room for its column
   const newest = String(S.DATA!.years[S.DATA!.years.length - 1]);   // the count over the table says «siste publiserte år»
-  const cutInline = r => r.lv === 'open' ? t('listOpen').toLowerCase()
+  const cutInline = r => r.lv === 'open' ? t('listOpen').toLowerCase().replace(/ /g, '\u00a0')
     : r.lv === 0 && zeroIsFill(r.s.fylke, r.yr) ? t('noPointsShort')
     : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv) + (guideMark(r.p) ? '*' : ''), r.yr === newest ? '' : r.yr) : t(r.lv === 'D' ? 'docAdmShort' : 'listNoData').toLowerCase();
   const deltaCell = r => {

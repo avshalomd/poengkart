@@ -218,7 +218,8 @@ export async function main() {
       resizeMap(); liftMapControls(); keepPanelFocusInView();
       // turned on its side, a phone's card has to fit again as it did at boot; a
       // keyboard changes the height alone, and a reader in a field keeps the card
-      if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) {
+      const typing = document.activeElement?.closest('#panel input');
+      if (innerWidth !== wide && !typing) {
         refoldPanel();
         reframe(false);    // and the map is framed again, unless something has moved it since
       } else if (innerHeight > high + 100) { refoldPanel(); reframe(false); }   // a keyboard that shrank the window is gone

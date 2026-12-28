@@ -15,7 +15,7 @@ import { layControls, phoneSheet } from './layout';
 import { S } from './state';
 import { EASE, play, still } from "./motion";
 import { heroHtml, metaHtml, notesHtml, photoHtml, recordHtml, srcNoteHtml } from "./templates";
-import { bindTitleTips, byTouch, hideTip } from "./tips";
+import { bindTitleTips, byPointer, hideTip } from "./tips";
 
 /* ================= sidebar ================= */
 // Put the filters named in the address back on the controls. Used at boot and
@@ -324,8 +324,8 @@ export function closeSide(fromHistory?) {
     : null;
   // Otherwise the first of these on screen: with a phone's panel folded both
   // selects are hidden, and focus() on a hidden one left focus on <body>.
-  // Not after a tap: it stood ringed as if chosen, and an iPhone opens a focused select.
-  const fallback = byTouch() ? ret || document.getElementById('panel') : [ret, 'map-fylke', 'map-cat', 'panel-sum', 'searchov-btn']
+  // Not after a tap or a click: it stood ringed as if chosen, and an iPhone opens a focused select.
+  const fallback = byPointer() ? ret || document.getElementById('panel') : [ret, 'map-fylke', 'map-cat', 'panel-sum', 'searchov-btn']
     .map(e => typeof e === 'string' ? document.getElementById(e) : e).find((e: any) => e && e.offsetParent)
     || document.getElementById('panel');
   // A row that a rotation or a text size moved off screen is scrolled to; one
@@ -536,12 +536,19 @@ export function renderChance(s, lensCat) {
 // The photo's strip has reached the top of the sheet (.photo's sticky top in
 // app.css): the name shortens to one line beside the ✕. Measured in rects, as
 // the text-size zoom scales the sheet and its scrollTop differently.
+let longName = false;      // it reaches in under the two buttons, and folds before it meets them
 export function stickHead() {
   const sc = document.querySelector('#side > .scroll'), ph = document.getElementById('s-photo');
   const bar = ph?.querySelector('.bar');
   if (!sc || !ph || !bar) return;
   const bottom = ph.getBoundingClientRect().bottom - sc.getBoundingClientRect().top;
-  ph.classList.toggle('stuck', bottom <= bar.getBoundingClientRect().height + 1);
+  const h = bar.getBoundingClientRect().height, name = ph.querySelector('.name h2'), bug = ph.querySelector('.bug');
+  if (name && bug && !ph.classList.contains('stuck')) {
+    const r = document.createRange();
+    r.selectNodeContents(name);
+    longName = !!r.getBoundingClientRect && r.getBoundingClientRect().right > bug.getBoundingClientRect().left - 6;
+  }
+  ph.classList.toggle('stuck', bottom <= h * (longName ? 1.97 : 1) + 1);
 }
 export function initSidebar() {
   addEventListener('resize', listLayout);   // not debounced: a stale class is a broken layout

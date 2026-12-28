@@ -20,7 +20,7 @@ export function say(msg: string) {
    the chip sits inside. */
 // what pressed last: a mouse has the hover, and its click goes to what is under it
 let mouse = false;
-export const byTouch = () => document.documentElement.dataset.by === 'touch';
+export const byPointer = () => !!document.documentElement.dataset.by;
 export function showTip(el, html) {
   if (!el?.isConnected) return;
   const tip = document.getElementById('tip');
@@ -116,7 +116,7 @@ export function initTips() {
   document.addEventListener('pointerdown', ev => {
     mouse = ev.pointerType === 'mouse';
     // rings are for a keyboard: a button the script focuses after a tap wore one (app.css)
-    document.documentElement.dataset.by = mouse ? '' : 'touch';
+    document.documentElement.dataset.by = mouse ? 'mouse' : 'touch';
     if (!mouse && !document.getElementById('tip')?.hidden) hideTip();
   }, { capture: true, passive: true });
   document.addEventListener('keydown', ev => {

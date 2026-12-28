@@ -97,6 +97,7 @@ body.lv-wide #advisor .rail { flex: none; display: flex; flex-direction: column;
 #advisor .rows h3 { margin: 16px 8px 4px; font-size: 12px; font-weight: 600; color: var(--ink-3); }
 #advisor .rows ul { list-style: none; padding: 0; margin: 0; }
 #advisor .rows li { display: flex; flex-wrap: wrap; align-items: center; border-radius: 12px; }
+#advisor .rows li > .said { flex: 0 0 100%; min-height: 0; margin: 0; padding: 0 8px 8px; }
 #advisor .rows li.on { background: var(--accent-soft); }
 #advisor .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 7px 4px 7px 8px; border: 0; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
 #advisor .row span:not(.vh) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

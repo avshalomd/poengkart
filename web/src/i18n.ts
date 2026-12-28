@@ -173,7 +173,7 @@ export const T = {
   // ys: the school years the rows forecast, «2026/27 eller 2027/28» over the whole country
   listColChanceTip: { no: (x, ys) => `Estimert sjanse for plass med ${x} i snitt i skoleåret ${ys}`,
                       en: (x, ys) => `Estimated chance of a place with a grade average of ${x} in the ${ys} school year` },
-  listOpen:   { no: 'Ingen venteliste', en: 'No waiting list' },
+  listOpen:   { no: 'Ingen venteliste', en: 'No\u00a0waiting list' },
   listOpenTitle: { no: 'Alle kvalifiserte søkere fikk plass siste år – ikke en poenggrense på null.',
                    en: 'Every qualified applicant got a place in the latest year – not a threshold of zero.' },
   listNoData: { no: 'Ingen data', en: 'No data' },
@@ -426,7 +426,7 @@ export const T = {
     en: 'Priority right (fortrinnsrett): applicants with a statutory right (e.g. special educational needs) are admitted outside the points competition, so no threshold exists.',
   },
   pts:        { no: 'poeng', en: 'points' },
-  allIn:      { no: 'Ingen venteliste', en: 'No waiting list' },
+  allIn:      { no: 'Ingen venteliste', en: 'No\u00a0waiting list' },
   // A 0,0 is not a threshold anyone could miss and not "everyone got in"
   // either: the counties print it as its own state. Innlandet's legend —
   // "der det er merket med «0» er det ikke ledige plasser, men siste inntatte
@@ -718,10 +718,10 @@ export const T = {
                  en: (m, tot) => (m ? `. ${m} of ${tot} ${m === 1 ? 'has' : 'have'} no forecast` : '') },
   // «Estimert sjanse» leads every head, as the legend does: Vestfold's intake
   // office asked that the chance read as an estimate (30 Sept 2026)
-  chanceHeadL: { no: (x, L, n, m, tot) => `Estimert sjanse med ${x} i snitt: sannsynlig plass på ${L} av ${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
-                 en: (x, L, n, m, tot) => `Estimated chance with an average of ${x}: a place is likely at ${L} of ${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
-  chanceHeadR: { no: (x, R, n, m, tot) => `Estimert sjanse med ${x} i snitt: mulig plass på ${R} av ${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
-                 en: (x, R, n, m, tot) => `Estimated chance with an average of ${x}: a place is possible at ${R} of ${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
+  chanceHeadL: { no: (x, L, n, m, tot) => `Estimert sjanse med ${x} i snitt: sannsynlig plass på ${L}\u00a0av\u00a0${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
+                 en: (x, L, n, m, tot) => `Estimated chance with an average of ${x}: a place is likely at ${L}\u00a0of\u00a0${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
+  chanceHeadR: { no: (x, R, n, m, tot) => `Estimert sjanse med ${x} i snitt: mulig plass på ${R}\u00a0av\u00a0${n} programområde${n === 1 ? '' : 'r'}${T.chanceScope.no(m, tot)}`,
+                 en: (x, R, n, m, tot) => `Estimated chance with an average of ${x}: a place is possible at ${R}\u00a0of\u00a0${n} programme area${n === 1 ? '' : 's'}${T.chanceScope.en(m, tot)}` },
   // One area keeps its digit on purpose: figure-invariants I10 reads ch.n out of
   // this string, and "det ene programområdet" would leave the count nowhere in
   // the head for it (and for a reader) to check. «alle 1 programområdene» was

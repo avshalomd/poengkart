@@ -134,6 +134,7 @@ export const TX = {
   undo: { no: 'Angre', en: 'Undo' },
   undone: { no: 'Ønskelisten er som før.', en: 'The wish list is as it was.' },
   retry: { no: 'Spør igjen', en: 'Ask again' },
+  reload: { no: 'Last inn på nytt', en: 'Reload' },
   stopped: { no: 'Du stoppet svaret.', en: 'You stopped the answer.' },
   full: { no: 'Samtalen er blitt lang. Start en ny for neste spørsmål.', en: 'This conversation has grown long. Start a new one for the next question.' },
   errors: {

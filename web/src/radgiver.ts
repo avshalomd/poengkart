@@ -126,8 +126,9 @@ async function show(id: string, quiet = false) {
       if (r.error === 'gone') { try { sessionStorage.removeItem(HERE); } catch (e) {} if (quiet) return; await refresh(); }
       if (page === 'talks' && r.error !== 'gone') {         // the list stays, and says it under the name that was pressed
         const b = q(`.col .rows [data-do=talk][data-id="${id}"]`);
-        b?.querySelector('.ring')?.remove(); b?.closest('li')?.querySelector('.said')?.remove();
+        b?.querySelector('.ring')?.remove(); root().querySelectorAll('.rows .said').forEach(e => e.remove());
         b?.closest('li')?.insertAdjacentHTML('beforeend', `<p class="said bad" role="alert">${esc(errorText(r.error))}</p>`);
+        q('.col .rows .said')?.scrollIntoView({ block: 'nearest' });
         return;
       }
       if (!quiet) { cur = blank(); go('chat'); warn(r.error); }
@@ -168,7 +169,7 @@ function usedText(): string {
 function pageHtml(): string {
   switch (page) {
     case 'load': return head(tx('title')) + `<p class="lead">${esc(tx('loading'))}</p>`;
-    case 'down': return head(tx('title')) + `<p class="lead" role="status">${esc(said)}</p><button type="button" class="go" data-do="reload">${esc(tx('retry'))}</button>`;
+    case 'down': return head(tx('title')) + `<p class="lead" role="status">${esc(said)}</p><button type="button" class="go" data-do="reload">${esc(tx('reload'))}</button>`;
     case 'email': return head(tx('title')) + `<p class="lead">${esc(tx('inLead'))}</p><form data-form="email" novalidate>
       ${field('adv-email', tx('inEmail'), 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254"', email)}
       <button class="go" type="submit">${esc(tx('inSend'))}</button>${status()}</form>`;
@@ -184,7 +185,7 @@ function pageHtml(): string {
       <p class="quota">${esc(usedText())}</p><div class="bar" aria-hidden="true"><i style="width:${Math.max(1, Math.round((me.used || 0) * 100))}%"></i></div><form data-form="account" novalidate>${who()}
       <button class="go" type="submit">${esc(tx('save'))}</button>${status()}</form>${terms()}
       <div class="links">${link('out', tx('signOut'))}${link('dropall', tx('dropAll'))}${link('forget', tx('forget'))}</div>`;
-    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))} ${bad ? link('members', tx('retry')) : ''}</p>` : `<form data-form="invite" novalidate>
+    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))} ${bad ? link('members', tx('reload')) : ''}</p>` : `<form data-form="invite" novalidate>
       ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
       ${access('adv-new', false, team.usual)}
       <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}${me.owner ? keyHtml() : ''}`);
@@ -592,7 +593,7 @@ async function onClick(ev: Event) {
     case 'talk': if (!open.get(id)) b.insertAdjacentHTML('beforeend', '<i class="ring"></i>'); await show(id); return;
     case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); rowInSight(); return;
     case 'rename': naming = id; menu = badName = ''; drawRail(); rowInSight(); return;
-    case 'unname': { const was = naming; naming = badName = ''; drawRail(); q(`[data-do=menu][data-id="${was}"]`)?.focus({ preventScroll: true }); return; }
+    case 'unname': { const was = naming; naming = badName = ''; drawRail(); q(`${page === 'talks' ? '.col' : '.rail'} [data-do=menu][data-id="${was}"]`)?.focus({ preventScroll: true }); return; }
     case 'swap': write(swap); warn(''); return;
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
