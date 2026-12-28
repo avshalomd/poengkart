@@ -1829,7 +1829,8 @@
     .photo .close.bug { right: 62px; }
     .photo.stuck .name { right: 112px; }
     /* one width, so the chances stand in one column */
-    .prow .val, .prow .val:has(.soft:not([data-tip])) { width: 56px; max-width: 56px; }
+    .prow .val { width: 56px; }
+    .prow .val:has(.soft:not([data-tip])) { width: 56px; max-width: 56px; }
     .meta a { display: inline-block; padding: 8px 0; }
     .prow { padding-top: 11px; padding-bottom: 11px; }
   }
