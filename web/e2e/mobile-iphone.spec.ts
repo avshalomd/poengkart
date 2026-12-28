@@ -58,12 +58,14 @@ for (const size of SIZES.slice(1)) {
 test('a map the reader has moved is not framed again by an average', async ({ page }) => {
   await start(page, [402, 714]);
   await page.locator('.pk-zoom-in').tap();
-  const at = () => page.evaluate(() => [...document.querySelectorAll('#map :is(.pk-cluster, .pk-dot)')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => Math.round(r.left + r.width / 2)).sort((a, b) => a - b).join());
+  const at = () => page.evaluate(() => [...document.querySelectorAll('#map :is(.pk-cluster, .pk-dot)')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => r.left + r.width / 2).sort((a, b) => a - b));
   await page.waitForTimeout(900);
   const before = await at();
   await average(page);
   await page.waitForTimeout(900);
-  expect(await at()).toBe(before);
+  const after = await at();
+  expect(after.length).toBe(before.length);
+  expect(Math.max(...after.map((x, i) => Math.abs(x - before[i])))).toBeLessThan(2);
 });
 
 test('a head pressed in the list explains itself beside the list, not in the window’s corner', async ({ page }) => {

@@ -223,7 +223,7 @@ function focusSheet(from: Element | null, tries = 12) {
   (focusSheet as any).timer = setTimeout(() => {
     // under a finger the school's name takes it: Safari rings a button focused after
     // typing, and the ✕ stood there marked as if it were the thing to press
-    const x = document.querySelector<HTMLElement>(matchMedia('(pointer: coarse)').matches ? '#s-photo .name h2' : '#s-photo .close:not(.bug)'), a = document.activeElement;
+    const x = document.querySelector<HTMLElement>(document.documentElement.dataset.by === 'touch' ? '#s-photo .name h2' : '#s-photo .close:not(.bug)'), a = document.activeElement;
     if (!x || !document.getElementById('side')!.classList.contains('open')) return;
     if (a && a !== document.body && a !== from && a.isConnected && !a.closest('.closing')) return;
     x.focus({ preventScroll: true });

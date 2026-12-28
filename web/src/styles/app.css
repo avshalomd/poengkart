@@ -213,7 +213,7 @@
               150px fallback only ever applies before the first measurement */
            max-height: calc(100vh - var(--panel-reserve, 150px));
            max-height: calc(100dvh - var(--panel-reserve, 150px));
-           overflow-y: auto; overscroll-behavior: contain; }
+           overflow: hidden auto; overscroll-behavior: contain; }
   #panel:focus { outline: none; }
   /* a ring shows where a keyboard is: after a tap the script's own focus left one
      on a button or a menu nobody had chosen (data-by: tips.ts) */

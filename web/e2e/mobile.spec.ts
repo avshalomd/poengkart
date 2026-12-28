@@ -247,7 +247,8 @@ test('at Ekstra stor the header’s icons stay inside the panel, and the name wi
     const panel = document.getElementById('panel')!, p = panel.getBoundingClientRect();
     const out = [...panel.querySelectorAll('.brand .ico')].filter(i => i.getBoundingClientRect().right > p.right).length;
     const name = panel.querySelector('.brand h1')!;
-    return { out, sideways: panel.scrollWidth - panel.clientWidth, shown: name.getBoundingClientRect().width > 2, name: name.textContent };
+    // Safari rounds the two widths apart by a pixel where the text size zooms the card
+    return { out, sideways: Math.max(0, panel.scrollWidth - panel.clientWidth - 1), shown: name.getBoundingClientRect().width > 2, name: name.textContent };
   });
   await boot(page);
   expect(await header()).toEqual({ out: 0, sideways: 0, shown: true, name: 'Poengkart' });
