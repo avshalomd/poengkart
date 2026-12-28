@@ -3,6 +3,7 @@
 // newest years and the forecast. On a phone the forecast takes a line of its
 // own under the row (page.css), and a table laid out as a grid stops being one
 // to Safari's screen reader, so the roles are written out.
+import { soft } from '../helpers';
 import { t } from '../i18n';
 import type { CountyRow } from '../prerender';
 
@@ -12,6 +13,7 @@ interface Props {
   rows: (Pick<CountyRow, 'cur' | 'prev' | 'fc'> & { name: string; sub?: string; href?: string })[];
 }
 const { head, v, rows } = Astro.props;
+const inWords = (x: string) => /^\p{Lu}/u.test(x);   // «Ingen venteliste», not «41,5»
 const fcCol = v.fcYear && t('fcCol', v.fcYear);
 ---
 <table role="table" class:list={[fcCol && 'has-fc']}>
@@ -22,8 +24,8 @@ const fcCol = v.fcYear && t('fcCol', v.fcYear);
   <tbody role="rowgroup">
     {rows.map(r => (
       <tr role="row">
-        <th role="rowheader" scope="row">{r.href ? <a href={r.href}>{r.name}</a> : r.name}{r.sub && <> <small>{r.sub}</small></>}</th>
-        <td role="cell" class="n">{r.cur}</td><td role="cell" class="n">{r.prev}</td>
+        <th role="rowheader" scope="row">{r.href ? <a href={r.href}>{r.name}</a> : soft(r.name)}{r.sub && <> <small>{soft(r.sub)}</small></>}</th>
+        {[r.cur, r.prev].map(x => <td role="cell" class:list={['n', inWords(x) && 'w']}>{soft(x)}</td>)}
         {fcCol && (r.fc
           ? <td role="cell" class="fc" data-l={fcCol}><b>{r.fc.v}</b>{r.fc.extra && <> <small>{r.fc.extra}</small></>}</td>
           : <td role="cell" class="fc none">–</td>)}

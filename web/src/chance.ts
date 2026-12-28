@@ -1,5 +1,5 @@
 export { BANDS, ZQ_GRID, errCdf, chanceOf, bucketOf, pct, pctS, chanceMode, modelEntry, predFor, schoolChance, finalRoundBridge, chanceFinal, okChoice, progKeyMap, isChosen, OPEN_CHANCE, OPEN_CHANCE_LOW, CHANCE_CAP, openOnly, openChance, targetYear } from './forecast';
-import { renderLegend } from "./chrome";
+import { liftMapControls, renderLegend } from "./chrome";
 import { bucketOf, CHANCE_CAP, chanceMode, chanceOf, openChance, okChoice, pct, pctS, predFor, progKeyMap } from "./forecast";
 
 const UP_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 15 6-6 6 6"/></svg>';
@@ -8,7 +8,7 @@ import { cssVar, esc, fmt, fmtAvg, progName, round1, slug, X_ICON } from "./help
 import { homeSelect, saveHome } from './homeui';
 import { t } from "./i18n";
 import { toast } from "./locate";
-import { foldIfCrowded, mapZoom, recolourMap, viewSchool } from "./map";
+import { foldIfCrowded, mapZoom, recolourMap, reframeCard, viewSchool } from "./map";
 import { EASE, easeOut, play, still } from "./motion";
 import { syncPicks } from "./programs";
 import { openSide, renderSide } from "./sidebar";
@@ -62,7 +62,9 @@ export function toggleChoice(s, p) {
       const note: any = document.querySelector('#choices .vnote'), card = document.getElementById('panel');
       const onScreen = note && note.offsetParent && card && (() => {
         const n = note.getBoundingClientRect(), c = card.getBoundingClientRect();
-        return n.top >= c.top && n.bottom <= c.bottom + 1;
+        // and in the window, with no sheet over it: a phone's list is read far below the card
+        const over = document.elementFromPoint?.(n.left + 4, (n.top + n.bottom) / 2);
+        return n.top >= c.top && n.bottom <= c.bottom + 1 && (over === undefined || (!!over && note.contains(over)));
       })();
       if (!onScreen) pickNote(t(key)); else say(t(key));
     };
@@ -288,6 +290,7 @@ export function renderChoices() {
   const items = S.choices.map(resolveChoice).filter(Boolean) as Wish[];
   box!.hidden = !items.length;
   if (!items.length) return;
+  const later = items.some(({ p }) => p.level !== 'Vg1');   // the level only where they differ
   let rows = '', L = 0, R = 0, U = 0, n = 0, pNone = 1;
   items.forEach(({ s, p }, i) => {
     let chip = '';
@@ -299,17 +302,17 @@ export function renderChoices() {
         pNone *= 1 - w.c;
         chip = w.open ? `<span class="ch b-likely" title="${esc(t('openNearTitle'))}">${esc(t('listOpen'))}</span>`
           : `<span class="ch b-${b}">${pctS(w.c)}</span>`;
-      } else chip = `<span class="ch" style="--b:var(--ink-3)">${esc(t('choicesNoPred'))}</span>`;
+      } else chip = `<span class="ch none">${esc(t('choicesNoPred'))}</span>`;
     }
     // each row names its own school and programme: "Remove from my choices",
     // repeated identically down a list, tells a screen reader nothing
-    const what = `${progName(p)}, ${p.level}`;
+    const what = `${progName(p)}, ${p.level}`, said = later ? what : progName(p);
     const mv = (d, glyph, off) => `<button class="mv" data-i="${i}" data-d="${d}"${off ? ' disabled' : ''}` +
       ` aria-label="${esc(t(d === 'up' ? 'choicesUpOne' : 'choicesDownOne', s.name, what, i + 1))}">${glyph}</button>`;
     rows += `<div class="row"><span class="rk" aria-hidden="true">${i + 1}.</span>` +
       `<button class="who" data-i="${i}" title="${esc(t('choicesOpen'))}"` +
         ` aria-label="${esc(t('choicesOpenOne', s.name, what))}">` +
-        `<span class="sc">${esc(s.name)}</span><span class="pr">${esc(what)}</span></button>` +
+        `<span class="sc">${esc(s.name)}</span><span class="pr">${esc(said)}</span></button>` +
       chip + `<span class="mvs">${mv('up', UP_ICON, i === 0)}${mv('dn', DOWN_ICON, i === items.length - 1)}</span>` +
       `<button class="rm" data-i="${i}"` +
         ` aria-label="${esc(t('choicesRemoveOne', s.name, what))}">${X_ICON}</button></div>`;
@@ -331,11 +334,12 @@ export function renderChoices() {
   // warning sign, and opens on a tap; the fold button exists only at those
   // sizes (CSS), so a wider screen shows the whole list as before.
   const brief = chanceMode() && n ? anyChanceBrief(1 - pNone, n) + (L ? '' : ' ⚠') : '';
+  const words = brief.replace(/ [^ ]+\s?[\d<>].*$/, '');      // the figure is the news: where there is no room the words give way
   box!.classList.toggle('folded', !S.choicesOpen);
   box!.innerHTML = `<div class="h"><span>${esc(t('choicesHead', items.length))}</span>` +
     `<button id="choices-fold" type="button" aria-expanded="${S.choicesOpen}" aria-controls="choices-list"` +
       ` aria-label="${esc(t('choicesFoldLabel', S.choicesOpen))}">` +
-      `<span class="brief">${esc(brief)}</span><span class="tg">${esc(t(S.choicesOpen ? 'choicesHide' : 'choicesShow'))}</span></button>` +
+      `<span class="brief">${brief && `<span class="w">${esc(words)}</span> <b>${esc(brief.slice(words.length).trim())}</b>`}</span><span class="tg">${esc(t(S.choicesOpen ? 'choicesHide' : 'choicesShow'))}</span></button>` +
     `<span class="acts"><button id="choices-copy" type="button">${esc(t('choicesCopy'))}</button>` +
     `<button id="choices-clear">${esc(t('choicesClear'))}</button></span></div>` +
     `<div class="list" id="choices-list">${rows}</div>` +
@@ -350,7 +354,11 @@ export function renderChoices() {
   document.getElementById('choices-fold')!.onclick = () => {
     S.choicesOpen = !S.choicesOpen;
     renderChoices();
-    document.getElementById('choices-fold')?.focus();
+    // opened on a phone the wishes take the legend's place as well (app.css)
+    liftMapControls();
+    const card = document.getElementById('panel');
+    if (card && S.choicesOpen && S.view === 'map') card.scrollTop = 0;
+    document.getElementById('choices-fold')?.focus({ preventScroll: true });
   };
   box!.querySelectorAll('.rm').forEach((b: any) => b.onclick = () => {
     const i = +b.dataset.i, { s, p } = items[i];
@@ -423,6 +431,7 @@ export function onPoints(v) {
   ptsText = String(v == null ? '' : v).trim();
   setPoints(ptsText);
   commitPoints();
+  fitCard();
 }
 /* Typed, the field does nothing until the reader submits it: the ✓ beside it,
    Enter, or leaving the field. It used to act once the typing paused for
@@ -442,19 +451,13 @@ export function submitPoints() {
   ptsText = ptsText.trim();
   setPoints(ptsText);
   commitPoints();
-  // Where the card cannot hold the figure and the note under it together, or at
-  // a larger text size cannot hold them without cutting its first row, it folds
-  // to one line and the figure. Not under one it could not read: that asks a
-  // question.
-  if (S.myPoints !== null && !S.ptsBad && (document.documentElement.dataset.font || noteHidesFigure())) foldIfCrowded();
+  fitCard();
 }
-function noteHidesFigure() {
-  const panel = document.getElementById('panel'), box = document.getElementById('my-points'), home = document.getElementById('home-row');
-  if (!panel || !box) return false;
-  const under = home?.getClientRects().length ? home : document.getElementById('pts-note');
-  if (!under?.getClientRects().length) return false;
-  const fade = parseFloat(getComputedStyle(panel, '::after').height) || 0;
-  return under.getBoundingClientRect().bottom - box.getBoundingClientRect().top + fade > panel.getBoundingClientRect().height;
+// Where the card cannot hold the figure and the note under it, it folds to one
+// line and the figure. Not under one it could not read: that asks a question.
+function fitCard() {
+  if (S.myPoints !== null && !S.ptsBad) foldIfCrowded();
+  reframeCard();
 }
 /* One button beside the field, two jobs: ✓ submits a draft, ✕ clears a
    submitted figure. It is one element so that it never disappears under the

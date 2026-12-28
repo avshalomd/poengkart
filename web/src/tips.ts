@@ -18,7 +18,11 @@ export function say(msg: string) {
    covers most of the people this map is for. Hover explains it on a pointer;
    tap explains it on a touch screen without also selecting the programme row
    the chip sits inside. */
+// what pressed last: a mouse has the hover, and its click goes to what is under it
+let mouse = false;
+export const byPointer = () => !!document.documentElement.dataset.by;
 export function showTip(el, html) {
+  if (!el?.isConnected) return;
   const tip = document.getElementById('tip');
   tip!.hidden = false;
   tip!.innerHTML = html;
@@ -44,10 +48,11 @@ export function hideTip() {
 
 export function bindTips(root) {
   const attach = (el, html) => {
-    el.onmouseenter = () => showTip(el, html);
-    el.onmouseleave = hideTip;
-    el.addEventListener('touchstart', ev => {
-      ev.preventDefault(); ev.stopPropagation();   // do not select the row
+    el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
+    el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
+    el.addEventListener('click', ev => {
+      if (mouse) return;
+      ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
@@ -64,10 +69,11 @@ export function bindTips(root) {
     if (!entry) return;
     el.classList.add('tipped');
     const html = `<b>${esc(entry[0])}</b><br>${esc(entry[1])}`;
-    el.onmouseenter = () => showTip(el, html);
-    el.onmouseleave = hideTip;
-    el.addEventListener('touchstart', ev => {
-      ev.preventDefault(); ev.stopPropagation();   // do not select the row
+    el.onpointerenter = ev => { if (ev.pointerType === 'mouse') showTip(el, html); };
+    el.onpointerleave = ev => { if (ev.pointerType === 'mouse') hideTip(); };
+    el.addEventListener('click', ev => {
+      if (mouse) return;
+      ev.stopPropagation();   // do not select the row
       showTip(el, html);
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
@@ -83,8 +89,10 @@ export function bindTitleTips(root) {
   root.querySelectorAll('[title]').forEach(el => {
     if (el.closest('a, button, select, input, .pick, .who') || el.classList.contains('nm')) return;
     const txt = el.getAttribute('title');
-    if (!txt) return;
-    el.addEventListener('touchstart', ev => {
+    // a figure in a row that opens a school: the school is the answer to that tap
+    if (!txt || el.closest('tr[data-i]')) return;
+    el.addEventListener('click', ev => {
+      if (mouse) return;                // it has read the title before it presses
       // The guard above walks UPWARDS, so it clears an element sitting inside a
       // control but not one wrapped AROUND it — a <th> holding its own sort
       // button, a value chip inside a clickable row. For those, preventDefault
@@ -92,10 +100,11 @@ export function bindTitleTips(root) {
       // nothing at all: on a phone the list could not be sorted by Snitt,
       // Endring or Sjanse, while Skole and Fylke (which carry no title, so no
       // shim) sorted fine. Explain the element, but never swallow its action.
-      if (!el.querySelector('a, button, select, input') && !el.closest('tr[data-i]')) {
+      if (!el.querySelector('a, button, select, input')) {
         ev.preventDefault(); ev.stopPropagation();
       }
-      showTip(el, esc(txt));
+      // the press has sorted the list, and the head with it is a new one
+      showTip(el.isConnected ? el : document.querySelector(`#listview th.${el.classList[0]}`), esc(txt));
       clearTimeout((showTip as any).timer);
       (showTip as any).timer = setTimeout(hideTip, readTime());
     }, { passive: false });
@@ -104,5 +113,14 @@ export function bindTitleTips(root) {
 
 export function initTips() {
   // the next tap anywhere puts a tapped tip away; one on another word opens that
-  document.addEventListener('touchstart', () => { if (!document.getElementById('tip')?.hidden) hideTip(); }, { capture: true, passive: true });
+  document.addEventListener('pointerdown', ev => {
+    mouse = ev.pointerType === 'mouse';
+    // rings are for a keyboard: a button the script focuses after a tap wore one (app.css)
+    document.documentElement.dataset.by = mouse ? 'mouse' : 'touch';
+    if (!mouse && !document.getElementById('tip')?.hidden) hideTip();
+  }, { capture: true, passive: true });
+  document.addEventListener('keydown', ev => {
+    mouse = false;
+    if (ev.key === 'Tab' || !(ev.target as Element).closest?.('input, textarea')) document.documentElement.dataset.by = '';
+  }, { capture: true, passive: true });
 }

@@ -1,7 +1,8 @@
 ---
 // A page of text, not the map: a county's list of schools. The same head as
 // Base.astro for search and sharing, none of the map's preloads, and no
-// script: the page is whole as the build writes it.
+// script but one: the page is whole as the build writes it, and the script
+// gives it the theme and the text size the reader has chosen in the app.
 import '../styles/page.css';
 import type { HeadProps } from '../prerender';
 type Props = HeadProps;
@@ -26,8 +27,9 @@ const { title, description, canonical, ogTitle, ogDescription, twitterDescriptio
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
 <link rel="manifest" href="/site.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Poengkart">
-<meta name="theme-color" content="#2a78d6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e1116" media="(prefers-color-scheme: dark)">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#2a78d6" data-c="#2a78d6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1116" data-c="#0e1116" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Poengkart">
 <meta property="og:locale" content={lang === 'en' ? 'en_GB' : 'nb_NO'}>
@@ -48,6 +50,29 @@ const { title, description, canonical, ogTitle, ogDescription, twitterDescriptio
 <link rel="preload" href="/fonts/InstrumentSans-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts/instrument-sans.css">
 <script is:inline defer src="/_vercel/insights/script.js"></script>
+<script is:inline>
+/* the reader's saved theme and text size, before first paint; again when Safari
+   brings the page back from its cache, where they may have changed meanwhile */
+(function () {
+  var d = document.documentElement;
+  function own() {
+    try {
+      var t = localStorage.getItem('pk-theme'), f = localStorage.getItem('pk-font');
+      if (t === 'light' || t === 'dark') d.dataset.theme = t; else delete d.dataset.theme;
+      if (f === 'lg' || f === 'xl') d.dataset.font = f; else delete d.dataset.font;
+      document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+        m.content = t === 'dark' ? '#0e1116' : t === 'light' ? '#2a78d6' : m.dataset.c; });
+    } catch (e) {}
+  }
+  own();
+  addEventListener('pageshow', function (e) { if (e.persisted) own(); });
+  /* «English» here is the language wanted on the map as well */
+  addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('.top .other');
+    if (a) try { localStorage.setItem('pk-lang', a.hreflang === 'en' ? 'en' : 'no'); } catch (e2) {}
+  });
+})();
+</script>
 </head>
 <body>
 <slot />

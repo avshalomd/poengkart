@@ -21,7 +21,15 @@ test('a wish added after the map was touched is in sight once the sheet closes',
   await boot(page, '/?f=Oslo');
   const vp = page.viewportSize()!;
   // the first touch on the map folds the card (foldPanel in web/src/map.ts)
-  await page.touchscreen.tap(Math.round(vp.width / 2), Math.round(vp.height / 2) + 40);
+  // on bare map, not on a dot: that opens its school
+  const at = await page.evaluate(vp => {
+    for (let y = vp.height / 2 + 40; y > vp.height * .3; y -= 8) for (let x = 24; x < vp.width - 80; x += 8) {
+      const near = [[0, 0], [22, 0], [-22, 0], [0, 22], [0, -22]].map(([dx, dy]) => document.elementFromPoint(x + dx, y + dy));
+      if (near.every(e => e?.tagName === 'CANVAS')) return { x, y };
+    }
+    return { x: vp.width / 2, y: vp.height / 2 };
+  }, vp);
+  await page.touchscreen.tap(at.x, at.y);
   await expect(page.locator('body')).toHaveClass(/panel-folded/);
   await page.locator('#map .pk-dot:not(.pk-priv)').first().click();
   await expect(page.locator('#side')).toHaveClass(/open/);

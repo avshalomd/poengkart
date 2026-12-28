@@ -60,7 +60,7 @@ export const distOf = (s: School): number | null =>
     to print as «1000 m» beside its neighbours' «1 km». */
 export const fmtKm = (d: number) => {
   const m = Math.max(100, Math.round(d * 10) * 100);
-  return m < 1000 ? `${m} m` : `${Math.round(d)} km`;
+  return m < 1000 ? `${m}\u00a0m` : `${Math.round(d)}\u00a0km`;
 };
 
 export function saveNear() {

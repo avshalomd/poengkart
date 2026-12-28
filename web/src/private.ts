@@ -3,7 +3,7 @@
    offers, how one applies and how applicants are ranked, and the applicant
    counts that were published with a year. Nothing here is a threshold, and
    nothing of it reaches the model, the wish list or the dots' colours. */
-import { esc } from './helpers';
+import { esc, postal } from './helpers';
 import { CATS, t } from './i18n';
 import { S } from './state';
 import type { PrivFigure, PrivProgramme, School } from './types';
@@ -32,7 +32,7 @@ export function privTipLine(s: School): string {
 export function privMetaHtml(s: School): string {
   const meta: string[] = [];
   if (s.url) meta.push(`<a href="${esc(web(s.url))}" target="_blank" rel="noopener">${t('website')} ↗</a>`);
-  if (s.address) meta.push(`<span>${esc(s.address)}</span>`);
+  if (s.address) meta.push(`<span>${esc(postal(s.address))}</span>`);
   meta.push(`<span class="round priv">${t('privChip')}</span>`);
   return meta.join('');
 }

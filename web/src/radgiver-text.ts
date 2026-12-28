@@ -5,14 +5,15 @@ import { S } from './state';
 export const TX = {
   title: { no: 'Rådgiver', en: 'Advisor' },
   loading: { no: 'Henter …', en: 'Loading …' },
-  back: { no: 'Tilbake til samtalen', en: 'Back to the conversation' },
+  back: { no: 'Tilbake til samtalen', en: 'Back' },
 
   /* signing in */
   inLead: { no: 'For rådgivere, rektorer og ledere i skolen og i kommuner og fylker. Du må være invitert.', en: 'For counsellors, head teachers and managers in schools and in municipalities and counties. You need an invitation.' },
   inEmail: { no: 'E-postadressen du ble invitert med', en: 'The email address you were invited with' },
   inSend: { no: 'Send meg en kode', en: 'Send me a code' },
   inBadEmail: { no: 'Skriv en hel e-postadresse, for eksempel navn@skole.no.', en: 'Type a full email address, such as name@school.no.' },
-  codeSent: { no: e => `Hvis ${e} er invitert, kommer det en e-post med en kode på seks sifre i løpet av et minutt. Se også i søppelposten.`, en: e => `If ${e} is invited, a mail with a six-digit code arrives within a minute. Check your junk mail too.` },
+  codeSent: { no: e => `Hvis ${e} er invitert, kommer det en e-\u2060post med en kode på seks sifre i løpet av et minutt. Se også i søppelposten.`, en: e => `If ${e} is invited, a mail with a six-digit code arrives within a minute. Check your junk mail too.` },
+  codeNew: { no: 'En ny kode er sendt hvis adressen er invitert.', en: 'A new code has been sent if the address is invited.' },
   codeLabel: { no: 'Koden fra e-posten', en: 'The code from the mail' },
   codeGo: { no: 'Logg inn', en: 'Sign in' },
   codeBad: { no: 'Koden stemmer ikke, eller den er for gammel. Prøv igjen, eller be om en ny.', en: 'The code is wrong or too old. Try again, or ask for a new one.' },
@@ -36,8 +37,8 @@ export const TX = {
   termsText: {
     no: ['Rådgiver er i beta. Det er en KI som svarer ut fra databasen til Poengkart, regelverket og offisielle nettsider. Den kan ta feil, så sjekk svarene før du bruker dem. Sjansene er prognoser og ikke løfter om plass. Inntakskontoret i fylket avgjør hvem som får plass.',
       'Tilgangen er personlig. Ikke skriv navn, fødselsnummer, diagnoser eller annet som kan vise hvem en elev er. Bruk Elev A, Elev B og så videre. Hvert spørsmål sjekkes før det lagres eller besvares, først på siden og så av KI-en, og stoppes hvis det ser ut til å vise hvem noen er. Sjekken finner ikke alt, så ansvaret er ditt.',
-      'Poengkart lagrer e-postadressen din, navn, rolle, arbeidssted, når du sist var inne, og hvor mye bruken din har kostet. Samtalene lagres på kontoen din, slik at du finner dem igjen på andre maskiner. Du kan slette dem én og én eller alle på en gang. En samtale du ikke har skrevet i på et år, slettes av seg selv.',
-      'Samtalene brukes til å forbedre Rådgiver. De som driver Poengkart, og KI-verktøyene de bruker, kan lese dem for å finne feil og vurdere svarene. De ser rollen din, men ikke navnet eller e-postadressen din, så lenge du ikke skriver dem i samtalen.',
+      'Poengkart lagrer e-\u2060postadressen din, navn, rolle, arbeidssted, når du sist var inne, og hvor mye bruken din har kostet. Samtalene lagres på kontoen din, slik at du finner dem igjen på andre maskiner. Du kan slette dem én og én eller alle på en gang. En samtale du ikke har skrevet i på et år, slettes av seg selv.',
+      'Samtalene brukes til å forbedre Rådgiver. De som driver Poengkart, og KI-verktøyene de bruker, kan lese dem for å finne feil og vurdere svarene. De ser rollen din, men ikke navnet eller e-\u2060postadressen din, så lenge du ikke skriver dem i samtalen.',
       'Meldingene behandles av Anthropic, som lager modellen Claude, når Rådgiver svarer. Der blir de lagret i inntil 30 dager, og de brukes ikke til å trene modeller. E-posten sendes gjennom Resend.',
       'Du kan slette kontoen din når du vil, under Konto. Da slettes alt Poengkart har lagret om deg.'],
     en: ['Advisor is a beta. It is an AI that answers from Poengkart’s database, the regulations and official websites. It can be wrong, so check its answers before you use them. The chances are forecasts and no promise of a place. The county’s admission office decides who gets one.',
@@ -73,8 +74,8 @@ export const TX = {
   send: { no: 'Send spørsmålet', en: 'Send the question' },
   stop: { no: 'Stopp svaret', en: 'Stop the answer' },
   beta: { no: 'Beta', en: 'Beta' },
-  betaText: { no: 'Rådgiver er ny og kan ta feil. Sjekk svarene før du bruker dem. Skriv aldri hvem en elev er: «Elev A med snitt 3,5» er nok.', en: 'Advisor is new and can make mistakes. Check its answers before you use them. Never write who a pupil is: “Pupil A with an average of 3.5” is enough.' },
-  note: { no: 'Beta: Rådgiver kan ta feil. Sjekk svarene, og skriv aldri hvem en elev er.', en: 'Beta: Advisor can make mistakes. Check its answers, and never write who a pupil is.' },
+  betaText: { no: 'Rådgiver er ny og kan ta feil. Sjekk svarene før du bruker dem. Skriv aldri hvem en elev er: «Elev A med snitt 3,5» er\u00a0nok.', en: 'Advisor is new and can make mistakes. Check its answers before you use them. Never write who a pupil is: “Pupil A with an average of 3.5” is\u00a0enough.' },
+  note: { no: 'Beta som kan ta feil: Sjekk svarene. Skriv aldri hvem en elev er.', en: 'Beta, can be wrong: check answers. Never write who a pupil is.' },
   /* a question that shows who somebody is */
   names: { no: f => `Dette ser ut til å vise hvem noen er: ${f}. Spørsmålet er verken lagret eller besvart.`, en: f => `This seems to show who somebody is: ${f}. The question was neither saved nor answered.` },
   namesSchool: { no: 'Er det en skole, skriv «vgs» bak navnet.', en: 'If it is a school, write “vgs” after the name.' },
@@ -94,7 +95,7 @@ export const TX = {
   thinking: { no: 'Tenker', en: 'Thinking' },
   reading: { no: 'Leser det som ble funnet', en: 'Reading what was found' },
   writing: { no: 'Skriver svaret', en: 'Writing the answer' },
-  secs: { no: n => `${n} s`, en: n => `${n} s` },
+  secs: { no: n => `${n}\u00a0s`, en: n => `${n}\u00a0s` },
   how: { no: n => n === 1 ? 'Bygger på ett oppslag' : `Bygger på ${n} oppslag`, en: n => n === 1 ? 'Based on one look-up' : `Based on ${n} look-ups` },
   steps: {
     no: { query_database: 'Spør databasen', find_programmes: 'Finner skoler', school_details: 'Slår opp skolen', check_wishes: 'Regner ut sjansene', average_needed: 'Regner ut snittet som trengs',
@@ -118,6 +119,7 @@ export const TX = {
   when: { no: ['I dag', 'I går', 'Siste 7 dager', 'Siste 30 dager'], en: ['Today', 'Yesterday', 'Last 7 days', 'Last 30 days'] },
   more: { no: n => `Valg for «${n}»`, en: n => `Options for “${n}”` },
   rename: { no: 'Gi nytt navn', en: 'Rename' },
+  renameSave: { no: 'Lagre', en: 'Save' },
   renameLabel: { no: 'Nytt navn på samtalen', en: 'New name for the conversation' },
   drop: { no: 'Slett', en: 'Delete' },
   dropSure: { no: 'Ja, slett samtalen', en: 'Yes, delete it' },
@@ -127,11 +129,12 @@ export const TX = {
   answering: { no: 'svarer nå', en: 'answering now' },
 
   /* the monthly credit */
-  used: { no: (p, d) => `Du har brukt ${p} % av kvoten din denne måneden. Den fylles på ${d}.`, en: (p, d) => `You have used ${p}% of this month’s credit. It is filled up on ${d}.` },
+  used: { no: (p, d) => `Du har brukt ${p}\u00a0% av kvoten din denne måneden. Den fylles på ${d}.`, en: (p, d) => `You have used ${p}% of this month’s credit. It is filled up on ${d}.` },
   wishesSet: { no: n => n === 1 ? 'Ett ønske ligger nå i ønskelisten på Kart og Liste.' : `${n} ønsker ligger nå i ønskelisten på Kart og Liste.`, en: n => n === 1 ? 'One wish is now in the wish list on Map and List.' : `${n} wishes are now in the wish list on Map and List.` },
   undo: { no: 'Angre', en: 'Undo' },
   undone: { no: 'Ønskelisten er som før.', en: 'The wish list is as it was.' },
   retry: { no: 'Spør igjen', en: 'Ask again' },
+  reload: { no: 'Last inn på nytt', en: 'Reload' },
   stopped: { no: 'Du stoppet svaret.', en: 'You stopped the answer.' },
   full: { no: 'Samtalen er blitt lang. Start en ny for neste spørsmål.', en: 'This conversation has grown long. Start a new one for the next question.' },
   errors: {
@@ -157,7 +160,8 @@ export const TX = {
   inviteLabel: { no: 'E-postadressen til den du vil invitere', en: 'Email address of the person to invite' },
   inviteGo: { no: 'Send invitasjon', en: 'Send invitation' },
   invited: { no: e => `Invitasjonen er sendt til ${e}.`, en: e => `The invitation was sent to ${e}.` },
-  inviteFail: { no: e => `${e} er invitert, men e-posten ble ikke sendt. Sjekk at poengkart.no er bekreftet hos Resend, eller gi beskjed selv.`, en: e => `${e} is invited, but the mail was not sent. Check that poengkart.no is verified with Resend, or tell them yourself.` },
+  resent: { no: 'Sendt', en: 'Sent' },
+  inviteFail: { no: e => `${e} er invitert, men e-\u2060posten ble ikke sendt. Sjekk at poengkart.no er bekreftet hos Resend, eller gi beskjed selv.`, en: e => `${e} is invited, but the mail was not sent. Check that poengkart.no is verified with Resend, or tell them yourself.` },
   spent: { no: (a, b) => `Alle til sammen har brukt ${a} av ${b} dollar denne måneden. 1 dollar holder til omtrent 700 spørsmål.`, en: (a, b) => `Everybody together has used ${a} of ${b} dollars this month. 1 dollar lasts for about 700 questions.` },
   colWho: { no: 'Hvem', en: 'Who' },
   colSeen: { no: 'Sist inne', en: 'Last here' },
@@ -180,7 +184,7 @@ export const TX = {
   revokeSure: { no: 'Ja, fjern tilgangen', en: 'Yes, remove access' },
   /* the owners' key for reading conversations (server/review.ts) */
   keyHead: { no: 'Lesetilgang til samtalene', en: 'Reading access to the conversations' },
-  keyWhat: { no: 'Med en nøkkel kan verktøyet du feilsøker med, lese samtalene uten navn og e-postadresser. Den kan ikke endre eller slette noe.', en: 'With a key, the tool you debug with can read the conversations, without names and email addresses. It cannot change or delete anything.' },
+  keyWhat: { no: 'Med en nøkkel kan verktøyet du feilsøker med, lese samtalene uten navn og e-\u2060postadresser. Den kan ikke endre eller slette noe.', en: 'With a key, the tool you debug with can read the conversations, without names and email addresses. It cannot change or delete anything.' },
   keyMake: { no: 'Lag en nøkkel', en: 'Make a key' },
   keyNew: { no: 'Lag en ny', en: 'Make a new one' },
   keyNewSure: { no: 'Ja, lag en ny og steng den gamle', en: 'Yes, make a new one and close the old' },

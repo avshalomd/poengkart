@@ -59,6 +59,15 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
 - Look at a change on a 320px phone, on a phone held sideways (667x331) and at
   Ekstra stor, in both languages. The control card, an opened legend and the
   figure just typed have to be whole there, and no label breaks inside a word.
+- Most readers hold an iPhone. What Safari leaves the page there, its toolbar shown:
+  375x549 (SE), 390x699 (16e), 393x695 (16), 402x714 (17, 17 Pro), 420x746 (Air),
+  430x775 (Plus), 440x796 (Pro Max), and about 750x340 sideways. Look at 402 and 390
+  first, dark, in both languages; `web/e2e/mobile-iphone.spec.ts` holds what was found.
+- On a phone the map is framed again whenever the cards over it change (`reframe`), but
+  never after the reader has moved it.
+- The script never focuses a menu after a tap: an iPhone opens it. No ring after a tap.
+- The build wraps a selector list that holds `:has()` in `:is()`, and all of it takes the
+  strongest part's specificity: write such rules one selector at a time.
 - A dialog's title and ✕ stay in sight while it scrolls.
 
 ## Order

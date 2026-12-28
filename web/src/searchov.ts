@@ -92,8 +92,8 @@ export function pickOv(i) {
 }
 /* The search stands in the control card's own row: the round button stretches
    over the Kart/Liste switch and the hits hang below it, so the map stays in
-   view. Only when that row is scrolled away (the list's «Nær …» button on a
-   phone) does the box stand in the middle of the window. */
+   view. Only when there is no such row to stand in does the box stand in the
+   middle of the window. */
 function placeOvBox() {
   const el = document.getElementById('searchov'), box = document.getElementById('ov-box');
   const row = document.querySelector<HTMLElement>('.viewrow'), btn = document.getElementById('searchov-btn');
@@ -114,7 +114,13 @@ function placeOvBox() {
   px('--ov-from', from);
   px('--ov-room', seen - r.bottom - 18);
 }
+// where the list was scrolled to when «Nær et sted» was pressed: the row the
+// field stands in is above it, and the reader who only looked goes back down
+let wasAt = 0;
 export function openSearchOv(mode?: 'all' | 'places') {
+  const app = document.getElementById('app')!;
+  wasAt = app.scrollTop;
+  if (wasAt) app.scrollTop = 0;
   ovMode = mode === 'places' ? 'places' : 'all';
   const q: any = document.getElementById('ov-q');
   q.value = ''; S.ovAct = -1;
@@ -128,14 +134,17 @@ export function openSearchOv(mode?: 'all' | 'places') {
   renderOvList();
   showSheet('searchov');
   placeOvBox();
+  // at once, inside the tap: an iPhone brings up its keyboard for nothing later
+  q.focus({ preventScroll: true });
   setModalTrap();
   openSheetHistory();
-  setTimeout(() => q.focus(), 40);
+  if (document.activeElement !== q) setTimeout(() => q.focus({ preventScroll: true }), 40);
 }
 export function closeSearchOv(fromHistory?) {
   if (!fromHistory && (history.state || {}).pkSheet) { history.back(); return; }
   hideSheet('searchov');
   setModalTrap();
+  if (wasAt) document.getElementById('app')!.scrollTop = wasAt;
   const b = document.getElementById(ovMode === 'places' ? 'list-near' : 'searchov-btn');
   (b && b.offsetParent ? b : document.getElementById('panel'))?.focus();
 }

@@ -9,8 +9,8 @@ import { t } from "./i18n";
 import { anySheetOpen, closeIntro, hintHelp, INTRO_SEEN, openSheetHistory, renderIntro } from "./intro";
 import { advisorAddress, setView } from "./listview";
 import { addLocateControl, toast, updateZoomAria } from "./locate";
-import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, hasWebGL, homeBounds,
-         mountEngine, resizeMap, setMapStyle, viewSchool } from "./map";
+import { createMap, drawMarkers, fitHome, fitVisible, foldIfCrowded, foldPanel, reframe, refoldPanel, hasWebGL, homeBounds,
+         mountEngine, nameCountries, resizeMap, setMapStyle, viewSchool } from "./map";
 import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
@@ -27,6 +27,7 @@ import { hideTip } from "./tips";
 export function updateMapLabels() {
   if (!S.map) return;
   S.map.getCanvas().setAttribute('aria-label', t('viewMap'));
+  nameCountries();
 }
 // Without the dataset — or with one the map cannot be built from — every
 // render is a no-op and the page settles into empty chrome over a grey
@@ -71,6 +72,8 @@ export async function main() {
     S.lang = 'en';
     try { localStorage.setItem('pk-lang', 'en'); } catch (e) {}
   }
+  // an English address cut short or misspelt is answered in English
+  else if (!localStorage.getItem('pk-lang') && /^\/en(\/|$)/.test(location.pathname)) S.lang = 'en';
   try { S.showOld = localStorage.getItem('pk-showold') === '1'; } catch (e) {}
   try { S.showStale = localStorage.getItem('pk-showstale') === '1'; } catch (e) {}
   try { S.allLevels = localStorage.getItem('pk-alllevels') === '1'; } catch (e) {}
@@ -208,15 +211,19 @@ export async function main() {
     if (el && el !== panelEl && panelEl!.contains(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   };
   panelEl!.addEventListener('focusin', () => requestAnimationFrame(keepPanelFocusInView));
-  let reframe, wide = innerWidth;
+  let resized, wide = innerWidth, high = innerHeight;
   addEventListener('resize', () => {
-    clearTimeout(reframe);
-    reframe = setTimeout(() => {
+    clearTimeout(resized);
+    resized = setTimeout(() => {
       resizeMap(); liftMapControls(); keepPanelFocusInView();
       // turned on its side, a phone's card has to fit again as it did at boot; a
       // keyboard changes the height alone, and a reader in a field keeps the card
-      if (innerWidth !== wide && !panelEl!.contains(document.activeElement)) foldIfCrowded();
-      wide = innerWidth;
+      const typing = document.activeElement?.closest('#panel input');
+      if (innerWidth !== wide && !typing) {
+        refoldPanel();
+        reframe(false);    // and the map is framed again, unless something has moved it since
+      } else if (innerHeight > high + 100) { refoldPanel(); reframe(false); }   // a keyboard that shrank the window is gone
+      wide = innerWidth; high = innerHeight;
       sideTrap(document.body.classList.contains('side-open'));   // a rotation crosses the breakpoint
     }, 200);
   });
@@ -224,7 +231,13 @@ export async function main() {
     // a floating tooltip should not outlive the reader's attention
     if (!(ev.target as any).closest('[title], .ch, .lv, #tip')) hideTip();
   }, { passive: true });
-  addEventListener('popstate', () => {
+  addEventListener('popstate', ev => {
+    // Safari has drawn the swipe back itself: a sheet that slid away once more
+    // under it came and went twice
+    if ((ev as any).hasUAVisualTransition) {
+      document.body.classList.add('snap');
+      setTimeout(() => document.body.classList.remove('snap'), 50);
+    }
     // a back-gesture closes what is actually on screen: an open sheet first —
     // and re-pushes the side panel's entry the pop just consumed, so the next
     // back still closes the panel instead of leaving the page
@@ -353,7 +366,7 @@ function noMap() {
     the list, as a browser with no WebGL2 does (decision 1). */
 export async function startEngine() {
   if (!S.map || S.view !== 'map') return;
-  if (await mountEngine()) updateMapLabels();
+  if (await mountEngine()) { updateMapLabels(); liftMapControls(); }   // the credit is a line taller than its room
   else { noMap(); setView('list'); }
   performance.mark('pk:engine');
 }

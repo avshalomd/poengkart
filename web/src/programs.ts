@@ -32,6 +32,16 @@ export function syncPicks() {
     if (p) set(b, isChosen(x, p), `${progName(p)}, ${x.name}`);
   });
 }
+// The rows a note shows go in among those there already: the last one in sight
+// stays where it is, or the reader is left among programmes they were not reading.
+function holdRow(redraw: () => void) {
+  const sc = document.querySelector('#side > .scroll');
+  const at = [...document.querySelectorAll<HTMLElement>('#s-list .prow')].filter(r => { const b = r.getBoundingClientRect(); return b.height && b.bottom > 72 && b.top < innerHeight; }).pop();
+  const top = at?.getBoundingClientRect().top || 0;
+  redraw();
+  const now = at && document.querySelector(`#s-list .prow[data-idx="${at.dataset.idx}"]`);
+  if (now && sc) sc.scrollTop += (now.getBoundingClientRect().top - top) / (parseFloat(getComputedStyle(sc).zoom) || 1);
+}
 export function renderList() {
   // The sheet's utdanningsprogram lens (sheetLens). Selecting a
   // programme-area row narrows the chart but never the list or the map.
@@ -46,7 +56,7 @@ export function renderList() {
   const open = el!.querySelector('.prow.sel');
   if (card && open) open.after(card);
   el!.querySelector('.lvnote')?.addEventListener('click', () => {
-    setLevels(!S.allLevels);
+    holdRow(() => setLevels(!S.allLevels));
     refocus('#s-list .lvnote', '#s-list .prow button.nm');
   });
   el!.querySelector('.oldnote')?.addEventListener('click', () => {
@@ -58,7 +68,7 @@ export function renderList() {
     widenFor(S.current);
     drawMarkers(); renderLegend(); renderCatNote();
     if (S.view === 'list') renderListView();
-    renderSide();
+    holdRow(renderSide);
     refocus('#s-list .oldnote', '#s-list .prow button.nm');
   });
   // Each of these redraws the list under the pressed control; the refocus puts
@@ -81,7 +91,17 @@ export function renderList() {
     S.chart.prog = S.chart.prog === p ? null : p;
     renderChartCard(); renderList();
     const now = document.querySelector(`#s-list .prow[data-idx="${r.dataset.idx}"]`), sc = document.querySelector('#side > .scroll');
-    if (now && sc) sc.scrollTop += now.getBoundingClientRect().top - top;
+    // rects are the window's pixels, and the scroller's own are zoomed with the text size
+    const z = sc ? parseFloat(getComputedStyle(sc).zoom) || 1 : 1;
+    if (now && sc) sc.scrollTop += (now.getBoundingClientRect().top - top) / z;
+    // the chart opens under its row: from a row low on the screen it opened out of
+    // sight, and the press seemed to do nothing
+    const card = S.chart.prog && document.querySelector('.chart-card');
+    if (now && sc && card) {
+      const v = sc.getBoundingClientRect(), over = card.getBoundingClientRect().bottom - v.bottom + 12;
+      const room = now.getBoundingClientRect().top - v.top - 72;       // the school's name stands over the rows
+      if (over > 0 && room > 0) sc.scrollBy({ top: Math.min(over, room) / z, behavior: still() ? 'auto' : 'smooth' });
+    }
     if (S.chart.prog) play(document.querySelector('.chart-card'), [{ opacity: 0 }, { opacity: 1 }], { duration: 200, easing: 'ease' });
     refocus(`#s-list .prow[data-idx="${r.dataset.idx}"] button.nm`);
   });

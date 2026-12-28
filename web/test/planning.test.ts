@@ -43,11 +43,11 @@ describe('places', () => {
     expect(distKm(59.9111, 10.7528, 60.3903, 5.3328)).toBeGreaterThan(300);
     expect(distKm(59.9111, 10.7528, 60.3903, 5.3328)).toBeLessThan(310);
     expect(distKm(60, 10, 60, 10)).toBe(0);
-    expect(fmtKm(0.04)).toBe('100 m');
-    expect(fmtKm(0.84)).toBe('800 m');
-    expect(fmtKm(0.949)).toBe('900 m');
-    expect(fmtKm(0.97)).toBe('1 km');      // not «1000 m»
-    expect(fmtKm(12.6)).toBe('13 km');
+    expect(fmtKm(0.04)).toBe('100\u00a0m');
+    expect(fmtKm(0.84)).toBe('800\u00a0m');
+    expect(fmtKm(0.949)).toBe('900\u00a0m');
+    expect(fmtKm(0.97)).toBe('1\u00a0km');      // not «1000 m»
+    expect(fmtKm(12.6)).toBe('13\u00a0km');
   });
 
   it('picking a place sorts the list nearest first, is remembered, and letting go drops the column', () => {

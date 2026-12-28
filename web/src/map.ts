@@ -5,8 +5,8 @@ import { legendZoomHint, renderCatNote, renderLegend, renderPanel } from "./chro
 import { colorFor, cssVar, esc, fmt, fmtAvg, HELD_OUT, isVg1, levelScope, progName, schoolPressure, shownPrograms, shownSchools, visibleCount, yearSpan, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { drawCoast } from "./coast";
-import { Box } from "./geo";
-import { cardCrowded, framePad, phoneCard } from "./layout";
+import { Box, latOf, mercY, TILE } from "./geo";
+import { cardCrowded, clusterLevel, framePad, phoneCard } from "./layout";
 import { EASE, play, quiet } from "./motion";
 import { type AppMap, type MapButton, StillMap } from "./stillmap";
 import { say } from "./tips";
@@ -124,6 +124,7 @@ export async function mountEngine(): Promise<boolean> {
     return false;
   }
   const map = m as unknown as AppMap;
+  m.on('style.load', nameCountries);
   // moving an element drops the focus it holds: note who had it
   const held = document.activeElement as HTMLElement | null, onCanvas = held === still.getCanvas();
   const inMap = !!held && container.contains(held);
@@ -148,6 +149,13 @@ export async function mountEngine(): Promise<boolean> {
   });
   return true;
 }
+// CARTO writes the countries in English at every size: «NORWAY» on a Norwegian map
+export function nameCountries() {
+  const m = S.map as unknown as GLMap;
+  if (!m?.setLayoutProperty) return;
+  for (const id of ['place_country_1', 'place_country_2'])
+    if (m.getLayer(id)) m.setLayoutProperty(id, 'text-field', S.lang === 'en' ? '{name_en}' : '{name}');
+}
 function keepCoast(m: GLMap, coast: Element) {
   const c = m.getContainer(), draw = () => drawCoast(coast, m, c.clientWidth, c.clientHeight);
   draw();
@@ -162,20 +170,42 @@ function keepCoast(m: GLMap, coast: Element) {
     if (a) a.finished.then(() => coast.remove(), () => coast.remove()); else coast.remove();
   });
 }
-export function fitHome(animate: boolean) {
-  S.map!.fitBounds(S.HOME!.toArray(), { padding: framePad(), animate });
+// Where the app put the camera last, and the box it framed. While the map still
+// stands there it is framed again when the cards over it change (reframe); once
+// the reader, a search or a school has moved it, it is left alone.
+let aim: { box: Box; zoom: number; lng: number; lat: number } | null = null;
+function frame(box: Box, animate: boolean) {
+  const m = S.map!, keep = () => { const c = m.getCenter(); aim = { box, zoom: m.getZoom(), lng: c.lng, lat: c.lat }; };
+  m.fitBounds(box.toArray(), { padding: framePad(), animate, duration: 600 });
+  if (m.isMoving()) m.once('moveend', keep); else keep();
 }
+const free = () => S.view === 'map' && !!document.getElementById('panel')!.getBoundingClientRect().height;
+// On a phone the cards take half the map: an average, a programme or a note makes
+// them taller, and the clusters at the country's ends went under them.
+export function reframe(animate: boolean) {
+  if (!aim || !S.map || !free() || !S.map.getContainer().clientWidth) return;
+  const c = S.map.getCenter(), px = TILE * 2 ** aim.zoom / 360;
+  if (Math.abs(S.map.getZoom() - aim.zoom) > .01 || Math.abs(c.lng - aim.lng) * px > 2 || Math.abs(c.lat - aim.lat) * px > 2) return;
+  frame(aim.box, animate && !prefersStill());
+}
+export function reframeCard() { if (phoneCard()) reframe(true); }
+export function fitHome(animate: boolean) { frame(S.HOME!, animate); }
 // the schools the filters leave, framed; false when there is nothing to frame
 export function fitVisible(animate: boolean) {
   const pts = visiblePts();
   if (!pts.length) return false;
-  S.map!.fitBounds(Box.of(pts).pad(0.08).toArray(), { padding: framePad(), animate, duration: 600 });
+  frame(Box.of(pts).pad(0.08), animate);
   return true;
 }
-export function viewSchool(s: School, zoom: number, animate = true) {
-  const to = { center: [s.lon, s.lat] as [number, number], zoom };
+// To a point, in the middle of what the phone's cards leave of the map: in the
+// middle of the window a town stood just under the card, its northern half out of sight
+export function goTo(lon: number, lat: number, zoom: number, animate = true) {
+  const p = innerWidth <= 560 && free() ? framePad() : null;
+  const y = p ? mercY(lat) - (p.top - p.bottom) / 2 / (TILE * 2 ** zoom) : 0;
+  const to = { center: [lon, p ? latOf(y) : lat] as [number, number], zoom };
   if (animate && !prefersStill()) S.map!.flyTo(to); else S.map!.jumpTo(to);
 }
+export const viewSchool = (s: School, zoom: number, animate = true) => goTo(s.lon!, s.lat!, zoom, animate);
 // Bring a school into the strip between the panel and a sheet beside the map
 // (openSide): pan by just enough that its point clears the paddings.
 export function panSchoolInside(s: School, left: number) {
@@ -405,7 +435,7 @@ export function renderClusters() {
   if (!S.map || !index) return;
   const pn = getPane();
   unspider();
-  const b = S.map.getBounds(), z = Math.floor(S.map.getZoom());
+  const b = S.map.getBounds(), z = clusterLevel(S.map.getZoom());
   const w = b.getEast() - b.getWest(), h = b.getNorth() - b.getSouth();
   const bbox: [number, number, number, number] = [
     b.getWest() - w / 2, Math.max(-90, b.getSouth() - h / 2), b.getEast() + w / 2, Math.min(90, b.getNorth() + h / 2)];
@@ -540,6 +570,7 @@ export async function buildMiniMap(s: School) {
   let gl: typeof import('maplibre-gl');
   try { gl = await loadEngine(); } catch (e) { c.classList.add('off'); return; }
   if (!c.isConnected || S.miniMap) return;         // the sheet moved on while the engine came
+  c.dataset.of = s.fylke + s.name;
   S.miniMap = new gl.Map({
     container: c, style: styleUrl(), center: [s.lon, s.lat], zoom: 15,
     interactive: false, attributionControl: false, fadeDuration: 0,
@@ -884,6 +915,7 @@ export function onMapFylke(v) {
   // obvious way to have no map on screen; a hidden tab or a pane still laying
   // out is another. And without WebGL there is no map at all.
   if (S.view !== 'map' || !S.map || !S.map.getContainer().clientWidth) { S.refitPending = true; return; }
+  foldIfCrowded();
   fitVisible(!prefersStill());
 }
 
@@ -927,7 +959,7 @@ export function setLens(v) {
 // the count a sighted reader gets from the note, the list's head or the map
 const sayScope = () => say(S.mapCat === 'all' ? t('scopeCount', visibleSchools().length)
                                               : t('catNote', visibleSchools().length));
-export function onMapCat(v) { setLens(v); sayScope(); }
+export function onMapCat(v) { setLens(v); sayScope(); foldIfCrowded(); reframeCard(); }   // the note under the select may be a line more than the card has
 // The level scope (levelScope). Everything that counts the shown set follows,
 // as it does for the history toggle; a lens with nothing left at Vg1
 // (påbygging) is relaxed rather than left pointing at an empty map, and a
@@ -981,10 +1013,11 @@ export function renderPanelSum() {
     parts.push([t('fylkeLabel'), S.mapFylke === 'all' ? t('allFylker') : S.mapFylke]);
   parts.push([t('catLabel'), S.mapCat === 'all' ? t('allCats') : CATS[S.mapCat][S.lang]]);
   // the scope only when it is not the default: the folded line has to say
-  // what the checkbox it hides is set to
-  if (S.allLevels && laterPublished()) parts.push([t('levelsSumLabel'), t('levelsChipAll')]);
+  // what the checkbox it hides is set to. On the first line, not a third of its own
+  const lv = S.allLevels && laterPublished()
+    ? `<span class="vh">, ${esc(t('levelsSumLabel'))}: </span><span aria-hidden="true">, </span>${esc(t('levelsChipAll'))}` : '';
   document.getElementById('panel-sum-t')!.innerHTML = parts.map(([l, v], i) =>
-    `<span class="ln"><span class="vh">${i ? ', ' : ''}${esc(l)}: </span>${esc(v)}</span>`).join('');
+    `<span class="ln"><span class="vh">${i ? ', ' : ''}${esc(l)}: </span>${esc(v)}${i ? '' : lv}</span>`).join('');
 }
 export const panelFolds = () => S.view === 'map' && phoneCard();
 export function foldPanel(fold) {
@@ -994,10 +1027,22 @@ export function foldPanel(fold) {
   // the wishes stay in the folded card as their one line, not the open list
   if (fold && S.choicesOpen) { S.choicesOpen = false; renderChoices(); }
   document.body.classList.toggle('panel-folded', fold);
+  byCrowding = false;
 }
+let byCrowding = false;
 // a phone's card that does not fit starts folded (layout.ts cardCrowded)
 export function foldIfCrowded() {
-  if (S.view === 'map' && cardCrowded()) foldPanel(true);
+  if (S.view !== 'map' || !cardCrowded() || document.body.classList.contains('panel-folded')) return;
+  foldPanel(true);
+  byCrowding = true;
+  // the select that was just used is folded away with the rest: its line takes the focus
+  const a = document.activeElement as HTMLElement | null;
+  if (a?.closest('#panel') && !a.offsetParent) document.getElementById('panel-sum')?.focus({ preventScroll: true });
+}
+// the phone was turned: a card folded for want of room is tried whole again
+export function refoldPanel() {
+  if (byCrowding) foldPanel(false);
+  foldIfCrowded();
 }
 export function unfoldPanel(ev) {
   foldPanel(false);

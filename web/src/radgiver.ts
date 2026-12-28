@@ -55,7 +55,14 @@ const railed = () => document.body.classList.contains('lv-wide');
 
 let opened = false;
 export async function showAdvisor() {
-  if (opened) { redraw(); return; }
+  if (opened) {
+    // back from the map or the list, where the reader was in the conversation
+    const at = top, end = stick;
+    redraw();
+    const el = q('.talk');
+    if (el && !end && page === 'chat') { el.scrollTop = at; stick = false; downButton(); }
+    return;
+  }
   opened = true;
   document.head.append(Object.assign(document.createElement('style'), { textContent: css }));
   try { email = sessionStorage.getItem('pk-adv-e') || ''; } catch (e) {}
@@ -68,7 +75,7 @@ export async function showAdvisor() {
   el.addEventListener('pointerdown', chartTip);
   el.addEventListener('scroll', e => { if ((e.target as HTMLElement).classList?.contains('talk')) scrolled(e.target as HTMLElement); }, true);
   for (const kind of ['wheel', 'touchmove']) el.addEventListener(kind, () => { stick = false; }, { passive: true });
-  let was = '';
+  let was = listLayout();
   addEventListener('resize', () => { if (S.view !== 'adv') return; placeRail(); const now = listLayout(); if (now !== was) { was = now; if (page === 'talks' && railed()) go('chat'); else redraw(); } else if (!cur.run && wide !== chartWidth() && cur.turns.some(t => t.charts)) { const y = q('.talk')?.scrollTop || 0; drawAll(); if (q('.talk')) q('.talk')!.scrollTop = y; } });
   redraw();
   const r = await call({ do: 'me' });
@@ -117,6 +124,13 @@ async function show(id: string, quiet = false) {
     const r = await call({ do: 'open', id });
     if (r.error) {
       if (r.error === 'gone') { try { sessionStorage.removeItem(HERE); } catch (e) {} if (quiet) return; await refresh(); }
+      if (page === 'talks' && r.error !== 'gone') {         // the list stays, and says it under the name that was pressed
+        const b = q(`.col .rows [data-do=talk][data-id="${id}"]`);
+        b?.querySelector('.ring')?.remove(); root().querySelectorAll('.rows .said').forEach(e => e.remove());
+        b?.closest('li')?.insertAdjacentHTML('beforeend', `<p class="said bad" role="alert">${esc(errorText(r.error))}</p>`);
+        q('.col .rows .said')?.scrollIntoView({ block: 'nearest' });
+        return;
+      }
       if (!quiet) { cur = blank(); go('chat'); warn(r.error); }
       return;
     }
@@ -155,7 +169,7 @@ function usedText(): string {
 function pageHtml(): string {
   switch (page) {
     case 'load': return head(tx('title')) + `<p class="lead">${esc(tx('loading'))}</p>`;
-    case 'down': return head(tx('title')) + `<p class="lead" role="status">${esc(said)}</p><button type="button" class="go" data-do="reload">${esc(tx('retry'))}</button>`;
+    case 'down': return head(tx('title')) + `<p class="lead" role="status">${esc(said)}</p><button type="button" class="go" data-do="reload">${esc(tx('reload'))}</button>`;
     case 'email': return head(tx('title')) + `<p class="lead">${esc(tx('inLead'))}</p><form data-form="email" novalidate>
       ${field('adv-email', tx('inEmail'), 'type="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="254"', email)}
       <button class="go" type="submit">${esc(tx('inSend'))}</button>${status()}</form>`;
@@ -171,7 +185,7 @@ function pageHtml(): string {
       <p class="quota">${esc(usedText())}</p><div class="bar" aria-hidden="true"><i style="width:${Math.max(1, Math.round((me.used || 0) * 100))}%"></i></div><form data-form="account" novalidate>${who()}
       <button class="go" type="submit">${esc(tx('save'))}</button>${status()}</form>${terms()}
       <div class="links">${link('out', tx('signOut'))}${link('dropall', tx('dropAll'))}${link('forget', tx('forget'))}</div>`;
-    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))}</p>` : `<form data-form="invite" novalidate>
+    case 'members': return head(tx('members'), link('chat', tx('back'))) + (!team ? `<p class="lead">${esc(bad ? said : tx('loading'))} ${bad ? link('members', tx('reload')) : ''}</p>` : `<form data-form="invite" novalidate>
       ${field('adv-invite', tx('inviteLabel'), 'type="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="254"')}
       ${access('adv-new', false, team.usual)}
       <button class="go" type="submit">${esc(tx('inviteGo'))}</button>${status()}</form>${membersHtml()}${me.owner ? keyHtml() : ''}`);
@@ -196,7 +210,7 @@ function membersHtml(): string {
       m.by && m.by !== me.email ? `<span class="sub">${esc(tx('by', m.by))}</span>` : ''}
       ${m.can ? `<span class="links">${act('change', m.email, tx('change'))}${m.joined ? '' : act('resend', m.email, tx('resend'))}${m.owner ? '' : act('revoke', m.email, tx('revoke'))}</span>` : ''}</td>
       <td data-l="${esc(tx('colSeen'))}">${esc(day(m.seen))}</td><td class="num" data-l="${esc(tx('colAsked'))}">${m.asked || 0}</td><td class="num" data-l="${esc(tx('colUsd'))}">${esc(tx('ofCredit', usd(m.mon), usd(m.credit)))}</td></tr>${
-      pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
+      pay === m.email ? `<tr class="set"><td colspan="4"><form data-form="change" data-e="${esc(m.email)}" novalidate>${access('adv-set', !!m.admin, m.credit, m.owner)}<button class="go" type="submit">${esc(tx('save'))}</button><p class="said" role="status"></p></form></td></tr>` : ''}`).join('')}</tbody></table></div>`;
 }
 
 /** An owner's key to the conversations: made, shown once, closed again. */
@@ -230,7 +244,7 @@ function group(at: string): string {
 }
 function rowHtml(t: TalkInfo): string {
   const here = t.id === cur.id && page === 'chat', busy = !!open.get(t.id)?.run;
-  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(badName || t.title)}"${badName ? ' aria-invalid="true" aria-describedby="adv-renbad"' : ''}>${badName ? `<p class="said bad" id="adv-renbad" role="alert">${esc(tx('namesTitle'))}</p>` : ''}</form></li>`;
+  if (naming === t.id) return `<li class="on"><form data-form="rename" data-id="${esc(t.id)}" class="ren" novalidate><input id="adv-ren" type="text" maxlength="80" aria-label="${esc(tx('renameLabel'))}" value="${esc(badName || t.title)}"${badName ? ' aria-invalid="true" aria-describedby="adv-renbad"' : ''}>${badName ? `<p class="said bad" id="adv-renbad" role="alert">${esc(tx('namesTitle'))}</p>` : ''}<div class="links"><button type="submit" class="lnk">${esc(tx('renameSave'))}</button>${link('unname', tx('cancel'))}</div></form></li>`;
   return `<li${here ? ' class="on"' : ''}><button type="button" class="row" data-do="talk" data-id="${esc(t.id)}"${here ? ' aria-current="true"' : ''}><span>${esc(t.title)}</span>${busy ? `<i class="ring"></i><span class="vh">${esc(tx('answering'))}</span>` : ''}</button>${
     round('menu', 'dots', tx('more', t.title), ` data-id="${esc(t.id)}" aria-expanded="${menu === t.id}"`)}${
     menu === t.id ? `<div class="links">${[['rename', tx('rename')], ['drop', tx('drop')]].map(([a, l]) => `<button type="button" class="lnk" data-do="${a}" data-id="${esc(t.id)}">${esc(l)}</button>`).join('')}</div>` : ''}</li>`;
@@ -251,7 +265,7 @@ function rowsHtml(): string {
 }
 function talksHtml(): string {
   return `<button type="button" class="new" data-do="fresh">${ICON.plus}<span>${esc(tx('fresh'))}</span></button>${
-    list && list.length > 7 ? `<input id="adv-find" type="search" aria-label="${esc(tx('talksFind'))}" placeholder="${esc(tx('talksFind'))}" value="${esc(find)}">` : ''}
+    list && list.length > 7 ? `<input id="adv-find" type="search" autocorrect="off" autocapitalize="off" enterkeyhint="search" aria-label="${esc(tx('talksFind'))}" placeholder="${esc(tx('talksFind'))}" value="${esc(find)}">` : ''}
     <nav class="rows" aria-label="${esc(tx('talks'))}">${rowsHtml()}</nav>
     <div class="links foot">${me.admin ? link('members', tx('members')) : ''}${link('account', tx('account'))}</div>`;
 }
@@ -265,6 +279,8 @@ function drawRail() {
   box.innerHTML = rowsHtml();
   if (naming) { const i = q<HTMLInputElement>('#adv-ren'); i?.focus(); if (i && typed != null) i.value = typed; else i?.select(); } else if (key) box.querySelector<HTMLElement>(key)?.focus();
 }
+/** What a press opened in the list, clear of the links that stand at its foot. */
+const rowInSight = () => q('.col .rows li:has(> .links, .ren)')?.scrollIntoView({ block: 'nearest' });
 /** The list begins under the panel the page keeps docked there. */
 function placeRail() {
   const p = document.getElementById('panel'), r = q('.rail'), t = q('.talk');
@@ -297,11 +313,11 @@ let wide = 0;       // as the charts on the page were drawn
 function turnHtml(c: Talk, i: number, text = c.turns[i].text): string {
   const t = c.turns[i], last = i === c.turns.length - 1, busy = last && !!c.run;
   const wishes = t.wishes ? `<p class="act"><span>${esc(tx('wishesSet', t.wishes))}</span>${putBack?.t === t ? ` <button type="button" class="lnk" data-do="undo">${esc(tx('undo'))}</button>` : ''}</p>` : '';
-  const err = t.error ? `<p class="said bad" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy ? link('retry', tx('retry')) : ''}</p>` : '';
+  const err = t.error ? `<p class="said${t.error === 'stopped' ? '' : ' bad'}" role="alert">${esc(t.error === 'stopped' ? tx('stopped') : errorText(t.error))} ${last && !busy && !['credit', 'month', 'setup'].includes(t.error) ? link('retry', tx('retry')) : ''}</p>` : '';
   const how = !busy && t.steps.length ? `<details class="how"><summary>${esc(tx('how', t.steps.length))}</summary><ul class="work">${t.steps.map(s => `<li>${MARK.tick}<span>${esc(stepText(s))}</span></li>`).join('')}</ul></details>` : '';
   const at = ` data-i="${i}"`, charts = t.charts ? t.charts.map(x => chartHtml(x, wide = chartWidth())).join('') : '';
   return `<div class="ask">${c.run ? '' : round('edit', 'pen', tx('edit'), at)}<div class="me"><span class="vh">${esc(tx('you'))}: </span>${esc(t.ask)}</div></div>
-    <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy ? sofar(text) : text)}</div>${wishes}${err}${
+    <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy || t.error ? sofar(text) : text)}</div>${wishes}${err}${
     busy ? workHtml(c, t) : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
 }
 /** «Hei, Kari», the box to write in, and what one can ask. */
@@ -309,27 +325,38 @@ const first = () => (me.name || '').trim().split(/\s+/)[0];
 const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><p class="lead">${esc(tx('hello'))}</p><p class="beta"><b>${esc(tx('beta'))}</b> <span>${esc(tx('betaText'))}</span></p>`;
 const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul aria-labelledby="adv-try">${
   (tx('examples') as string[][]).map(([name, x], i) => `<li><button type="button" data-do="try" data-i="${i}"><b>${esc(name)}</b><span>${esc(x)}</span></button></li>`).join('')}</ul></div>`;
+/** One line: near the end of the credit, that comes first. */
+const footText = () => (me.used || 0) >= 0.9 ? usedText() : cur.turns.length ? tx('note') : '';
 function chatHtml(): string {
-  const fresh = !cur.turns.length;
+  // the first page says it at more length under its greeting
+  const fresh = !cur.turns.length, foot = footText();
   return `<div class="bar0">${round('list', 'menu', tx('talks'))}<h2 class="name">${esc(fresh ? '' : cur.title)}</h2>${round('fresh', 'plus', tx('fresh'), fresh ? ' disabled' : '')}</div>
     <div class="talk" tabindex="0" role="region" aria-label="${esc(tx('talk'))}"><div id="adv-log">${fresh ? hello() : ''}</div></div>
     <form data-form="ask" class="composer"><button type="button" class="ico toend" data-do="down" aria-label="${esc(tx('down'))}" title="${esc(tx('down'))}" hidden>${ICON.down}</button>
     <p class="note edit" ${editing < 0 ? 'hidden' : ''}>${esc(tx('editing'))} ${link('unedit', tx('cancel'))}</p>
     <div class="box"><textarea id="adv-in" rows="1" maxlength="${MAX_TEXT}" aria-label="${esc(tx('ask'))}" placeholder="${esc(tx('ask'))}">${esc(draft)}</textarea>
-    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note">${esc(`${(me.used || 0) >= 0.9 ? usedText() + ' ' : ''}${tx('note')}`)}</p></form>${fresh ? tries() : ''}`;
+    <button id="adv-send" type="submit"></button></div><p class="said bad" id="adv-said" role="status"></p><p class="note" id="adv-foot"${foot ? '' : ' hidden'}>${esc(foot)}</p></form>${fresh ? tries() : ''}`;
 }
 
+let drawn: Page | '' = '', drawnTalk: Talk | null = null;     // the page as it was drawn last: the same one again keeps its place
 export function redraw() {
   const el = root(), inside = page === 'chat' || page === 'talks' || page === 'account' || page === 'members';
   el.classList.toggle('chatting', page === 'chat');
+  const was = page !== 'chat' && page === drawn ? q('.talk')?.scrollTop || 0 : 0;
+  const at = page === 'chat' && drawn === 'chat' && drawnTalk === cur && !stick ? top : -1, writing = document.activeElement?.id === 'adv-in';
+  drawn = page; drawnTalk = cur;
   const typed = [...el.querySelectorAll<HTMLInputElement>('.col input[type=text], .col input[type=email]')].map(i => [i.id, i.value]);
   el.innerHTML = `${inside ? `<aside class="rail">${talksHtml()}</aside>` : ''}<div class="col${page === 'chat' && !cur.turns.length ? ' hello' : ''}">${page === 'chat' ? chatHtml() : `<div class="talk narrow">${pageHtml()}</div>`}</div>`;
   for (const [id, v] of typed) { const i = document.getElementById(id) as HTMLInputElement | null; if (i && !i.value) i.value = v; }
   placeRail();
-  if (page === 'chat') { drawAll(); grow(); }
+  if (page === 'chat') {
+    drawAll(); grow();
+    if (at >= 0) { q('.talk')!.scrollTop = at; stick = false; downButton(); }
+    if (writing) q('#adv-in')?.focus({ preventScroll: true });
+  } else if (was) q('.talk')!.scrollTop = was;
 }
 function drawAll(mend = false) {
-  const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p>` : '');
+  const log = q('#adv-log')!, html = !cur.turns.length ? '' : cur.turns.map((_, i) => `<div class="turn">${turnHtml(cur, i)}</div>`).join('') + (cur.full && !cur.run ? `<p class="note">${esc(tx('full'))}</p><button type="button" class="new more" data-do="fresh">${ICON.plus}<span>${esc(tx('fresh'))}</span></button>` : '');
   seen = '';
   // what has come of an answer under way is there at once when the page is drawn again
   if (cur.run) cur.shown = cur.pace.shown = cur.turns[cur.turns.length - 1].text.length;
@@ -397,7 +424,7 @@ async function letOut(c: Talk, t: Turn) {
   await Promise.race([Promise.allSettled(under.map(a => a.finished)), new Promise(r => setTimeout(r, 1500))]);
 }
 const atEnd = () => { const el = q('.talk'); return !el || el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
-const toEnd = () => { const el = q('.talk'); if (el && cur.turns.length) el.scrollTop = el.scrollHeight; downButton(); };
+const toEnd = () => { const el = q('.talk'); if (el && cur.turns.length) { el.scrollTop = el.scrollHeight; top = el.scrollTop; } downButton(); };
 function downButton() { const b = q('.toend'); if (b) b.hidden = !cur.turns.length || atEnd() || (!!cur.run && stick); }
 function controls() {
   const b = q<HTMLButtonElement>('#adv-send'), i = q<HTMLTextAreaElement>('#adv-in');
@@ -410,8 +437,11 @@ function controls() {
 function grow() {
   const i = q<HTMLTextAreaElement>('#adv-in');
   if (!i) return;
+  const end = atEnd();
   i.style.height = 'auto';
   i.style.height = Math.min(i.scrollHeight + 2, 220) + 'px';
+  // a line more in the box is a line less over it: the end of the talk stays in sight
+  if (end && !cur.run) toEnd(); else downButton();
 }
 function warn(code: string) { const p = q('#adv-said'); if (p) p.textContent = code ? errorText(code) : ''; }
 /** The question shows who somebody is: say what, and offer letters instead. */
@@ -473,7 +503,7 @@ async function ask(c: Talk, text: string, from = c.turns.length) {
 function event(c: Talk, t: Turn, e: any) {
   if (e.t === 'talk') { c.id = e.id; c.title = e.title; open.set(c.id, c); if (cur === c) try { sessionStorage.setItem(HERE, c.id); } catch (x) {} upsert(c); }
   else if (e.t === 'title') { c.title = e.d; upsert(c); const h = cur === c && q('.bar0 .name'); if (h) h.textContent = c.title; }
-  else if (e.t === 'used') me.used = e.d;
+  else if (e.t === 'used') { me.used = e.d; const p = q('#adv-foot'); if (p) { p.textContent = footText(); p.hidden = !p.textContent; } }
   else if (e.t === 'action' && e.action.type === 'wishes') carryOut(c, t, e.action);
   else { take(t, e); if (e.t === 'done') c.full = e.full; }
   if (cur === c) animate();
@@ -502,6 +532,7 @@ function sure(b: HTMLElement, words: string): boolean {
   armed.add(b);
   b.textContent = words;
   b.classList.add('sure');
+  b.scrollIntoView({ block: 'nearest' });      // the longer words may have wrapped under the edge
   return false;
 }
 function write(text: string) {
@@ -523,42 +554,64 @@ async function onClick(ev: Event) {
   const id = b.dataset.id || '';
   switch (b.dataset.do) {
     case 'reload': { page = 'load'; redraw(); const r = await call({ do: 'me' }); if (r.error) { said = errorText(r.error); go('down'); } else await enter(r); return; }
-    case 'again': await call({ do: 'code', email, lang: S.lang }); bad = false; said = tx('codeSent', email); redraw(); return;
+    case 'again': {
+      const r = await call({ do: 'code', email, lang: S.lang });
+      bad = !!r.error; said = r.error ? errorText(r.error) : tx('codeNew');
+      if (q<HTMLInputElement>('#adv-code')) q<HTMLInputElement>('#adv-code')!.value = '';     // the old one is no good now
+      redraw();
+      return;
+    }
     case 'other': go('email'); return;
     case 'chat': go('chat'); return;
     case 'list': go('talks'); return;
     case 'account': go('account'); return;
     case 'members': team = null; go('members'); showTeam(await call({ do: 'members' })); if (page === 'members') go('members'); return;
     case 'out': await call({ do: 'out' }); leave(); return;
-    case 'forget': if (sure(b, tx('forgetSure')) && !(await call({ do: 'forget' })).error) leave(); return;
-    case 'resend': await invite(b.dataset.e!); return;
+    case 'forget': {
+      if (!sure(b, tx('forgetSure'))) return;
+      const r = await call({ do: 'forget' });
+      if (r.error) b.textContent = errorText(r.error); else leave();
+      return;
+    }
+    case 'resend': {
+      const e = b.dataset.e!;
+      await invite(e);
+      // the form's own line is at the top of the page: the answer stands where the press was
+      const now = [...root().querySelectorAll<HTMLElement>('[data-do=resend]')].find(x => x.dataset.e === e);
+      if (now) now.textContent = bad ? said : tx('resent');
+      return;
+    }
     case 'change': pay = pay === b.dataset.e ? '' : b.dataset.e!; said = ''; redraw(); q('#adv-set-usd')?.focus(); return;
     case 'revoke': if (sure(b, tx('revokeSure'))) showTeam({ ...team, ...await call({ do: 'revoke', email: b.dataset.e }) }); return;
     case 'keymake': case 'keynew':
       if (b.dataset.do === 'keynew' && !sure(b, tx('keyNewSure'))) return;
-      showTeam(await call({ do: 'key' })); q<HTMLInputElement>('#adv-key')?.select(); return;
+      showTeam(await call({ do: 'key' })); q<HTMLInputElement>('#adv-key')?.select(); q('[data-do=keycopy]')?.scrollIntoView({ block: 'nearest' }); return;
     case 'keydrop': if (sure(b, tx('keyDropSure'))) showTeam(await call({ do: 'key', drop: true })); return;
     case 'keycopy': try { await navigator.clipboard.writeText(team!.secret!); b.textContent = tx('copied'); } catch (e) { q<HTMLInputElement>('#adv-key')?.select(); } return;
     // the conversations
     case 'fresh': enterTalk(blank()); return;
-    case 'talk': await show(id); return;
-    case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); return;
-    case 'rename': naming = id; menu = badName = ''; drawRail(); return;
+    case 'talk': if (!open.get(id)) b.insertAdjacentHTML('beforeend', '<i class="ring"></i>'); await show(id); return;
+    case 'menu': menu = menu === id ? '' : id; naming = ''; drawRail(); rowInSight(); return;
+    case 'rename': naming = id; menu = badName = ''; drawRail(); rowInSight(); return;
+    case 'unname': { const was = naming; naming = badName = ''; drawRail(); q(`${page === 'talks' ? '.col' : '.rail'} [data-do=menu][data-id="${was}"]`)?.focus({ preventScroll: true }); return; }
     case 'swap': write(swap); warn(''); return;
     case 'drop': {
       if (!sure(b, tx('dropSure'))) return;
       const r = await call({ do: 'drop', id });
-      if (r.error) return;
+      if (r.error) { b.textContent = errorText(r.error); return; }
       open.get(id)?.run?.abort(); open.delete(id);
       list = r.talks; menu = '';
       if (cur.id === id) { if (page === 'chat') enterTalk(blank()); else cur = blank(); }
       drawRail();
       return;
     }
-    case 'dropall':
-      if (!sure(b, tx('dropAllSure')) || (await call({ do: 'dropall' })).error) return;
+    case 'dropall': {
+      if (!sure(b, tx('dropAllSure'))) return;
+      const r = await call({ do: 'dropall' });
+      if (r.error) { b.textContent = errorText(r.error); return; }
       forget(); list = []; said = tx('dropped'); bad = false; redraw();
       return;
+    }
     // one turn
     case 'undo': putBack?.go(); if (putBack) putBack.t.wishes = 0; putBack = null; b.parentElement!.textContent = tx('undone'); return;
     case 'retry': if (!cur.run) { const n = cur.turns.length - 1; ask(cur, cur.turns[n].ask, n); } return;
@@ -582,6 +635,8 @@ async function onSubmit(ev: Event) {
     warn('');
     draft = ''; q<HTMLTextAreaElement>('#adv-in')!.value = ''; grow();
     q('.composer .edit')!.hidden = true;
+    // a phone's keyboard would lie over the answer
+    if (!matchMedia('(pointer: fine)').matches) (document.activeElement as HTMLElement | null)?.blur();
     ask(cur, text, editing < 0 ? undefined : editing);
     return;
   }
@@ -595,7 +650,7 @@ async function onSubmit(ev: Event) {
       if (h) h.textContent = name;
       drawRail();
     };
-    const no = (name: string) => { q('#adv-ren')?.remove(); naming = id; badName = name; show(was); };
+    const no = (name: string) => { q('#adv-ren')?.remove(); naming = id; badName = name; show(was); rowInSight(); };
     if (identifiers(title).length) { no(title); return; }
     naming = badName = ''; show(title);
     // the new name stands at once, and goes if the server says it is somebody's
@@ -603,7 +658,7 @@ async function onSubmit(ev: Event) {
     return;
   }
   const btn = f.querySelector<HTMLButtonElement>('button[type=submit]')!;
-  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); } };
+  const say = (words: string, wrong = true) => { said = words; bad = wrong; const p = f.querySelector<HTMLElement>('.said') || q('.col .said'); if (p) { p.textContent = words; p.classList.toggle('bad', wrong); if (words) p.scrollIntoView({ block: 'nearest' }); } };
   btn.disabled = true;
   try {
     if (kind === 'email') {
@@ -633,6 +688,8 @@ async function invite(e: string, given: object = {}) {
   const r = await call({ do: 'invite', email: e, lang: S.lang, ...given });
   bad = !!r.error || !r.sent;
   if (r.error === 'already') pay = e;
+  const box = q<HTMLInputElement>('#adv-invite');
+  if (r.sent && box) box.value = '';
   said = r.error ? r.error === 'already' ? tx('already', e) : errorText(r.error) : r.sent ? tx('invited', e) : tx('inviteFail', e);
   showTeam(r.error ? team : { ...team, ...r });
 }
