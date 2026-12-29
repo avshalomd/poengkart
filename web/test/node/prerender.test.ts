@@ -71,7 +71,7 @@ describe('what a crawler that runs no script reads', () => {
     const s = school(data, 'Asker', 'Akershus');
     const html = fillShell(shell, s, data);
     expect(html).toContain(recordHtml(s));
-    for (const p of s.programs) for (const y of Object.keys(p.values)) expect(recordHtml(s)).toContain(`${y}: `);
+    for (const p of s.programs) for (const y of Object.keys(p.values)) expect(recordHtml(s)).toContain(`<i>${y}</i> `);
     // the county is a link to the county's page
     expect(html).toContain('<a href="/akershus">Alle skoler i Akershus</a>');
   });

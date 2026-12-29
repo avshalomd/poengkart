@@ -1,6 +1,9 @@
 /* The address. A school is a path (/akershus/asker), the filters are the
-   query string (?f=Oslo&c=ST&l=all, omitted when "all"), and the view is a
-   preference, not an address. Until stage 3 all of it was the fragment
+   query string (?f=Oslo&c=ST&l=all, omitted when "all"). The list adds how it
+   stands: v=list, its rows (r=areas), its order (o=name, or o=-chance for the
+   highest first; omitted when it is the one the list opens in) and the place it
+   measures from (n=Voss). So a reload and a sent link show the same list. The
+   reader's average, home and own position are never in an address. Until stage 3 all of it was the fragment
    (#s=Fylke/Skole&f=…), which a static host never sees; those links are still
    in the wild, so adoptLegacyUrl() turns one into the path form at boot.
    The history-state flags (pkSide: the one entry of an open-sheet episode;
@@ -9,6 +12,8 @@
 import { S } from './state';
 import { HOME_OG_TITLE, slug, schoolOgTitle, schoolPath, schoolTitle } from './helpers';
 import { t } from './i18n';
+import { findPlaces } from './places';
+import { foldName } from './search';
 import type { School } from './types';
 
 // the county's own short name wins outright; the register's full name and a
@@ -51,9 +56,32 @@ export function buildUrl(s: School | null): string {
   if (S.mapFylke !== 'all') q.set('f', S.mapFylke);
   if (S.mapCat !== 'all') q.set('c', S.mapCat);
   if (S.allLevels) q.set('l', 'all');
+  if (!s && S.view === 'list') {
+    q.set('v', 'list');
+    if (S.listMode === 'areas') q.set('r', 'areas');
+    const { key, dir } = S.listSort, usual = usualSort(), own = S.near && S.near.kind !== 'me' ? S.near.name : '';
+    if ((key !== usual.key || dir !== usual.dir) && (key !== 'dist' || own)) q.set('o', (dir < 0 ? '-' : '') + key);
+    if (own) q.set('n', own);
+  }
   const qs = q.toString();
   // a private school has no prerendered page: its sheet opens over the map's own address
   return (s && !s.priv ? schoolPath(s) : '/') + (qs ? '?' + qs : '');
+}
+/** The order the list opens in: by distance from a place, programme areas by the chance, schools by the threshold. */
+export const usualSort = () => S.near ? { key: 'dist', dir: 1 } : { key: S.listMode === 'areas' && S.myPoints !== null ? 'chance' : 'value', dir: -1 };
+const SORTS = ['name', 'dist', 'value', 'delta', 'fc', 'chance'];
+/** The list as the address says it stands, at boot; false where it names no list. An
+    order whose column is not there (the chance, with no average entered) is left to
+    renderListView(). */
+export function readListUrl(): boolean {
+  const p = queryParts();
+  if (p.v !== 'list') return false;
+  S.listMode = p.r === 'areas' ? 'areas' : 'schools';
+  const at = p.n ? findPlaces(p.n, 1)[0] : null;
+  S.near = at && foldName(at.name) === foldName(p.n) ? { name: at.name, kind: at.kind, lat: at.lat, lon: at.lon } : null;
+  const [, down, key] = /^(-?)(\w+)$/.exec(p.o || '') || [];
+  S.listSort = SORTS.includes(key) ? { key, dir: down ? -1 : 1 } : usualSort();
+  return true;
 }
 export const schoolUrl = (s: School) => buildUrl(s);
 // The tab says what the sheet says: a school's own title while its sheet is

@@ -320,9 +320,8 @@ function turnHtml(c: Talk, i: number, text = c.turns[i].text): string {
     <div class="bot${busy ? ' live' : ''}"><div class="drawn">${charts}</div><div class="md">${md(busy || t.error ? sofar(text) : text)}</div>${wishes}${err}${
     busy ? workHtml(c, t) : `${how}${t.done && t.text ? `<div class="tools">${round('copy', 'copy', tx('copy'), at)}${last ? round('retry', 'again', tx('again')) : ''}</div>` : ''}`}</div>`;
 }
-/** «Hei, Kari», the box to write in, and what one can ask. */
-const first = () => (me.name || '').trim().split(/\s+/)[0];
-const hello = () => `<h2>${esc(first() ? tx('hi', first()) : tx('title'))}</h2><p class="lead">${esc(tx('hello'))}</p><p class="beta"><b>${esc(tx('beta'))}</b> <span>${esc(tx('betaText'))}</span></p>`;
+/** What one can ask about, the box to write in, and examples. No greeting: the reader came to ask. */
+const hello = () => `<h2>${esc(tx('hello'))}</h2><p class="lead">${esc(tx('helloFor'))}</p><p class="beta"><b>${esc(tx('beta'))}</b> <span>${esc(tx('betaText'))}</span></p>`;
 const tries = () => `<div class="tries"><p class="note" id="adv-try">${esc(tx('tryHead'))}</p><ul aria-labelledby="adv-try">${
   (tx('examples') as string[][]).map(([name, x], i) => `<li><button type="button" data-do="try" data-i="${i}"><b>${esc(name)}</b><span>${esc(x)}</span></button></li>`).join('')}</ul></div>`;
 /** One line: near the end of the credit, that comes first. */

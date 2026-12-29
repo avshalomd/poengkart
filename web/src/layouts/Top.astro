@@ -5,6 +5,6 @@ const { lang, other } = Astro.props as { lang: 'no' | 'en'; other: string };
 const en = lang === 'en';
 ---
 <header class="top">
-  <a class="home" href={en ? '/#en' : '/'}><img src="/favicon.svg?v=2" alt="" width="28" height="28">Poengkart</a>
+  <a class="home" href={en ? '/#en' : '/'}><img src="/favicon.svg?v=2" alt="" width="26" height="26">Poengkart</a>
   <a class="other" href={other} hreflang={en ? 'nb' : 'en'} lang={en ? 'nb' : 'en'}>{en ? 'Norsk' : 'English'}</a>
 </header>

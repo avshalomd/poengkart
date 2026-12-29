@@ -1,0 +1,23 @@
+---
+// The map at the top of a page of text (countymap.ts). It opens the app's map on
+// the same choice as the button beside it, so to a keyboard and a screen reader the
+// button is the one link, and the table under it has every figure.
+import { countyMapSvg, mapDots } from '../countymap';
+import type { CountyRow, Lang } from '../prerender';
+import type { School } from '../types';
+
+interface Props { fylke: string; href: string; lang: Lang; year: string; mean: boolean; rows: (Pick<CountyRow, 'raw' | 'cur'> & { school: School })[] }
+const { fylke, href, lang, year, mean, rows } = Astro.props, en = lang === 'en';
+const dots = mapDots(fylke, rows), has = (k: string) => dots.some(d => d.kind === k);
+const key = [
+  has('points') && (en ? (mean ? `The colour is the average of the school’s thresholds in ${year}: the darker, the higher.` : `The darker the dot, the higher the threshold in ${year}.`)
+    : mean ? `Fargen er snittet av skolens poenggrenser i ${year}: jo mørkere, desto høyere.` : `Jo mørkere prikk, desto høyere poenggrense i ${year}.`),
+  has('open') && (en ? 'A dashed ring: no waiting list.' : 'Stiplet ring: ingen venteliste.'),
+  has('zero') && (en ? 'A pale dot: filled.' : 'Lys prikk: fullt.'),
+  has('none') && (en ? `Grey: no data for ${year}.` : `Grå: ingen data for ${year}.`),
+].filter(Boolean).join(' ');
+---
+<figure class="cmap">
+  <a href={href} tabindex="-1" aria-hidden="true" set:html={countyMapSvg(fylke, dots)} />
+  <figcaption>{key}</figcaption>
+</figure>

@@ -15,7 +15,7 @@ import { quiet } from "./motion";
 import { applyPrefs, closeSettings, loadPrefs, PREFS } from "./prefs";
 import { runSearch } from "./search";
 import { closeSearchOv, openSearchOv, pickOv, renderOvList, searchMode } from "./searchov";
-import { adoptLegacyUrl, pathSegments, schoolFromUrl, syncUrl, respelledPath, unresolvedFromPath } from "./router";
+import { adoptLegacyUrl, pathSegments, readListUrl, schoolFromUrl, syncUrl, respelledPath, unresolvedFromPath } from "./router";
 import { applyUrlFilters, closeSide, completeSide, openSide, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
 import { hideTip } from "./tips";
@@ -276,6 +276,7 @@ export async function main() {
     // the entry may differ only in its filters — stepping back over a county
     // change has no school to open or close, but still has to move the controls
     const filtersMoved = applyUrlFilters();
+    if (!target) syncUrl();              // the list keeps its order over a Back, and the address says so
     if (target && target !== S.current) { openSide(target); return; }
     if (!target && sideOpen) { closeSide(true); return; }
     if (filtersMoved) return;
@@ -308,6 +309,7 @@ export async function main() {
   const framedByUrl = applyUrlFilters(true);
   let storedView = 'map';
   try { if (localStorage.getItem('pk-view') === 'list') storedView = 'list'; } catch (e) {}
+  if (readListUrl()) storedView = 'list';     // a list someone sent, or this one reloaded
   // the rådgiver view: its own address (what the invitations link to), or the
   // view someone who is signed in left the app in
   if (advisorAddress()) storedView = 'adv';
@@ -322,6 +324,7 @@ export async function main() {
     noMap();
   }
   setView(storedView);
+  if (!pathSegments()) syncUrl();
   if (framedByUrl && S.view === 'map' && S.map && fitVisible(false)) touched = true;
   const linked = schoolFromUrl();
   if (!linked && unresolved) toast(t('linkNotFound', unresolved));

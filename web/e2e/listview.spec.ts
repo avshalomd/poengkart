@@ -77,3 +77,37 @@ test('the control card above the table is no scroll container', async ({ page })
   const o = await page.locator('#panel').evaluate(e => { const s = getComputedStyle(e); return [s.overflowX, s.overflowY]; });
   expect(o).toEqual(['visible', 'visible']);
 });
+
+test('a list sent to someone opens as it stood: its rows, its order and its place, on the list', async ({ page, browser }) => {
+  await page.goto('/?v=list');
+  await expect(page.locator('#listview tbody tr').first()).toBeVisible();
+  await page.locator('#listview .lmode button[data-m="areas"]').click();
+  await page.locator('#listview th.col-value button').click();         // the lowest threshold first
+  await page.evaluate(() => (window as any).onMapFylke('Rogaland'));
+  await expect(page).toHaveURL(/\?f=Rogaland&v=list&r=areas&o=value$/);
+  const rows = () => page.locator('#listview tbody tr .sc').allInnerTexts().then(x => x.slice(0, 5));
+  const first = await rows();
+  await page.reload();
+  await expect(page.locator('#listview tbody tr').first()).toBeVisible();
+  expect(await rows()).toEqual(first);
+  const other = await (await browser.newContext()).newPage();          // nothing of this reader's is saved there
+  await other.goto(page.url());
+  await expect(other.locator('#listview tbody tr').first()).toBeVisible();
+  expect((await other.locator('#listview tbody tr .sc').allInnerTexts()).slice(0, 5)).toEqual(first);
+  await other.context().close();
+});
+
+test('the Vg1 beside the count switches the levels, and the chances end under one another', async ({ page }) => {
+  await page.goto('/?v=list&f=Rogaland');
+  const chip = page.locator('#listview .lhead button.lv');
+  await chip.click();
+  await expect(chip).toHaveText('Vg1–Vg3');
+  await expect(chip).toBeFocused();
+  await chip.click();
+  await expect(chip).toHaveText('Vg1');
+  await page.locator('#my-points').fill('4,1');
+  await page.locator('#my-points').press('Enter');
+  await expect(page.locator('#listview .cl b').first()).toBeVisible();
+  const ends = await page.locator('#listview tbody .cl b').evaluateAll(b => b.map(e => { const r = document.createRange(); r.selectNodeContents(e); return Math.round(r.getBoundingClientRect().right); }));
+  expect(new Set(ends).size, `${[...new Set(ends)]}`).toBe(1);
+});

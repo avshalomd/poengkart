@@ -51,7 +51,7 @@ test('the failure screen names the data when the first data file is unreachable'
   // bootFailed() replaces the whole of #app, so the notice is not inside #map
   await expect(page.locator('#app .boot-fail')).toBeVisible();
   await expect(page.locator('#app .boot-fail')).toContainText('Kartet kunne ikke lastes');
-  await expect(page.locator('#app .boot-fail')).toContainText('Fikk ikke lastet datasettet');
+  await expect(page.locator('#app .boot-fail')).toContainText('Poenggrensene kom ikke fram');
 });
 
 test('a browser without WebGL boots into the list with the map toggle disabled', async ({ page }) => {

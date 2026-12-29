@@ -1,7 +1,9 @@
 /* A county's page (layouts/Page.astro): text and tables, in the map's colours. */
 :root {
   --page: #ffffff; --ink: #0f1720; --ink-2: #46525e; --ink-3: #616a75;
-  --line: rgba(15,23,32,.09); --accent: #2876d4; --on-accent: #ffffff; --link: #1c5aa8; --track: #ebeef2;
+  --line: rgba(15,23,32,.09); --accent: #2876d4; --on-accent: #ffffff; --link: #1c5aa8; --track: #eceff3;
+  --land: #fbf8f3; --sea: #b0d0d6; --ring: #5b6570; --context: #c3cdd6;   /* the map's (app.css) */
+  --b0: #86b6ef; --b1: #5598e7; --b2: #2876d4; --b3: #1c5cab; --b4: #0d366b;
   --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238b95a1' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 5l7 7-7 7'/%3E%3C/svg%3E");
   color-scheme: light dark;
 }
@@ -11,11 +13,15 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 :root[data-theme="light"] { color-scheme: light; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --page: #0e1116; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
-          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #252b33; }
+          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #252b33;
+          --land: #1a1f26; --sea: #2f3d47; --ring: #a9b4c0; --context: #3a4553;
+          --b0: #9ec5f4; --b1: #6da7ec; --b2: #3987e5; --b3: #256abf; --b4: #184f95; }
 }
 @media screen {
   :root[data-theme="dark"] { color-scheme: dark; --page: #0e1116; --ink: #f2f5f8; --ink-2: #a9b4c0; --ink-3: #8b95a1;
-          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #252b33; }
+          --line: rgba(255,255,255,.09); --accent: #3987e5; --on-accent: #0f1720; --link: #7fb3f0; --track: #252b33;
+          --land: #1a1f26; --sea: #2f3d47; --ring: #a9b4c0; --context: #3a4553;
+          --b0: #9ec5f4; --b1: #6da7ec; --b2: #3987e5; --b3: #256abf; --b4: #184f95; }
 }
 :root[data-font="lg"] main { zoom: 1.15; }
 :root[data-font="xl"] main { zoom: 1.3; }
@@ -24,13 +30,14 @@ body { margin: 0; background: var(--page); color: var(--ink);
        font: 16px/1.5 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
        text-rendering: geometricPrecision; }   /* as in the app: some systems snap each letter to a whole pixel */
 /* the list's own 860px of content, so a county page and the list stand in one column */
-main { max-width: 900px; margin: 0 auto; padding: 16px 20px 48px; }
+main { max-width: 892px; margin: 0 auto; padding: 16px 16px 48px; }
 a { color: var(--link); text-underline-offset: 3px; }
-.top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 36px; }
-.top a { color: var(--ink); text-decoration: none; font-weight: 600; padding: 8px 0; }
-.top .home { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 700; letter-spacing: -.01em; }
+/* the app's own header (.brand in app.css): the mark, its size and its place are the same on both */
+.top { display: flex; align-items: center; justify-content: space-between; height: 38px; margin-bottom: 28px; }
+.top a { color: var(--ink); text-decoration: none; padding: 10px 0; }
+.top .home { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
 .top .home img { border-radius: 7px; }
-.top .other { font-size: 14px; color: var(--ink-2); }
+.top .other { font-size: 13px; font-weight: 650; color: var(--ink-2); }
 .up { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
 .up a { text-decoration: none; }
 h1 { font-size: 32px; line-height: 1.08; letter-spacing: -.025em; margin: 0 0 14px; text-wrap: balance; }
@@ -38,6 +45,32 @@ h2 { font-size: 19px; line-height: 1.25; letter-spacing: -.01em; margin: 44px 0 
 h2.label { font-size: 16px; letter-spacing: 0; margin: 32px 0 10px; }
 .lead { font-size: 16px; line-height: 1.5; color: var(--ink-2); margin: 0 0 8px; max-width: 60ch; text-wrap: pretty; }
 main > p { max-width: 68ch; }
+/* the top of the page: what it is about in words, and the county's map beside
+   them (Map.astro). On a phone the map comes first, from edge to edge */
+.fold { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 8px 40px; align-items: start; }
+.cmap { margin: 0; }
+.cmap a { display: block; border-radius: 22px; overflow: hidden; }
+.cmap svg { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--sea); }
+.cmap .land { fill: var(--land); }
+.cmap .lake { fill: var(--sea); }
+.cmap circle { stroke: var(--ring); stroke-width: 1.6; fill: var(--context); }
+.cmap .b0 { fill: var(--b0); } .cmap .b1 { fill: var(--b1); } .cmap .b2 { fill: var(--b2); } .cmap .b3 { fill: var(--b3); } .cmap .b4 { fill: var(--b4); }
+.cmap .zero { fill: color-mix(in srgb, var(--accent) 35%, var(--land)); stroke: var(--accent); }
+.cmap .open { fill: color-mix(in srgb, var(--accent) 14%, var(--land)); stroke: var(--accent); stroke-dasharray: 2.6 2; }
+.cmap text { font-size: 12px; font-weight: 550; fill: var(--ink); stroke: var(--land); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke; }
+.cmap tspan { font-weight: 700; }
+.cmap figcaption { margin-top: 8px; font-size: 12px; line-height: 1.4; color: var(--ink-3); text-wrap: pretty; }
+@media (max-width: 700px) {
+  .fold { display: flex; flex-direction: column-reverse; align-items: stretch; gap: 20px; }
+  .top { height: 31px; margin-bottom: 14px; }
+  .top .home { font-size: 16px; }
+  .cmap { margin-inline: -16px; }
+  .cmap a { border-radius: 0; }
+  .cmap svg { aspect-ratio: 8 / 5; max-height: 46vh; }
+  .cmap figcaption { margin-inline: 16px; }
+}
+@media (max-width: 350px) { .cmap text { display: none; } }   /* drawn under 10px there */
+@media print { .cmap { display: none; } .fold { display: block; } }
 main > p, footer, .sub { text-wrap: pretty; }
 /* the one filled button of the page, as in the app */
 .cta { display: inline-block; margin: 14px 0 0; padding: 12px 22px; border-radius: 999px;
@@ -68,8 +101,6 @@ td.fc b { font-weight: 550; white-space: nowrap; margin-right: 8px; }
 td.fc small { display: block; font-size: 12px; line-height: 1.35; }
 @media (max-width: 600px) {
   h1 { font-size: 24px; line-height: 1.15; overflow-wrap: anywhere; }
-  .top { margin-bottom: 24px; }
-  :root[data-font] main { padding-inline: 16px; }
   /* 72px: «Ingen venteliste» on two lines, and the rest is the name's */
   table.has-fc tr { display: grid; grid-template-columns: minmax(0, 1fr) 72px 72px; column-gap: 8px; border-top: 1px solid var(--line); }
   table:not(.has-fc) :is(td.n, th.n) { width: 80px; padding-left: 8px; }

@@ -35,9 +35,9 @@ describe('app.css', () => {
     const page = readFileSync(path.join(src, 'styles/page.css'), 'utf8');
     const sizes = [...(css + page + readFileSync(path.join(src, 'chart.ts'), 'utf8')).matchAll(/font(?:-size)?[:=]\s*"?(?:\d{3} )?([\d.]+)(?:px|")/g)].map(m => +m[1]);
     expect([...new Set(sizes)].sort((a, b) => a - b)).toEqual([12, 13, 14, 16, 19, 24, 32]);
-    // page.css's 900px is the list's 860 and its own 20px sides
+    // page.css's 892px is the list's 860 and its own 16px sides
     expect(css).toMatch(/#listview \.card \{ max-width: 860px/);
-    expect(page).toMatch(/main \{ max-width: 900px;[^}]*padding: 16px 20px/);
+    expect(page).toMatch(/main \{ max-width: 892px;[^}]*padding: 16px 16px/);
     expect(css).not.toMatch(/\.sheet \{ max-width/);
   });
 
