@@ -242,7 +242,7 @@ export function recordHtml(s: School): string {
     const ys = Object.keys(p.values).sort().reverse();
     const fc = forecastLine(s, p);
     return `<dt>${esc(progName(p))} <small>${p.level}</small></dt>` + (fc ? `<dd>${esc(fc)}</dd>` : '') +
-      `<dd class="ys">${ys.map(y => `<span>${y}: ${esc(cellText(s.fylke, y, p.values[y]))}</span>`).join(' ')}</dd>`;
+      `<dd class="ys">${ys.map(y => { const v = cellText(s.fylke, y, p.values[y]); return `<span${/^\p{L}/u.test(v) ? ' class="w"' : ''}><i>${y}</i> ${esc(v)}</span>`; }).join(' ')}</dd>`;
   }).join('');
   return `<details class="record fold"><summary>${esc(t('recordTitle'))}</summary><dl>${rows}</dl></details>`;
 }

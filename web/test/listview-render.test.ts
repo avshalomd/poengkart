@@ -32,7 +32,7 @@ describe('the list view', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     setView('list');
     expect(rows().length).toBe(visibleSchools().length);
-    expect(document.querySelector('#listview .lhead .n')!.textContent).toBe(t('listCount', rows().length));
+    expect(document.querySelector('#listview .lhead .n')!.textContent).toBe(t('listCount', rows().length) + ' Vg1');
     expect(document.getElementById('list-title')!.textContent).toBe(t('listTitle', t('allCats'), ''));
     // the county filter narrows the table to the same schools as the map
     S.mapFylke = 'Oslo';

@@ -142,7 +142,7 @@ describe('finding a school', () => {
   it('a query with no hits says so, and an empty box lists nothing', () => {
     loadFixtures(); initHelpers();
     search('zzzzzz');
-    expect(document.querySelector('#ov-list .none')!.textContent).toBe(t('noMatch'));
+    expect(document.querySelector('#ov-list .none')!.textContent).toBe(t('searchNone', (document.getElementById('ov-q') as HTMLInputElement).value.trim()));
     search('');
     expect(document.getElementById('ov-list')!.innerHTML).toBe('');
     expect(q().getAttribute('aria-expanded')).toBe('false');

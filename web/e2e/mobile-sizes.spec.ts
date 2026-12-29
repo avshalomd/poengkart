@@ -37,7 +37,7 @@ test('the unfolded legend leaves the control card clear, and gives it back', asy
 });
 
 test('a dialog keeps its title and ✕ in sight at the largest text', async ({ page }) => {
-  await start(page, 360, 640, 'xl');
+  await start(page, 360, 520, 'xl');
   await page.click('#settings-btn');
   const sheet = page.locator('#settings .sheet');
   await sheet.evaluate(e => { e.scrollTop = e.scrollHeight; });

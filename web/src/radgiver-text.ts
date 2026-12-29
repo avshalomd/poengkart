@@ -52,8 +52,8 @@ export const TX = {
   joinBad: { no: 'Fyll ut navn, rolle og arbeidssted, og godta vilkårene.', en: 'Fill in name, role and workplace, and accept the terms.' },
 
   /* the conversation */
-  hi: { no: n => `Hei, ${n}`, en: n => `Hi, ${n}` },
-  hello: { no: 'Spør om sjanser, poenggrenser og regler for inntak, for én elev eller en hel klasse.', en: 'Ask about chances, thresholds and admission rules, for one pupil or a whole class.' },
+  hello: { no: 'Spør om sjanser, poenggrenser og regler for\u00a0inntak', en: 'Ask about chances, thresholds and admission rules' },
+  helloFor: { no: 'For én elev eller en hel klasse.', en: 'For one pupil or a whole class.' },
   tryHead: { no: 'Eksempler du kan tilpasse', en: 'Examples you can adapt' },
   /* what each example is about, and the question itself */
   examples: {
@@ -140,10 +140,10 @@ export const TX = {
   errors: {
     no: { toolong: 'Meldingen er for lang. Del den i to.', busy: 'Det er stor pågang hos KI-tjenesten nå. Prøv igjen om litt.', rate: 'Du har spurt mye på kort tid. Vent noen minutter.',
       credit: 'Kvoten din for denne måneden er brukt opp. Den fylles på den første i neste måned. Be den som inviterte deg om mer hvis du trenger det før.', gone: 'Samtalen finnes ikke lenger. Start en ny.', month: 'Budsjettet for denne måneden er brukt opp. Rådgiver åpner igjen den første i neste måned.', refused: 'Rådgiver kan ikke svare på dette. Prøv å spørre på en annen måte.',
-      long: 'Svaret ble for langt til å fullføres. Prøv å dele opp spørsmålet.', setup: 'Rådgiver er ikke satt opp ennå.', full: 'Samtalen er for lang. Start en ny.', net: 'Fikk ikke kontakt. Sjekk nettet og prøv igjen.', error: 'Noe gikk galt. Prøv igjen.' } as Record<string, string>,
+      long: 'Svaret ble for langt til å fullføres. Prøv å dele opp spørsmålet.', setup: 'Rådgiver er ikke satt opp ennå.', full: 'Samtalen er for lang. Start en ny.', net: 'Fikk ikke kontakt. Sjekk nettet og prøv igjen.', error: 'Rådgiver svarte med en feil. Prøv igjen om litt.' } as Record<string, string>,
     en: { toolong: 'The message is too long. Split it in two.', busy: 'The AI service is busy. Try again shortly.', rate: 'You have asked a lot in a short time. Wait a few minutes.',
       credit: 'Your credit for this month is used up. It is filled up on the first of next month. Ask the person who invited you for more if you need it sooner.', gone: 'The conversation is no longer there. Start a new one.', month: 'This month’s budget is spent. Advisor opens again on the first of next month.', refused: 'Advisor cannot answer this. Try asking in another way.',
-      long: 'The answer grew too long to finish. Try splitting the question.', setup: 'Advisor is not set up yet.', full: 'The conversation is too long. Start a new one.', net: 'No connection. Check your network and try again.', error: 'Something went wrong. Try again.' } as Record<string, string>,
+      long: 'The answer grew too long to finish. Try splitting the question.', setup: 'Advisor is not set up yet.', full: 'The conversation is too long. Start a new one.', net: 'No connection. Check your network and try again.', error: 'Advisor answered with an error. Try again shortly.' } as Record<string, string>,
   },
 
   /* account */

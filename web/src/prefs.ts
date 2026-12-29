@@ -68,19 +68,20 @@ export function renderSettings() {
   const goneF = S.DATA ? staleCounties() : [];
   const goneTxt = goneF.length < 2 ? goneF.join('') : goneF.slice(0, -1).join(', ') + t('listAnd') + goneF[goneF.length - 1];
   document.getElementById('settings-body')!.innerHTML =
-    row('levels', t('levelsSumLabel'), [['1', 'Vg1'], ['all', esc(t('levelsChipAll'))]], S.allLevels ? 'all' : '1', t('setLevelsHint')) +
+    // what the map and the list show, how the app looks, and the way in for the invited
+    `<section><h3>${esc(t('setGrpShow'))}</h3>` + row('levels', t('levelsSumLabel'), [['1', 'Vg1'], ['all', esc(t('levelsChipAll'))]], S.allLevels ? 'all' : '1', t('setLevelsHint')) +
     (stale ? row('stale', t('setStale'), [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showStale ? '1' : '0',
       t('setStaleHint', stale, staleBefore(), goneTxt)) : '') +
     (S.PRIV.length ? row('private', t('setPrivate'), [['0', esc(t('setStaleHide'))], ['1', esc(t('setStaleShow'))]], S.showPrivate ? '1' : '0',
-      t('setPrivateHint', S.PRIV.length)) : '') +
+      t('setPrivateHint', S.PRIV.length)) : '') + `</section><section><h3>${esc(t('setGrpLook'))}</h3>` +
     row('lang', t('langLabel'), [['no', 'NO'], ['en', 'EN']], S.lang) +
     row('theme', t('setTheme'), [['auto', esc(t('setThemeAuto'))], ['light', SUN, t('setThemeLight')], ['dark', MOON, t('setThemeDark')]], PREFS.theme) +
     row('font', t('setFont'), [['n', esc(t('setFontN'))], ['lg', esc(t('setFontL'))], ['xl', esc(t('setFontX'))]], PREFS.font) +
-    row('cvd', t('setColors'), [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0') +
+    row('cvd', t('setColors'), [['0', esc(t('setColorsStd'))], ['1', esc(t('setColorsCvd'))]], PREFS.cvd ? '1' : '0') + '</section><section>' +
     // not a choice but a door: the rådgiver view, for those who are invited
     `<div class="row"><div class="t"><span class="tipped" title="${esc(t('setAdvHint'))}">${esc(t('setAdv'))}</span></div>` +
     `<button type="button" class="door" aria-describedby="set-adv-tip">${esc(t(signedIn() ? 'setAdvOpen' : 'setAdvIn'))}</button>` +
-    `<span id="set-adv-tip" hidden>${esc(t('setAdvHint'))}</span></div>`;
+    `<span id="set-adv-tip" hidden>${esc(t('setAdvHint'))}</span></div></section>`;
   bindTitleTips(document.getElementById('settings-body'));
   (document.querySelector('#settings .door') as HTMLElement).onclick = () => { closeSettings(); openAdvisor(); };
   document.getElementById('settings-body')!.querySelectorAll('.seg button').forEach((b: any) => {

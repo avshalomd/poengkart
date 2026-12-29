@@ -121,12 +121,12 @@ body.lv-wide #advisor .bar0 .ico { display: none; }
 body.lv-wide #advisor .bar0 .name { text-align: start; }
 body.lv-wide #advisor .hello .bar0 { display: none; }
 
-/* the first page: a greeting, the box, and what one can ask */
+/* the first page: what one can ask about, the box, and examples */
 /* safe: a greeting taller than its room starts at the top and scrolls. Centred
    without it, the first lines went up under the bar, out of reach */
 #advisor .hello .talk { flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
 #advisor .hello .talk > * { flex: none; }
-#advisor .hello h2:not(.name) { font-size: 32px; margin-bottom: 8px; }
+#advisor .hello h2:not(.name) { font-size: 32px; margin-bottom: 8px; text-wrap: balance; }
 #advisor .hello .lead { margin-bottom: 8px; }
 #advisor .beta { max-width: 72ch; font-size: 13px; color: var(--ink-2); margin-bottom: 4px; }
 #advisor .beta b { display: inline-block; padding: 1px 9px; margin-right: 4px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 12px; font-weight: 650; }

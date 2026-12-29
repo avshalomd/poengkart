@@ -94,6 +94,12 @@ export function levelChip() {
   const on = S.allLevels, lab = on ? t('levelsChipAll') : 'Vg1', tip = t(on ? 'levelsChipAllTitle' : 'levelsChipTitle');
   return ` <button type="button" class="round lv" title="${esc(tip)}" aria-label="${esc(`${lab}. ${tip}`)}">${esc(lab)}${SWAP}</button>`;
 }
+/** The chip pressed: `at` is where its successor stands once the page is drawn again. */
+export function switchLevels(at: string) {
+  setLevels(!S.allLevels);
+  document.querySelector<HTMLElement>(at)?.focus({ preventScroll: true });
+  say(t(S.allLevels ? 'levelsSaidAll' : 'levelsSaidVg1'));
+}
 export function renderLegend() {
   const rounds = [...new Set(visibleSchools().map(s => s.round).filter(Boolean))];
   const anyUnknown = visibleSchools().some(s => !s.round);
@@ -156,10 +162,7 @@ export function initChrome() {
   // delegated: the title is written anew on every filter change, this one too,
   // so the new button gets the focus the pressed one had
   document.getElementById('legend-title')!.addEventListener('click', ev => {
-    if (!(ev.target as Element).closest('button.lv')) return;
-    setLevels(!S.allLevels);
-    document.querySelector<HTMLElement>('#legend-title button.lv')?.focus({ preventScroll: true });
-    say(t(S.allLevels ? 'levelsSaidAll' : 'levelsSaidVg1'));
+    if ((ev.target as Element).closest('button.lv')) switchLevels('#legend-title button.lv');
   });
   // the legend's height feeds the panel's reserve and the control lift, so an
   // unfolded legend has to be measured again. On a phone the two do not both

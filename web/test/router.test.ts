@@ -1,11 +1,12 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { afterEach, describe, it, expect, beforeEach } from 'vitest';
 import { S } from '../src/state';
 import { loadFixtures, DATA, asker, forde } from './fixtures';
 import { schoolByName, schoolBySlug, pathSegments, queryParts, schoolFromUrl, buildUrl,
-         adoptLegacyUrl, setUrlSchool, syncUrl, unresolvedFromPath } from '../src/router';
+         adoptLegacyUrl, readListUrl, setUrlSchool, syncUrl, unresolvedFromPath } from '../src/router';
 import { schoolHead } from '../src/prerender';
 import { schoolTitle, slug } from '../src/helpers';
 import { t } from '../src/i18n';
+import { findPlaces } from '../src/places';
 
 beforeEach(() => {
   loadFixtures();
@@ -22,6 +23,39 @@ describe('resolving a school', () => {
     const merged = DATA.schools.find(s => s.merged_from?.length)!;
     expect(schoolByName(merged.fylke, merged.merged_from![0])).toBe(merged);
     expect(schoolBySlug(slug(merged.fylke), slug(merged.merged_from![0]))).toBe(merged);
+  });
+});
+
+describe('the list in the address', () => {
+  const plain = () => { S.view = 'list'; S.listMode = 'schools'; S.near = null; S.myPoints = null; S.listSort = { key: 'value', dir: -1 }; };
+  beforeEach(plain);
+  afterEach(() => { plain(); S.view = 'map'; });
+  const kommune = () => asker().kommune!;
+  it('says that it is the list, and nothing about an order it opens in anyway', () => {
+    expect(buildUrl(null)).toBe('/?v=list');
+    S.view = 'map'; expect(buildUrl(null)).toBe('/');
+  });
+  it('names the rows, the order and the place, and reads them back', () => {
+    const near = findPlaces(kommune(), 1)[0];
+    S.mapFylke = 'Akershus'; S.listMode = 'areas'; S.near = near; S.listSort = { key: 'value', dir: 1 };
+    const url = buildUrl(null);
+    expect(url).toBe(`/?f=Akershus&v=list&r=areas&o=value&n=${encodeURIComponent(kommune())}`);
+    history.replaceState(null, '', url); plain();
+    expect(readListUrl()).toBe(true);
+    expect([S.listMode, S.near!.name, S.listSort]).toEqual(['areas', near.name, { key: 'value', dir: 1 }]);
+  });
+  it('never says where the reader is, or what they have in average', () => {
+    S.near = { name: 'Der jeg er nå', kind: 'me', lat: 59.91234, lon: 10.71234 }; S.listSort = { key: 'dist', dir: 1 }; S.myPoints = 42.5;
+    expect(buildUrl(null)).toBe('/?v=list');
+    S.near = null; S.listSort = { key: 'chance', dir: 1 };
+    expect(buildUrl(null)).toBe('/?v=list&o=chance');
+  });
+  it('leaves the school’s own address alone', () => expect(buildUrl(asker())).toBe('/akershus/asker'));
+  it('an address that names no list, or an order there is not, changes nothing it should not', () => {
+    S.listMode = 'areas'; expect(readListUrl()).toBe(false); expect(S.listMode).toBe('areas');
+    history.replaceState(null, '', '/?v=list&o=-hack&n=Finnesikke');
+    expect(readListUrl()).toBe(true);
+    expect([S.listMode, S.near, S.listSort]).toEqual(['schools', null, { key: 'value', dir: -1 }]);
   });
 });
 

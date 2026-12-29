@@ -5,7 +5,8 @@ What the interface holds itself to. Adapted on 25 December 2026 from
 corrections AI-made interfaces need most; the ones that did not fit this app are
 at the end. Parts [2](https://x.com/gkurttech/status/2136422260567314558) and
 [3](https://x.com/gkurttech/status/2137095387035128179) of @gkurttech's videos were
-added on 27 December. The words themselves come from `CONTEXT.md`.
+added on 27 December, and [4](https://x.com/gkurttech/status/2137453999968153607) and
+[5](https://x.com/gkurttech/status/2137800281685471526) on the 29th. The words themselves come from `CONTEXT.md`.
 
 ## Text
 
@@ -19,6 +20,11 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
   stand in the open, above its figures.
 - Plain, literal sentences. No slogans and no «X, ikke Y».
 - A button names its action: «Send melding», not «Send».
+- An error says what failed and what to do about it, never «Noe gikk galt». An empty
+  search names what was searched for.
+- What the reader can see happen gets no notice in the corner: a copied list says
+  «Kopiert» on its own button. Notices are for what cannot be seen.
+- No greeting. The first line of a page says what it is for.
 - No capitals as decoration, and no `·` or `|` between words: write the sentence,
   or let the layout separate them. A test reads every string for this.
 
@@ -53,6 +59,10 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
 - Scrollbars are thin and grey. A headless browser hides them: look at a new
   scrolling box with `ignoreDefaultArgs: ['--hide-scrollbars']`.
 
+- Figures in a column end under one another, percentages too, and a percentage's tag
+  has one width.
+- The corner of something inside a box is the box's own less the padding between them.
+
 - The search is a round button at every size. Pressed, it stretches over the whole
   row and hides the views beside it, and the hits hang below. Nothing opens in the
   middle of the window while that row is in sight.
@@ -70,6 +80,19 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
   strongest part's specificity: write such rules one selector at a time.
 - A dialog's title and ✕ stay in sight while it scrolls.
 
+## Pages
+
+- A page opens on one thing to look at. A county's page and a programme's open on the
+  county's map (`countymap.ts`): from edge to edge on a phone, beside the words where
+  there is room. It is drawn by the build and has no script.
+- Those pages have the app's own header, with the mark in the same place to the pixel.
+- The address holds what a sent link has to show: the filters, and in the list its rows,
+  its order and its place (`router.ts`). It never holds the average, the home or the
+  reader's position.
+- A control stands by what it changes: the Vg1 in the count over the list is the switch,
+  as in the map's legend. The settings are in groups, with air inside a group and a line
+  between two.
+
 ## Order
 
 - The reader's own answer first (the chance), then the threshold, then the
@@ -84,4 +107,9 @@ added on 27 December. The words themselves come from `CONTEXT.md`.
 
 - Square marks in the chart: round ones match the map's dots, and a hollow dot
   already means «no threshold».
+- Logos in place of names: a school's name is what the reader looks for, and the
+  counties' arms are not ours to use.
+- A colour of its own for the pages, away from beige: the only beige is the land on the
+  map, which is Voyager's.
+- Arrows on buttons: there are none. ↗ marks a link that leaves the site.
 - `fcNote`, the sentence on what the forecast is, stays on every page (ADR 0001).

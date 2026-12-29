@@ -8,6 +8,7 @@
 // (boot.ts).
 import Figures from './Figures.astro';
 import Foot from './Foot.astro';
+import Map from './Map.astro';
 import Notes from './Notes.astro';
 import Page from './Page.astro';
 import Top from './Top.astro';
@@ -43,18 +44,23 @@ const w = en ? {
   quietSub: 'Nedlagte og sammenslåtte skoler, og skoler fylket ikke lenger publiserer tall for. Sidene deres har tallene som finnes.',
   newest: (y: string) => `(siste tall ${y})`, others: 'Andre fylker', programs: 'Sammenlign per utdanningsprogram', about: 'Om tallene',
 };
-const app = en ? '#en' : '';
+const app = en ? '#en' : '', map = `/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`;
 ---
 <Page {...countyHead(v)}>
 <main>
   <Top lang={lang} other={v.other} />
+  <div class="fold">
+  <div>
   <h1>{w.h1}</h1>
   <p class="lead">{w.lead} <a href="#om">{w.about}</a></p>
   {stale && <p class="lead">{w.stale}</p>}
   {/* the county's own reservations decide how every figure below is read */}
   {HELD_OUT.has(f) && <p class="lead">{t('heldOutNote', f)}</p>}
   {GUIDE_ONLY.has(f) && <p class="lead">{t('guideOnlyNote', f)}</p>}
-  <a class="cta" href={`/?f=${encodeURIComponent(f)}#kart${en ? '-en' : ''}`}>{w.cta}</a>
+  <a class="cta" href={map}>{w.cta}</a>
+  </div>
+  <Map fylke={f} href={map} lang={lang} year={v.year} mean rows={listed.flatMap(s => s.rows.map(r => ({ ...r, school: s.school })))} />
+  </div>
   {programs.length > 0 && <h2 class="label">{w.programs}</h2>
     <p class="chips programs">{programs.map(p => <><a href={p.path}>{p.name}</a> </>)}</p>}
   {listed.map(s => (

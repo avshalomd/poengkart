@@ -145,6 +145,7 @@ export function choicesText(): string {
   lines.push('', t('copyFoot', location.host || 'poengkart.no', dd));
   return lines.join('\n');
 }
+let copied: ReturnType<typeof setTimeout>;
 export async function copyChoices() {
   const txt = choicesText();
   let ok = false;
@@ -156,7 +157,11 @@ export async function copyChoices() {
     try { ok = document.execCommand('copy'); } catch (e2) {}
     ta.remove();
   }
-  toast(t(ok ? 'choicesCopied' : 'choicesCopyFail'));
+  if (!ok) { toast(t('choicesCopyFail')); return; }
+  // the button says it, where the reader is looking
+  const b = document.getElementById('choices-copy');
+  if (b) { b.textContent = t('choicesCopied'); clearTimeout(copied); copied = setTimeout(() => { if (b.isConnected) b.textContent = t('choicesCopy'); }, 2500); }
+  say(t('choicesCopiedSaid'));
 }
 // A redraw that replaces the focused control drops focus to <body>, and a
 // keyboard or screen-reader user loses their place. Put it on the first of the
@@ -392,7 +397,7 @@ export function renderChoices() {
     renderChoices();
     syncPicks();
     refocus('#my-points', '#map-cat', '#panel-sum', '#panel');
-    toast(t('choicesCleared'));
+    say(t('choicesCleared'));             // to the eye, the list is gone
   };
 }
 // Both a comma and a point are typed by real readers, so both are accepted

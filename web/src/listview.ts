@@ -1,12 +1,12 @@
 import { bucketOf, chanceMode, chanceOf, isChosen, openChance, pct, pctS, predFor, schoolChance, toggleChoice } from "./chance";
 import { startEngine } from "./boot";
-import { forecastYears, liftMapControls } from "./chrome";
+import { forecastYears, levelChip, liftMapControls, switchLevels } from "./chrome";
 import { byNorwegian, esc, fmt, fmtAvg, guideMark, HELD_OUT, isVg1, levelScope, meanStep, newestYear, partitionPrograms, progName, round1, schoolPressure, shownPrograms, soft, X_ICON, zeroIsFill, zeroLabel } from "./helpers";
 import { CATS, t } from "./i18n";
 import { locHelpKind, toast } from "./locate";
 import { drawMarkers, fitVisible, foldIfCrowded, goTo, mapZoom, reframe, resizeMap, visibleSchools } from "./map";
 import { distOf, fmtKm, placeLabel, saveNear } from "./places";
-import { schoolUrl } from './router';
+import { schoolUrl, syncUrl } from './router';
 import { EASE, play, still } from "./motion";
 import { listLayout, openSide, renderSide, sideTrap } from "./sidebar";
 import { S } from './state';
@@ -86,7 +86,7 @@ export function setView(v) {
     if (S.refitPending) { S.refitPending = false; fitVisible(false); } else reframe(false);
     if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
   }
-  if (moved) { hideTip(); pushView(v); }
+  if (moved) { hideTip(); pushView(v); syncUrl(); }
 }
 // The view comes in from the side the pill went to — the list from the right,
 // the map from the left — 10% of the way, as it fades in. With less motion
@@ -121,6 +121,7 @@ export function sortList(key) {
     ? { key, dir: -S.listSort.dir }
     : { key, dir: ASC.has(key) ? 1 : -1 };
   renderListView();
+  syncUrl();
   // the heads stay in sight over a long list: sorted from there, it starts again from its top
   const host = document.querySelector('#listview .tblwrap'), app = document.getElementById('app');
   if (host && app && app.scrollTop) app.scrollTop += Math.min(0, host.getBoundingClientRect().top);
@@ -153,6 +154,7 @@ export function setNear(p: Place | null) {
   else if (S.near && S.map) {
     goTo(S.near.lon, S.near.lat, Math.max(mapZoom(), 9.5));
   }
+  syncUrl();
   say(S.near ? t('nearSet', S.near.name) : t('nearCleared'));
 }
 export function setListMode(m) {
@@ -164,6 +166,7 @@ export function setListMode(m) {
   // keeps its distance order
   if (m === 'areas' && chanceMode() && !S.near) S.listSort = { key: 'chance', dir: -1 };
   renderListView();
+  syncUrl();
   if (held) (document.querySelector(`#listview .lmode button[data-m="${m}"]`) as any)?.focus({ preventScroll: true });
 }
 // One row per programme area, across the schools the filters leave: what is
@@ -310,12 +313,12 @@ export function renderListView() {
     const d = round1(r.delta);           // sign, colour and text agree
     return `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${esc(fmt(d))}</span>`;
   };
-  // the figure and its bar on one line, what it means under them
+  // the figures end under one another; the bar and what it means stand beside them
   const chanceCell = r => {
     if (!r.sc) return `<span class="none-v">—</span>`;
     const b = bucketOf(r.sc.best), pc = pctS(r.sc.best);
-    return `<span class="cl b-${b}"><b>${esc(pc)}</b><span class="meter"><i style="width:${pct(r.sc.best)}%"></i></span></span>` +
-      `<span class="of">${esc(t('bandWord', b))}${r.sc.n > 1 ? `<span class="n">, ${esc(t('listBestOf', r.sc.n))}</span>` : ''}</span>`;
+    return `<span class="cl b-${b}"><b>${esc(pc)}</b><span class="meter"><i style="width:${pct(r.sc.best)}%"></i></span>` +
+      `<span class="of">${esc(t('bandWord', b))}${r.sc.n > 1 ? `<span class="n">, ${esc(t('listBestOf', r.sc.n))}</span>` : ''}</span></span>`;
   };
   const areaChance = r => r.c === null ? `<span class="none-v">—</span>`
     // the Grense cell beside it already says «Ingen venteliste»
@@ -385,7 +388,7 @@ export function renderListView() {
   host!.innerHTML =
     `<div class="card"><div class="lhead">` +
     `<span class="t" id="list-title">${esc(t('listTitle', catLabel, allF ? '' : S.mapFylke))}</span>` +
-    `<span class="n">${esc(areas ? t('listCountAreas', rows.length, rows.every(r => isVg1(r.p))) : t('listCount', rows.length))}</span></div>` +
+    `<span class="n">${esc(areas ? t('listCountAreas', rows.length) : t('listCount', rows.length))}${levelChip()}</span></div>` +
     `<div class="lctl"${rows.length ? '' : ' hidden'}>${modeSeg}<span class="nearwrap">${nearBtn}</span></div>` +
     (areas && !chance && rows.length ? `<div class="foot top">${esc(t('listAreasNoPts'))}</div>` : '') +
     (rows.length === 0 ? `<div class="foot">${esc(t('listEmpty'))}</div>` : '') +
@@ -427,6 +430,7 @@ export function renderListView() {
     });
     bindTitleTips(tr);
   };
+  bindTitleTips(host!.querySelector('.lhead'));
   bindTitleTips(host!.querySelector('thead'));
   drawn = { rows, html: rowHtml, bind: bindRow, n: Math.min(rows.length, FIRST_ROWS) };
   for (const tr of tbody()!.children) bindRow(tr);
@@ -505,6 +509,10 @@ export function listRow(s: School): HTMLElement | null {
 }
 
 export function initListview() {
+  // the Vg1 in the count over the rows is the switch, as in the map's legend
+  document.getElementById('listview')!.addEventListener('click', ev => {
+    if ((ev.target as Element).closest('.lhead button.lv')) switchLevels('#listview .lhead button.lv');
+  });
   addEventListener('scroll', () => { if (S.view === 'list') { coverRows(1200); drawRest(); } }, { capture: true, passive: true });
   addEventListener('resize', () => { if (S.view === 'list') coverRows(); });
   addEventListener('beforeprint', drawAllRows);

@@ -31,7 +31,7 @@ export function renderOvList() {
         : opt(i, '', `<span>${esc(s.name)}</span>` +
           `<span class="fy">${esc([s.kommune, s.fylke, isCurrentSchool(s as School) ? '' : t('staleChip', schoolNewest(s as School))]
             .filter((x, j, a) => x && a.indexOf(x) === j).join(', '))}</span>`)).join('')
-    : `<div class="none" role="option" aria-disabled="true">${esc(t(ovMode === 'places' ? 'nearNone' : 'noMatch'))}</div>`;
+    : `<div class="none" role="option" aria-disabled="true">${esc(ovMode === 'places' ? t('nearNone') : t('searchNone', q.value.trim()))}</div>`;
   q.setAttribute('aria-expanded', String(listed));
   if (S.ovAct >= 0) q.setAttribute('aria-activedescendant', 'ov-opt-' + S.ovAct);
   else q.removeAttribute('aria-activedescendant');
