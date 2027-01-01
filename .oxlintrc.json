@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": { "typeAware": true },
+  "plugins": ["typescript", "oxc", "import", "promise"],
+  "categories": { "correctness": "error" },
+  "ignorePatterns": ["web/dist", "web/public", "web/e2e/harness", "tools/codemod", "docs"],
+  "rules": {
+    "no-unused-vars": "off",
+    "no-unused-expressions": ["error", { "allowTernary": true, "allowShortCircuit": true }],
+    "typescript/require-array-sort-compare": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-this-alias": "off",
+    "typescript/restrict-template-expressions": ["error", { "allowNullish": true, "allowNumber": true, "allowBoolean": true, "allowAny": true }]
+  },
+  "overrides": [
+    {
+      "files": ["web/test/**", "web/e2e/**"],
+      "rules": { "typescript/restrict-template-expressions": "off", "typescript/unbound-method": "off", "typescript/no-implied-eval": "off" }
+    }
+  ]
+}

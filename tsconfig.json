@@ -6,6 +6,11 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "noImplicitAny": false,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowUnreachableCode": false,
     "allowJs": true,
     "checkJs": false,
     "skipLibCheck": true,
@@ -15,5 +20,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client", "astro/client", "node"]
   },
-  "include": ["web/src", "web/test", "web/e2e", "server", "evals", "vitest.config.ts", "playwright.config.ts"]
+  "include": ["web/src", "web/test", "web/e2e", "web/screens", "web/fuzz", "server", "evals", "vitest.config.ts", "playwright.config.ts", "playwright.webkit.config.ts", "playwright.screens.config.ts", "playwright.fuzz.config.ts"]
 }

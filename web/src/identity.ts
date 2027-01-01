@@ -58,7 +58,7 @@ export function identifiers(txt: string): string[] {
 /** The text with each name given a letter, and the letters: «Kari» is «Elev A»
     all through. Letters the text already uses are left alone. */
 export function withLetters(txt: string, found: string[], word: string): { text: string; names: string[] } {
-  const free = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].filter(l => !new RegExp(`(?<![\\wæøåÆØÅ])${l}(?![\\wæøåÆØÅ])`).test(txt));
+  const free = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').filter(l => !new RegExp(`(?<![\\wæøåÆØÅ])${l}(?![\\wæøåÆØÅ])`).test(txt));
   const names: string[] = [];
   let out = txt;
   // in the order they stand in the text, but a longer one before the name it holds

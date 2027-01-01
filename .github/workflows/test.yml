@@ -5,12 +5,44 @@ on:
   pull_request:
 permissions:
   contents: read
+defaults:
+  run:
+    shell: bash   # with pipefail: a step fails when any part of a pipe does
 concurrency:
   group: test-${{ github.ref }}
   cancel-in-progress: true
 env:
   ASTRO_TELEMETRY_DISABLED: "1"
 jobs:
+  # what can be said without running anything: mistakes in the code, in the
+  # pipeline and in these files themselves (docs/guardrails.md)
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: pipx run ruff==0.17.8 check --output-format github
+      # shellcheck's quoting advice is off: the unquoted words here are meant to split
+      - run: pipx run --spec actionlint-py==1.7.12.25 actionlint -ignore 'SC2086' -ignore 'SC2116'
+  # every main screen at ten sizes, and every built page (playwright.screens.config.ts)
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e:screens
+        env: { CI: 1 }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report-screens, path: playwright-report, retention-days: 7 }
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20

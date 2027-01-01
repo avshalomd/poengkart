@@ -102,7 +102,7 @@ export function placeToast() {
 // say how to allow it. On iPhone every browser is WebKit inside an app, and the
 // switch is under the app in the Settings app; Safari also has a per-website
 // setting. The paths are the ones Apple's and Google's own help pages give.
-export function locHelpKind() {
+export function locHelpKind(): [string, string?] {
   const ua = navigator.userAgent;
   const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   if (ios) {
@@ -139,7 +139,7 @@ export function addLocateControl() {
 }
 // the map's own zoom buttons carry no name of their own; keep them in the app's language
 export function updateZoomAria() {
-  [['.pk-zoom-in', 'zoomIn'], ['.pk-zoom-out', 'zoomOut']].forEach(([sel, key]) => {
+  ([['.pk-zoom-in', 'zoomIn'], ['.pk-zoom-out', 'zoomOut']] as const).forEach(([sel, key]) => {
     document.querySelectorAll(sel).forEach((b: any) => { b.title = t(key); b.setAttribute('aria-label', t(key)); });
   });
 }

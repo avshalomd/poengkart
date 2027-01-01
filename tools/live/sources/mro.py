@@ -81,7 +81,7 @@ def discover(ctx):
         names, rows = powerbi.rows(json.loads(q.body))
     except (powerbi.Incomplete, ValueError) as e:
         # a renamed column makes the query an error: the answer says which
-        raise Unhealthy(f'the report query: {e}')
+        raise Unhealthy(f'the report query: {e}') from e
     if len(names) != len(COLUMNS) + len(MEASURES):
         raise Unhealthy(f'the report query answered {names}')
     if len(rows) < MIN_ROWS:

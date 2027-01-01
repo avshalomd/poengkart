@@ -503,12 +503,12 @@ function event(c: Talk, t: Turn, e: any) {
   if (e.t === 'talk') { c.id = e.id; c.title = e.title; open.set(c.id, c); if (cur === c) try { sessionStorage.setItem(HERE, c.id); } catch (x) {} upsert(c); }
   else if (e.t === 'title') { c.title = e.d; upsert(c); const h = cur === c && q('.bar0 .name'); if (h) h.textContent = c.title; }
   else if (e.t === 'used') { me.used = e.d; const p = q('#adv-foot'); if (p) { p.textContent = footText(); p.hidden = !p.textContent; } }
-  else if (e.t === 'action' && e.action.type === 'wishes') carryOut(c, t, e.action);
+  else if (e.t === 'action' && e.action.type === 'wishes') carryOut(t, e.action);
   else { take(t, e); if (e.t === 'done') c.full = e.full; }
   if (cur === c) animate();
 }
 /** The model filled in the site's wish list, because it was asked to. */
-function carryOut(c: Talk, t: Turn, a: any) {
+function carryOut(t: Turn, a: any) {
   if (a.type !== 'wishes') return;
   const wishes = (a.wishes as { f: string; s: string; k: string }[]).filter(w => {
     const s = S.DATA?.schools.find(x => x.fylke === w.f && x.name === w.s);
@@ -613,10 +613,10 @@ async function onClick(ev: Event) {
     }
     // one turn
     case 'undo': putBack?.go(); if (putBack) putBack.t.wishes = 0; putBack = null; b.parentElement!.textContent = tx('undone'); return;
-    case 'retry': if (!cur.run) { const n = cur.turns.length - 1; ask(cur, cur.turns[n].ask, n); } return;
+    case 'retry': if (!cur.run) { const n = cur.turns.length - 1; void ask(cur, cur.turns[n].ask, n); } return;
     case 'edit': editing = +b.dataset.i!; q('.composer .edit')!.hidden = false; write(cur.turns[editing].ask); return;
     case 'unedit': editing = -1; q('.composer .edit')!.hidden = true; write(''); return;
-    case 'copy': copy(b); return;
+    case 'copy': void copy(b); return;
     case 'down': q('.talk')!.scrollTo({ top: q('.talk')!.scrollHeight, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return;
     case 'try': write((tx('examples') as string[][])[+b.dataset.i!][1]);
   }
@@ -634,9 +634,11 @@ async function onSubmit(ev: Event) {
     warn('');
     draft = ''; q<HTMLTextAreaElement>('#adv-in')!.value = ''; grow();
     q('.composer .edit')!.hidden = true;
-    // a phone's keyboard would lie over the answer
+    // a phone's keyboard would lie over the answer; a computer's goes on from the
+    // field, since the button just pressed goes dead when the answer has come
     if (!matchMedia('(pointer: fine)').matches) (document.activeElement as HTMLElement | null)?.blur();
-    ask(cur, text, editing < 0 ? undefined : editing);
+    else q<HTMLTextAreaElement>('#adv-in')!.focus({ preventScroll: true });
+    void ask(cur, text, editing < 0 ? undefined : editing);
     return;
   }
   if (kind === 'rename') {

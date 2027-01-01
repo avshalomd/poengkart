@@ -32,7 +32,7 @@ export function clearHelpHint() {
 export function renderControls() {
   updateLocateAria();
   for (const [id, key] of [['help-btn', 'helpLabel'], ['settings-btn', 'settingsLabel'],
-                           ['searchov-btn', 'searchLabel']]) {
+                           ['searchov-btn', 'searchLabel']] as const) {
     const el = document.getElementById(id);
     el!.title = t(key);
     el!.setAttribute('aria-label', t(key));

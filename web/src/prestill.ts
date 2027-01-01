@@ -10,7 +10,6 @@ import { renderChoices, renderPointsField } from './chance';
 import { renderCatNote, renderLegend, renderPanel } from './chrome';
 import { d } from './coast.json';
 import { initHelpers, nameColours } from './helpers';
-import { t } from './i18n';
 import { addLocateControl, updateZoomAria } from './locate';
 import { byEl, createMap, drawMarkers, homeBounds, placedNow } from './map';
 import { renderSide } from './sidebar';

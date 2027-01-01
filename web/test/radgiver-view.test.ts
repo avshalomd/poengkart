@@ -276,7 +276,7 @@ describe('half an answer', () => {
     const { sofar } = await import('../src/chatmd');
     expect(sofar('Se **Gan')).toBe('Se **Gan**');
     expect(sofar('Se *')).toBe('Se ');
-    expect(sofar('Se [Gand](/rogal')).not.toMatch(/[\[(]/);
+    expect(sofar('Se [Gand](/rogal')).not.toMatch(/[[(]/);
     expect(sofar('Se **Gand** nå')).toBe('Se **Gand** nå');
   });
 });

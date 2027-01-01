@@ -2,12 +2,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import postcss from 'postcss';
 
 /* The stylesheet read as text. Two rules the cascade enforces silently — an
    undefined custom property and a rule that loses on specificity both look
    exactly like working CSS in the file. */
 const src = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../src');
 // the rådgiver view's sheet comes on top of app.css and is held to the same rules
+const sheets = ['app', 'radgiver', 'page'].map(f => [f, postcss.parse(readFileSync(path.join(src, `styles/${f}.css`), 'utf8'))] as const);
 const css = ['app', 'radgiver'].map(f => readFileSync(path.join(src, `styles/${f}.css`), 'utf8')).join('\n');
 
 describe('app.css', () => {
@@ -61,27 +63,36 @@ describe('app.css', () => {
     }
   });
 
-  it('keeps the hover block to hover states alone', () => {
-    // `@media (hover: hover) and (pointer: fine)` is where every :hover rule in
-    // the app lives, so a rule that lands there by accident simply never reaches
-    // a phone. Three did: the bug button on a school's photo took its place,
-    // its grid centring and its icon size from inside the block, so on every
-    // touch screen the icon fell back to the UA's 28px in a 40px circle and sat
-    // 2px above its middle. Anything that is not a hover state belongs outside.
-    const open = css.indexOf('@media (hover: hover) and (pointer: fine) {');
-    expect(open, 'the hover block is gone — has it been renamed?').toBeGreaterThan(-1);
-    let depth = 0, i = css.indexOf('{', open), end = i;
-    for (; end < css.length; end++) {
-      if (css[end] === '{') depth++;
-      else if (css[end] === '}' && --depth === 0) break;
-    }
-    // comments carry commas and braces of their own; strip them before parsing
-    const block = css.slice(i + 1, end).replace(/\/\*[\s\S]*?\*\//g, '');
-    const stray: string[] = [];
-    for (const m of block.matchAll(/([^{}]+)\{[^}]*\}/g))
-      for (const sel of m[1].split(',').map(x => x.trim()).filter(Boolean))
-        if (!sel.includes(':hover')) stray.push(sel);
-    expect(stray, 'these reach a mouse but never a phone').toEqual([]);
+  // `@media (hover: hover) and (pointer: fine)` holds the hover states and only
+  // them, in every sheet. A rule that lands there by accident never reaches a
+  // phone: the bug button on a school's photo took its place, its centring and
+  // its icon size from inside, and was 28px in a 40px circle on every touch
+  // screen. A :hover outside it sticks after a tap, and the tapped control sits
+  // there looking chosen. The one thing a mouse may have alone is a part that
+  // waits out of sight until it is pointed at: opacity and nothing else.
+  for (const [name, root] of sheets) it(`${name}.css: hover states and the hover query hold the same rules`, () => {
+    const hoverOnly: string[] = [], sticky: string[] = [];
+    root.walkRules(r => {
+      let inside = false;
+      const waits = r.nodes.every(n => n.type === 'decl' && n.prop === 'opacity');
+      for (let p: any = r.parent; p; p = p.parent) if (p.type === 'atrule' && /hover:\s*hover/.test(p.params)) inside = true;
+      for (const sel of r.selectors) if (inside !== sel.includes(':hover') && !(inside && waits)) (inside ? hoverOnly : sticky).push(`${r.source!.start!.line}: ${sel}`);
+    });
+    expect(hoverOnly, 'these reach a mouse but never a phone').toEqual([]);
+    expect(sticky, 'these stay lit on a phone after a tap').toEqual([]);
+  });
+
+  // #tip's transition named its duration and not its curve, and `all` moves what
+  // nobody meant to move (a font, a width) when a theme or a size changes
+  for (const [name, root] of sheets) it(`${name}.css: a transition names what moves and how`, () => {
+    const loose: string[] = [];
+    root.walkDecls(/^transition(-property)?$/, d => {
+      for (const part of postcss.list.comma(d.value)) {
+        if (/^(none|inherit)$/.test(part) || /^[\w-]+ 0s\b/.test(part)) continue;   // a switch has no curve
+        if (/\ball\b/.test(part) || d.prop === 'transition' && !/ease|linear|cubic-bezier|steps|var\(/.test(part)) loose.push(`${d.source!.start!.line}: ${part}`);
+      }
+    });
+    expect(loose).toEqual([]);
   });
 
   it('gives the map’s own buttons the accent focus ring, not the engine’s blue glow', () => {

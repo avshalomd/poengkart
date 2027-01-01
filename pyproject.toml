@@ -8,3 +8,12 @@ requires-python = ">=3.9"
 
 [tool.pytest.ini_options]
 testpaths = ["tools/tests"]
+
+# What the linter holds the pipeline to: names that do not exist, a dict key
+# written twice, a variable nobody reads, an argument in the wrong place. Each
+# is a mistake, none is a matter of style, so a finding is always to be fixed.
+[tool.ruff]
+include = ["tools/**/*.py", ".claude/skills/**/*.py"]
+
+[tool.ruff.lint]
+select = ["F", "E9", "PLE", "B006", "B015", "B018", "B034", "B904"]

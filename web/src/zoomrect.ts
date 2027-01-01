@@ -12,6 +12,7 @@ document.body.append(probe);
 const inOwnPixels = Math.round(probe.getBoundingClientRect().width) === 10;
 probe.remove();
 if (inOwnPixels) {
+  // oxlint-disable-next-line typescript/unbound-method -- called with .call(this) below
   const told = Element.prototype.getBoundingClientRect;
   Element.prototype.getBoundingClientRect = function (this: Element) {
     const r = told.call(this);

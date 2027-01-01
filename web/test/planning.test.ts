@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { loadFixtures, DATA } from './fixtures';
 import { stubMap } from './mapstub';
-import { placeLabel, places, findPlaces, distKm, distOf, fmtKm, initPlaces } from '../src/places';
+import { placeLabel, places, findPlaces, distKm, fmtKm, initPlaces } from '../src/places';
 import { setView, setNear, setListMode, areaRows, renderListView, initListview } from '../src/listview';
 import {
   toggleChoice, moveChoice, choicesText, anyChanceText, openOnly, wishChance, OPEN_CHANCE, OPEN_CHANCE_LOW,
 } from '../src/chance';
-import { initHelpers, shownPrograms, fmt } from '../src/helpers';
+import { initHelpers, shownPrograms } from '../src/helpers';
 import { visibleSchools } from '../src/map';
 import { t } from '../src/i18n';
 import { S } from '../src/state';

@@ -220,8 +220,11 @@ export interface RoundBridge {
   by_category?: Record<string, { n: number; mean: number; n_had_queue: number; share_vanished: number }>;
 }
 
-/** The meta block carries thirty keys; the ones the app reads are named, the
-    rest stay `unknown` under the index signature. */
+/** The keys of the meta block the app may read. The block carries thirty; one
+    that is not named here does not exist for the app, and one that is named here
+    must travel in the first data file (META_KEYS in core.ts, which the type check
+    holds to this list): target_year once did not, and the chances that need it
+    were right in every test and gone on the site. */
 export interface ModelMeta {
   error_quantiles?: number[];
   round_bridge?: Record<string, RoundBridge>;
@@ -236,7 +239,11 @@ export interface ModelMeta {
     by_level?: { level: string; n: number; coverage80: number; rmse: number; [k: string]: unknown }[];
     [k: string]: unknown;
   };
-  [k: string]: unknown;
+  /** county → the intake its forecasts are for (tools/forecast_year.py) */
+  target_year?: Record<string, number>;
+  /** held-out county → the spread and the record measured on its own figures */
+  held_out_sigma?: Record<string, number>;
+  held_out_backtest?: Record<string, { years: number[]; coverage80: number; [k: string]: unknown }>;
 }
 
 /** Keyed "Fylke|Skolenavn". alpha and programs are absent for the schools the
@@ -320,5 +327,3 @@ declare global {
   /* the maplibre-gl version the build vendored under /maplibre/<v>/ (astro.config.mjs `define`) */
   const __MAPLIBRE_VER__: string;
 }
-
-export {};

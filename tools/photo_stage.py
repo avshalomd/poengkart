@@ -86,7 +86,7 @@ def dedupe(rows):
     a laptop), and it scores exactly as well as a real photo would. An image
     that appears for three or more different schools is furniture, not a
     photograph of any of them."""
-    digest, count = {}, {}
+    digest = {}
     for r in rows:
         for c in r['tried']:
             if not c.get('ok') or not c.get('thumb') or not os.path.exists(c['thumb']):

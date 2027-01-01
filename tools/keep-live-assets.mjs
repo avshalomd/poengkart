@@ -27,7 +27,7 @@ const MAX_FILES = 40;
 // /maplibre/6.10.0/maplibre-gl.mjs, /fonts/x.woff2) or, inside a module, a
 // sibling import (./maplibre-gl-shared.mjs). Source maps are left behind: only
 // devtools asks for them.
-const ABS = /\/(?:assets|maplibre|fonts)\/[A-Za-z0-9_.\/-]+\.(?:css|m?js|woff2)(?![\w.])/g;
+const ABS = /\/(?:assets|maplibre|fonts)\/[A-Za-z0-9_./-]+\.(?:css|m?js|woff2)(?![\w.])/g;
 const REL = /["'](\.\/[A-Za-z0-9_.-]+\.m?js)["']/g;
 export function refs(text, from = '/') {
   const out = new Set(text.match(ABS) || []);

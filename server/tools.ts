@@ -242,7 +242,7 @@ export function makeTools(emit: (a: Action) => void = () => {}, screen: () => un
         const s = school(n, fylke), at = findHome(home);
         return { ...schoolCard(s), school_id: schoolId(s), address: s.address, website: s.url, intake_round: s.round || undefined, average, home: at || undefined,
           programmes: currentPrograms(s, level === 'all' ? 'all' : 'Vg1').slice(0, 45).map(p => {
-            const { key, ...r } = programSummary(s, p, average == null ? null : average * 10, years, at);
+            const { key: _key, ...r } = programSummary(s, p, average == null ? null : average * 10, years, at);
             return { programme_id: programmeId(p), ...r };
           }) };
       }),

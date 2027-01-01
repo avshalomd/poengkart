@@ -198,7 +198,7 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 #advisor .plot .hit { fill: transparent; stroke: none; }
 #advisor .plot .mark { stroke: var(--ink-2); stroke-width: 1.5; stroke-dasharray: 6 4; }
 #advisor .plot .year line { stroke: var(--line-strong); opacity: 0; pointer-events: none; }
-#advisor .plot .year:hover line, #advisor .plot .year.at line { opacity: 1; }
+#advisor .plot .year.at line { opacity: 1; }
 #advisor .plot .tip { position: absolute; margin: 0; padding: 6px 10px; border-radius: 10px; background: var(--ink); color: var(--surface-solid); font-size: 13px; white-space: pre; pointer-events: none; }
 #advisor .plot .tip::first-line { font-weight: 600; }
 #advisor .bot .chart .bars { list-style: none; margin: 0 0 6px; padding: 0; font-size: 13px; }
@@ -268,6 +268,7 @@ body.lv-wide #advisor .hello .bar0 { display: none; }
 #advisor [hidden] { display: none; }
 
 @media (hover: hover) and (pointer: fine) {
+  #advisor .plot .year:hover line { opacity: 1; }
   #advisor .ico:not(:disabled):hover { background: var(--track); color: var(--ink); }
   #advisor .toend:not(:disabled):hover { background: var(--surface-solid); }
   #advisor .rows li:not(.on):hover { background: var(--track); }

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { loadFixtures, asker, forde, DATA } from './fixtures';
 import { stubMap } from './mapstub';
-import { openSide, closeSide, renderSide, renderChance, listLayout, phoneSheet, sheetFull, widenFor, applyUrlFilters } from '../src/sidebar';
+import { openSide, closeSide, renderChance, listLayout, phoneSheet, sheetFull, widenFor, applyUrlFilters } from '../src/sidebar';
 import { buildUrl } from '../src/router';
 import { schoolChance, onPointsInput, submitPoints, renderPointsField } from '../src/chance';
 import { setLens } from '../src/map';

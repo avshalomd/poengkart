@@ -14,17 +14,27 @@
    Lossless for the fields it carries: test/core.test.ts unpacks the live
    shape and compares it field by field, and no figure is rounded. */
 import { progKeyMap } from './forecast';
-import type { CellValue, County, Dataset, Forecast, Model, Priv, Program, School } from './types';
+import type { CellValue, County, Dataset, Forecast, Model, ModelMeta, Priv, Program, School } from './types';
+
+/** A list that must name every member of U: one left out is a type error here,
+    not a field that is undefined on the site and present in every unit test. */
+const every = <U extends string>() => <const T extends readonly U[]>(
+  list: T & ([Exclude<U, T[number]>] extends [never] ? unknown : { missing: Exclude<U, T[number]> })): T => list;
 
 /** The model's meta keys the app reads (forecast.ts, sidebar.ts). The other
     twenty-odd are the model's own record of how it was fitted. */
-export const META_KEYS = ['error_quantiles', 'round_bridge', 'sigma_forecast', 'sigma_level_multiplier',
+export const META_KEYS = every<keyof ModelMeta>()(['error_quantiles', 'round_bridge', 'sigma_forecast', 'sigma_level_multiplier',
   'sigma_group_multiplier', 'sigma_jump_multiplier', 'jump_points', 'backtest_eval_years',
   'target_year',
-  'held_out_sigma', 'held_out_backtest'] as const;
+  'held_out_sigma', 'held_out_backtest']);
 
+/** What only an open sheet shows, so it may come later (mergeLate). A new field
+    of School goes here or in SCHOOL_KEYS; the type check asks which. */
+type LateSchool = 'fylkesnummer' | 'catchment' | 'orgnr' | 'url' | 'address' | 'inntaksregion' | 'photo' | 'photo_source'
+  | 'photo_page' | 'photo_credit' | 'photo_license' | 'photo_position' | 'photo_note' | 'wiki_url' | 'wiki_extract'
+  | 'former_county' | 'uncertain_years';
 /** The fields of a school the packed file carries beside its programmes. */
-export const SCHOOL_KEYS = ['name', 'fylke', 'round', 'nsr_name', 'lat', 'lon', 'kommune', 'sted', 'merged_from', 'merged_year'] as const;
+export const SCHOOL_KEYS = every<Exclude<keyof School, LateSchool | 'programs' | 'priv' | '_pk' | '_full'>>()(['name', 'fylke', 'round', 'nsr_name', 'lat', 'lon', 'kommune', 'sted', 'merged_from', 'merged_year']);
 /** The fields of a programme it carries beside its figures. */
 export const PROGRAM_KEYS = ['program', 'program_en', 'level', 'category'] as const;
 

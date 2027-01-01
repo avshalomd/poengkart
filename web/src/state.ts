@@ -2,6 +2,7 @@
    under its original name, so a reader of the old file finds it here. */
 import type { Map as GLMap } from 'maplibre-gl';
 import type { Box } from './geo';
+import type { TextKey } from './i18n';
 import type { AppMap } from './stillmap';
 import type {
   BugContext, ChartState, Choice, Dataset, Lang, ListMode, ListSort, Model, Place, School, SearchHit, SideReturn, View,
@@ -33,7 +34,7 @@ export const S = {
   _newestByFylke: null as Record<string, number> | null,
   choices: [] as Choice[],
   choicesOpen: false,   // a phone folds the wish list to its one-line summary until the reader opens it (renderChoices)
-  choicesNote: null as string | null,   // the i18n key of why the last add was refused; translated at render, so a language switch follows
+  choicesNote: null as TextKey | null,   // the i18n key of why the last add was refused; translated at render, so a language switch follows
   pickNoteTimer: null as ReturnType<typeof setTimeout> | null,
   ptsBad: false,
   ptsSug: null as number | null,   // the average a refused entry probably stands for

@@ -5,7 +5,7 @@ import { packCore } from '../src/core';
 import { main, framePad, bootFailed, updateMapLabels, initBoot } from '../src/boot';
 import { isSheetOpen } from '../src/intro';
 import { showTip } from '../src/tips';
-import { initHelpers, schoolPath, shownSchools } from '../src/helpers';
+import { initHelpers, schoolPath } from '../src/helpers';
 import { initChance } from '../src/chance';
 import { initMap } from '../src/map';
 import { initChrome } from '../src/chrome';
