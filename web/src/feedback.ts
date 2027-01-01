@@ -1,4 +1,4 @@
-import { chartMode, esc } from "./helpers";
+import { chartMode, esc, progName } from "./helpers";
 import { t } from "./i18n";
 import { hideSheet, INTRO_SEEN, openSheetHistory, setModalTrap, showSheet } from "./intro";
 import { PREFS } from "./prefs";
@@ -47,7 +47,7 @@ export function bugContext(school, from) {
   if (!school && document.getElementById('side')!.classList.contains('open')) school = S.current;
   if (school) {
     ctx.school = `${school.name} (${school.fylke})`;
-    ctx.chart = chartMode() + (S.chart.prog ? `: ${S.chart.prog.program} ${S.chart.prog.level}` : '');
+    ctx.chart = chartMode() + (S.chart.prog ? `: ${progName(S.chart.prog)} ${S.chart.prog.level}` : '');
     ctx.hero = [...document.querySelectorAll('#s-hero .cell')]
       .map(c => `${text1(c.querySelector('.v'))} ${text1(c.querySelector('.l'))}`).join(' · ');
     // the row as the reader saw it: name, chance, level, figure — not the

@@ -73,11 +73,15 @@ describe('the feedback form', () => {
     expect(ctx.hero).toBe([...document.querySelectorAll('#s-hero .cell')]
       .map(c => `${text1(c.querySelector('.v'))} ${text1(c.querySelector('.l'))}`).join(' · '));
     expect(ctx.rows.length).toBe(document.querySelectorAll('#s-list .prow').length);
-    // one programme charted is named; it went out as «[object Object]» until Jan 2027
-    S.chart.prog = asker().programs[0];
-    expect(bugContext(null, 'school').chart).toBe(`prog: ${asker().programs[0].program} ${asker().programs[0].level}`);
-    S.chart.prog = null;
     expect(ctx.rows[0]).toContain(document.querySelector('#s-list .prow .nm')!.textContent!.trim().replace(/\u00ad/g, ''));   // no unseen hyphens in a mail
+  });
+
+  it('a programme in the chart is named with its level', () => {
+    loadFixtures(); initHelpers(); initListview(); stubMap();
+    openSide(asker());
+    const p = asker().programs.find(x => x.level === 'Vg1')!;
+    S.chart.prog = p;
+    expect(bugContext(null, 'school').chart).toBe(`prog: ${p.program} Vg1`);
   });
 
   it('the snapshot names the view the reader is in', () => {
