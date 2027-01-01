@@ -1850,7 +1850,6 @@
     /* one width, so the chances stand in one column */
     .prow .val { width: 56px; }
     .prow .val:has(.soft:not([data-tip])) { width: 56px; max-width: 56px; }
-    .meta a { display: inline-block; padding: 8px 0; }
     .prow { padding-top: 11px; padding-bottom: 11px; }
   }
   /* ---------- short viewports (a phone held sideways) ----------
@@ -2211,6 +2210,10 @@
        stands 49px tall, so padding here would only cost rows on screen */
     .seg button { padding-top: 12px; padding-bottom: 12px; }
     #settings .door { padding-block: 15px; }
+    /* these two hung on a phone's width, and a tablet and a phone held sideways
+       got the mouse's 16 and 18px lines */
+    .meta a { display: inline-block; padding: 8px 0; }
+    #choices .row .who { padding-block: 4px; }
     /* widen the gap first, then spend it: the reach can only be as generous as
        the space between two icons, or each starts firing its neighbour */
     /* 14px between three 31px icons is 121px. With a fourth it was 166px, 17px

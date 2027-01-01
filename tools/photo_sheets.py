@@ -6,11 +6,9 @@ at the edge of a frame, which is exactly what a cover-crop would hide.
 """
 import json
 import os
-import sys
 
 from PIL import Image, ImageDraw, ImageFont
 
-import os
 STAGE = os.environ.get('PHOTO_STAGE',
                        '/private/tmp/claude-501/-Users-avshalom-projects/'
                        'b6cc5fd7-b026-44c5-803f-f7c99fea7cf5/scratchpad/photohunt')

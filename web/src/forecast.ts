@@ -92,7 +92,7 @@ export const OPEN_LOW_BELOW = 35;       // poeng: a karaktersnitt of 3,5
 export const CHANCE_CAP = 0.95;
 /** The school year the model forecasts for a county, or null where it makes no
     forecast (history_only_counties: Agder and Nordland stopped publishing). */
-export const targetYear = (fylke: string): number | null => (S.MODEL?.meta as any)?.target_year?.[fylke] ?? null;
+export const targetYear = (fylke: string): number | null => S.MODEL?.meta?.target_year?.[fylke] ?? null;
 // A figure below 10,0 counts here as it does in the model: everyone with a
 // full grade record got in, and whoever types a karaktersnitt has one
 export function openOnly(p: Program) {

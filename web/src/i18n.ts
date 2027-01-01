@@ -34,7 +34,7 @@ const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July
                    'August', 'September', 'October', 'November', 'December'];
 /** 'YYYY-MM-DD' → its parts (month 0-based), or null for anything else */
 export function isoDay(iso: unknown): { y: number; m: number; d: number } | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso ?? ''));
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof iso === 'string' ? iso : '');
   if (!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null;
   return { y: +m[1], m: +m[2] - 1, d: +m[3] };
 }
@@ -51,9 +51,9 @@ export const T = {
     // description and the share card do; `shown` is what the map draws while
     // schools without recent figures are hidden (it read «230 skoler i 10
     // fylker» beside a description that said 288 in twelve)
-    no: (n, f, y0, y1, shown, since) => `Dekker ${n} skoler i ${f} fylker, ${y0}–${y1}.`
+    no: (n, f, y0, y1, shown?, since?) => `Dekker ${n} skoler i ${f} fylker, ${y0}–${y1}.`
       + (shown && shown < n ? ` Kartet viser de ${shown} som har tall fra ${since} eller senere.` : ''),
-    en: (n, f, y0, y1, shown, since) => `Covers ${n} schools across ${f} counties, ${y0}–${y1}.`
+    en: (n, f, y0, y1, shown?, since?) => `Covers ${n} schools across ${f} counties, ${y0}–${y1}.`
       + (shown && shown < n ? ` The map shows the ${shown} with figures from ${since} or later.` : ''),
   },
   introTitle: { no: 'Slik leser du kartet', en: 'How to read this map' },
@@ -185,8 +185,8 @@ export const T = {
   viewLabel: { no: 'Visning', en: 'View' },
   // the list sorts a held-out county's schools against everyone else's, and
   // the note that explains its figures lives on the school sheet, not here
-  listHeldOut: { no: f => `${f} oppgir laveste poengsum blant de inntatte, ikke poenggrenser, så tallene derfra kan ikke sammenlignes med de andre.`,
-                 en: (f, n = 1) => `${f} ${n === 1 ? 'reports' : 'report'} the lowest points among those admitted, not thresholds, so ${n === 1 ? 'its' : 'their'} figures cannot be compared with the rest.` },
+  listHeldOut: { no: (f, _n) => `${f} oppgir laveste poengsum blant de inntatte, ikke poenggrenser, så tallene derfra kan ikke sammenlignes med de andre.`,
+                 en: (f, n) => `${f} ${n === 1 ? 'reports' : 'report'} the lowest points among those admitted, not thresholds, so ${n === 1 ? 'its' : 'their'} figures cannot be compared with the rest.` },
   listRounds: { no: 'Fylkene publiserer tall fra ulike inntak, så tallene kan ikke sammenlignes direkte.',
                 en: 'Counties publish different intakes – figures are not directly comparable across counties.' },
   calcOpen:  { no: 'Regn ut snittet fra karakterene dine', en: 'Work out the average from your grades' },
@@ -208,7 +208,7 @@ export const T = {
                en: 'Location access is blocked in your browser.' },
   // follows locDenied; the kind and the app name come from locHelpKind()
   locHow: {
-    no: (k, app) => ({
+    no: (k, app?) => ({
       iosApp: `Gå til Innstillinger > Apper > ${app} > Posisjon og gi tilgang, og last siden inn på nytt.`,
       iosSafari: 'Gå til Innstillinger > Apper > Safari > Posisjon og velg Spør eller Tillat, og last siden inn på nytt. Stedstjenester må også være på.',
       android: 'Trykk på ikonet til venstre for nettadressen, slå på Posisjon og last siden inn på nytt.',
@@ -937,10 +937,13 @@ export const T = {
   band_possible: { no: 'mulig', en: 'possible' },
   band_unlikely: { no: 'lite sannsynlig', en: 'unlikely' },
 };
-export const t = (k, ...a) => {
+export type TextKey = keyof typeof T;
+// a text that takes arguments is given all of them, or it says «undefined»
+type Args<K extends TextKey> = (typeof T)[K] extends { no: (...a: infer P) => unknown } ? P : [];
+export const t = <K extends TextKey>(k: K, ...a: Args<K>) => {
   // an unknown lang (stale or tampered pk-lang) falls back to Norwegian
   // instead of stamping "undefined" across the page and throwing in bindTips
-  const e = T[k], v = e[S.lang] !== undefined ? e[S.lang] : e.no;
+  const e: any = T[k], v = e[S.lang] !== undefined ? e[S.lang] : e.no;
   return typeof v === 'function' ? v(...a) : v;
 };
 

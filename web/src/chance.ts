@@ -1,4 +1,5 @@
 export { BANDS, ZQ_GRID, errCdf, chanceOf, bucketOf, pct, pctS, chanceMode, modelEntry, predFor, schoolChance, finalRoundBridge, chanceFinal, okChoice, progKeyMap, isChosen, OPEN_CHANCE, OPEN_CHANCE_LOW, CHANCE_CAP, openOnly, openChance, targetYear } from './forecast';
+import type { TextKey } from './i18n';
 import { liftMapControls, renderLegend } from "./chrome";
 import { bucketOf, CHANCE_CAP, chanceMode, chanceOf, openChance, okChoice, pct, pctS, predFor, progKeyMap } from "./forecast";
 
@@ -54,7 +55,7 @@ export function toggleChoice(s, p) {
     // actually be submitted: ten ranked wishes, and a Vg1 application names
     // at most three different utdanningsprogram
     const items = S.choices.map(resolveChoice).filter(Boolean) as Wish[];
-    const refuse = key => {
+    const refuse = (key: TextKey) => {
       S.choicesNote = key;
       renderChoices();
       // the note is rendered inside #choices; on a desktop that card scrolls,
@@ -136,7 +137,7 @@ export function choicesText(): string {
     if (pts) {
       const w = wishChance(s, p);
       if (w) { n++; pNone *= 1 - w.c; }
-      tail = !w ? t('choicesNoPred') : w.open ? t('listOpen') : `${pctS(w.c)} (${t('band_' + bucketOf(w.c))}${w.out ? ', ' + t('homeCopy') : ''})`;
+      tail = !w ? t('choicesNoPred') : w.open ? t('listOpen') : `${pctS(w.c)} (${t(`band_${bucketOf(w.c)}`)}${w.out ? ', ' + t('homeCopy') : ''})`;
     }
     lines.push(`${i + 1}. ${s.name} – ${progName(p)} (${p.level})${tail ? ': ' + tail : ''}`);
   });
@@ -234,7 +235,7 @@ function showChoiceMove(box: HTMLElement, added: boolean, was: ChoicesWas | null
     row.style.overflow = 'hidden';
     const open = play(row, [{ height: '0px', paddingTop: '0px', paddingBottom: '0px' },
       { height: row.offsetHeight + 'px', paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom }], { duration: 240, easing: EASE.out });
-    if (open) open.finished.catch(() => {}).then(() => { row.style.overflow = ''; }); else row.style.overflow = '';
+    if (open) void open.finished.catch(() => {}).then(() => { row.style.overflow = ''; }); else row.style.overflow = '';
     play(row, [{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }],
       { duration: 220, delay: 60, easing: EASE.out, fill: 'backwards' });
   }
@@ -266,7 +267,7 @@ function showChoiceMove(box: HTMLElement, added: boolean, was: ChoicesWas | null
     if (dy) ghost.style.marginTop = `${parseFloat(getComputedStyle(ghost).marginTop) + dy}px`;
     const out = play(ghost, [{ opacity: 1, filter: 'blur(0px)' }, { opacity: 0, filter: 'blur(2px)' }],
       { duration: 180, delay: lag, easing: EASE.out, fill: 'both' });
-    if (out) out.finished.catch(() => {}).then(() => ghost.remove()); else ghost.remove();
+    if (out) void out.finished.catch(() => {}).then(() => ghost.remove()); else ghost.remove();
     play(now, [{ opacity: 0, filter: 'blur(2px)' }, { opacity: 1, filter: 'blur(0px)' }],
       { duration: 220, delay: lag + 40, easing: EASE.out, fill: 'backwards' });
   };
@@ -355,7 +356,7 @@ export function renderChoices() {
     if (s.lat && S.map && S.view === 'map') viewSchool(s, Math.max(mapZoom(), 10));
   });
   box!.querySelectorAll('.mv').forEach((b: any) => b.onclick = () => moveChoice(+b.dataset.i, b.dataset.d === 'up' ? -1 : 1));
-  document.getElementById('choices-copy')!.onclick = () => { copyChoices(); };
+  document.getElementById('choices-copy')!.onclick = () => { void copyChoices(); };
   document.getElementById('choices-fold')!.onclick = () => {
     S.choicesOpen = !S.choicesOpen;
     renderChoices();

@@ -128,7 +128,7 @@ def extract():
             else:
                 if '–' not in heading:
                     continue
-                program = common.canon_program(re.split(r'[–]', heading, 1)[-1])
+                program = common.canon_program(re.split(r'[–]', heading, maxsplit=1)[-1])
                 if not program:
                     continue
             # column order is school | 1. inntak | 2. inntak

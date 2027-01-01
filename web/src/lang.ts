@@ -24,7 +24,7 @@ export function setLang(l) {
   updateZoomAria(); updateLocateAria(); updateMapLabels();
   renderPanel(); renderLegend(); renderCatNote(); drawMarkers(); renderChoices();
   if (S.current) renderSide();
-  if (S.view === 'adv') import('./radgiver').then(m => m.redraw());
+  if (S.view === 'adv') void import('./radgiver').then(m => m.redraw());
   if (!document.getElementById('intro')!.hidden) renderIntro();
   if (!document.getElementById('contact')!.hidden) renderContact();
   if (!document.getElementById('settings')!.hidden) renderSettings();

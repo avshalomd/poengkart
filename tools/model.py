@@ -1581,7 +1581,7 @@ def main():
               f'queue vanished in {b["share_vanished"]:.0%} of {b["n_had_queue"]} that had one')
 
     # ---- choose the half-life and calibrate the spread by walk-forward
-    best, preds_best, sig_best = None, None, None
+    best, preds_best = None, None
     if not quick:
         hl_search, preds_by_hl = {}, {}
         for hl in HALFLIVES:

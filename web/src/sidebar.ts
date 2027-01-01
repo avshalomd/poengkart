@@ -243,7 +243,7 @@ function settleSheet(fresh: boolean) {
   if (fresh && media) {
     ph.style.overflow = 'hidden';          // the zoomed photo must not spill onto the name's lines below
     const a = play(media, [{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 560, easing: EASE.out });
-    if (a) { settling.push(a); a.finished.catch(() => {}).then(() => { ph.style.overflow = ''; }); }
+    if (a) { settling.push(a); void a.finished.catch(() => {}).then(() => { ph.style.overflow = ''; }); }
     else ph.style.overflow = '';
   }
   const bottom = document.querySelector('#side > .scroll')!.getBoundingClientRect().bottom;
@@ -376,7 +376,7 @@ export function renderSide() {
       // both the proxy and the county URL are gone (St. Hallvard, Os): the header
       // used to keep a broken-image glyph and a credit for a photo that is not there
       pimg.onerror = null; pimg.remove(); ph!.querySelector('.credit')?.remove();
-      if (s.lat && !ph!.querySelector('#s-minimap')) { ph!.insertAdjacentHTML('afterbegin', '<div id="s-minimap"></div>'); buildMiniMap(s); }
+      if (s.lat && !ph!.querySelector('#s-minimap')) { ph!.insertAdjacentHTML('afterbegin', '<div id="s-minimap"></div>'); void buildMiniMap(s); }
     };
     // The page carried the photo and it failed before this handler was there:
     // the event does not come again. Ask once more, out of sight. (A photo not
@@ -390,7 +390,7 @@ export function renderSide() {
   // no freely licensed photo exists for this school: show where it actually is
   if (!map) dropMiniMap();
   // (asked only once the photos are known: the first data file has none)
-  if (!map && !s.photo && s.lat && (S.full || s._full)) buildMiniMap(s);
+  if (!map && !s.photo && s.lat && (S.full || s._full)) void buildMiniMap(s);
   // a private school's sheet is an info page: none of the blocks below, which
   // all read thresholds, are drawn for it (#side.priv hides them)
   const pv = document.getElementById('s-priv')!;
@@ -497,7 +497,7 @@ export function renderChance(s, lensCat) {
   // (meta.held_out_sigma / held_out_backtest, satellite_backtest in
   // tools/model.py): the panel's ±3 to ±8 was measured on other counties'
   // cells, and covered 70% of this county's outcomes, not 80%
-  const meta: any = S.MODEL!.meta || {};
+  const meta = S.MODEL!.meta || {};
   const heldS = e.held_out ? Math.round((meta.held_out_sigma || {})[s.fylke] || 0) : 0;
   const hb = e.held_out ? (meta.held_out_backtest || {})[s.fylke] : null;
   const hbYears = hb && hb.years && hb.years.length

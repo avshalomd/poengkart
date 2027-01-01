@@ -13,4 +13,4 @@ import { exposeGlobals } from './globals';
 for (const init of [initI18n, initHelpers, initChance, initMap, initChrome, initSidebar, initChart, initPrograms,
   initFeedback, initTips, initIntro, initPrefs, initSearch, initSearchov, initLocate, initListview, initPlaces, initCalc, initLang, initBoot]) init();
 exposeGlobals();
-if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', () => { void boot(); }); else void boot();

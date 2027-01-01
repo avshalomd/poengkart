@@ -4,7 +4,7 @@ import { stubMap } from './mapstub';
 import { S } from '../src/state';
 import { t } from '../src/i18n';
 import { initHelpers } from '../src/helpers';
-import { initListview, setNear, setView, setListMode, renderListView } from '../src/listview';
+import { initListview, setNear, setView, renderListView } from '../src/listview';
 import { initChance } from '../src/chance';
 import { respelledPath, unresolvedFromPath } from '../src/router';
 import { locate, addLocateControl } from '../src/locate';

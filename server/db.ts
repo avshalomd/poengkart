@@ -113,14 +113,14 @@ function build(dir: string): DatabaseSync {
     CREATE INDEX o_p ON other_rounds(programme_id); CREATE INDEX p_s ON programmes(school_id); CREATE INDEX a_p ON applicants(programme_id)`);
   for (const t of ['schools', 'programmes', 'thresholds', 'other_rounds', 'forecasts', 'applicants', 'backtest', 'private_schools'])
     sizes.set(t, Number((d.prepare(`SELECT count(*) n FROM ${t}`).get() as any).n));
-  d.function('chance', { varargs: true, deterministic: true } as any, ((id: unknown, avg: unknown, home?: unknown) => {
+  d.function('chance', { varargs: true, deterministic: true } as any, ((id: Cell, avg: Cell, home?: Cell) => {
     const r = progs[Number(id) - 1];
     if (!r || typeof avg !== 'number' || avg < 1 || avg > 6) return null;
     if (home != null && !okHome(home)) throw new Error(`unknown home "${home}": give 'Fylke' or, in Akershus, Trøndelag and Vestland, 'Fylke/kommune'`);
     const c = chanceAt(r.s, r.p, avg * 10, (home as string) || null);
     return c === null ? null : pct(c);
   }) as any);
-  d.function('fold', { deterministic: true } as any, ((t: unknown) => t == null ? null : words(String(t), true).join('-')) as any);
+  d.function('fold', { deterministic: true } as any, ((t: Cell) => t == null ? null : words(String(t), true).join('-')) as any);
   d.function('km', { deterministic: true } as any, ((a: number, b: number, c: number, e: number) =>
     [a, b, c, e].some(v => v == null) ? null : km({ lat: a, lon: b }, { lat: c, lon: e })) as any);
   const list = { start: () => [] as any, step: (a: any, ...v: any[]) => { if (v.every(x => typeof x === 'number')) a.push(v); return a; } };
@@ -177,6 +177,9 @@ function sizeOf(name: string, sql: string, made: Map<string, number>): number {
 }
 
 const MAX_ROWS = 120, MAX_CHARS = 16_000;
+/** What SQLite can put in a cell, or hand a function of ours. */
+export type Cell = string | number | null;
+
 /** Run one SELECT. Throws an Error whose message is meant for the model. */
 export function query(sql: string) {
   const d = database();
@@ -191,11 +194,11 @@ export function query(sql: string) {
   const st = d.prepare(one);
   st.setReturnArrays(true);
   const columns = st.columns().map(c => c.name);
-  const rows: unknown[][] = [];
+  const rows: Cell[][] = [];
   let chars = 0, more = false;
-  for (const r of st.iterate() as Iterable<unknown>) {
+  for (const r of st.iterate() as unknown as Iterable<Cell[]>) {
     // 3.3999999999999986 is 3.4 to a reader, and four tokens
-    const row = (r as unknown[]).map(v => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v);
+    const row = r.map(v => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v);
     chars += JSON.stringify(row).length;
     if (rows.length === MAX_ROWS || chars > MAX_CHARS) { more = true; break; }
     rows.push(row);

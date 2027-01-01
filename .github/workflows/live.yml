@@ -211,7 +211,7 @@ jobs:
           if git diff --quiet -- "$state"; then exit 0; fi
           git add "$state"
           git commit -q -m "The live watch records what the counties serve now (tools/live/state.json)"
-          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+          for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
           exit 1
 
       # ---- a capture: process it on a branch, gate it, open the pull request ----
@@ -234,7 +234,7 @@ jobs:
               echo "main or a live pull request already holds the relay's captures; keeping its state only"
               git add tools/live/state.json
               git diff --cached --quiet || git commit -q -m "The live watch records what the counties serve now (tools/live/state.json)"
-              for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
+              for _ in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0; sleep 10; done
               exit 1
             fi
             echo "adopted: $new"

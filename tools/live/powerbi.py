@@ -60,8 +60,8 @@ def rows(answer):
     """(column names, [row]) of a querydata answer; raises Incomplete."""
     try:
         data = answer['results'][0]['result']['data']
-    except (KeyError, IndexError, TypeError):
-        raise Incomplete(f'not a query result: {json.dumps(answer)[:300]}')
+    except (KeyError, IndexError, TypeError) as e:
+        raise Incomplete(f'not a query result: {json.dumps(answer)[:300]}') from e
     names = [s['Name'] for s in data['descriptor']['Select']]
     ds = data['dsr']['DS'][0]
     if ds.get('IC') is False or ds.get('RT'):

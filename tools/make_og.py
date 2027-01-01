@@ -264,7 +264,7 @@ def panel_image(css_h):
     except Exception as e:
         if not os.path.exists(PANEL_FALLBACK):
             raise SystemExit(f'no panel: capture failed ({type(e).__name__}: {e}) '
-                             f'and {PANEL_FALLBACK} is missing')
+                             f'and {PANEL_FALLBACK} is missing') from e
         print(f'  panel capture skipped ({type(e).__name__}: {e}); '
               f'using the committed tools/og-panel.png')
         return Image.open(PANEL_FALLBACK).convert('RGBA')

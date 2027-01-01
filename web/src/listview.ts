@@ -77,14 +77,14 @@ export function setView(v) {
   listLayout();
   sideTrap(document.body.classList.contains('side-open'));   // the two views cover differently
   if (v === 'list') { renderListView(); if (from === 'adv') document.getElementById('app')!.scrollTop = listAt; }
-  else if (v === 'adv') import('./radgiver').then(m => m.showAdvisor());
+  else if (v === 'adv') void import('./radgiver').then(m => m.showAdvisor());
   else if (S.map) {
     drawMarkers();                       // list mode skipped every marker rebuild
     resizeMap();
     liftMapControls();
     foldIfCrowded();
     if (S.refitPending) { S.refitPending = false; fitVisible(false); } else reframe(false);
-    if (moved) startEngine();            // the app opened in the list: the map's engine is wanted now
+    if (moved) void startEngine();            // the app opened in the list: the map's engine is wanted now
   }
   if (moved) { hideTip(); pushView(v); syncUrl(); }
 }
@@ -309,7 +309,7 @@ export function renderListView() {
     : r.lv === 0 && zeroIsFill(r.s.fylke, r.yr) ? t('noPointsShort')
     : typeof r.lv === 'number' ? t('listCutInline', fmt(r.lv) + (guideMark(r.p) ? '*' : ''), r.yr === newest ? '' : r.yr) : t(r.lv === 'D' ? 'docAdmShort' : 'listNoData').toLowerCase();
   const deltaCell = r => {
-    if (r.delta === null) return `<span class="none-v"${r.mixed ? ` title="${esc(t('deltaMixedTip', ...r.mixed))}"` : ''}>—</span>`;
+    if (r.delta === null) return `<span class="none-v"${r.mixed ? ` title="${esc(t('deltaMixedTip', r.mixed[0], r.mixed[1]))}"` : ''}>—</span>`;
     const d = round1(r.delta);           // sign, colour and text agree
     return `<span class="${d > 0 ? 'up' : 'dn'}">${d > 0 ? '+' : ''}${esc(fmt(d))}</span>`;
   };

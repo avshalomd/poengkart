@@ -180,7 +180,7 @@ export function drawChart() {
     const r = svgEl!.getBoundingClientRect();
     const sx = (ev.clientX - r.left) * W / r.width;
     let bi = 0, bd = 1e9;
-    years.forEach((yr, i) => { const d = Math.abs(x(i) - sx); if (d < bd) { bd = d; bi = i; } });
+    years.forEach((_, i) => { const d = Math.abs(x(i) - sx); if (d < bd) { bd = d; bi = i; } });
     show(bi);
   };
   const show = bi => {
@@ -192,8 +192,7 @@ export function drawChart() {
     // In the wrap's own lengths: at Stor and Ekstra stor the sheet is zoomed, so
     // a viewport offset written as style.left was drawn 15-30% further right.
     // It stands over its year, above the drawing, where no finger covers it.
-    const wrapEl = document.getElementById('chart-wrap'), wrap = wrapEl!.getBoundingClientRect();
-    const z = wrap.width / wrapEl!.offsetWidth || 1, tw = tip!.offsetWidth;
+    const wrapEl = document.getElementById('chart-wrap'), tw = tip!.offsetWidth;
     const px = Math.max(0, Math.min(x(bi) - tw / 2, wrapEl!.offsetWidth - tw));
     tip!.style.left = px + 'px'; tip!.style.top = '-14px';
   };

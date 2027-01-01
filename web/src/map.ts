@@ -693,7 +693,7 @@ export function recolourMap() {
 export function drawMarkers() {
   if (S.view === 'list') { renderListView(); return; }   // the map is display:none
   if (!S.map || S.view !== 'map') return;
-  const pn = getPane();
+  getPane();
   unspider(); hideMapTip();
   for (const p of placed) if (p.el !== locDot && p.el !== locRing) p.el.remove();
   placed = placed.filter(p => p.el === locDot || p.el === locRing);
