@@ -26,8 +26,9 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: pipx run ruff==0.17.8 check --output-format github
-      # shellcheck's quoting advice is off: the unquoted words here are meant to split
-      - run: pipx run --spec actionlint-py==1.7.12.25 actionlint -ignore 'SC2086' -ignore 'SC2116'
+      # shellcheck's quoting advice is off: the unquoted words here are meant to
+      # split, and the dollars in single quotes are jq's and gh's
+      - run: pipx run --spec actionlint-py==1.7.12.25 actionlint -ignore 'SC2086' -ignore 'SC2116' -ignore 'SC2016'
   # every main screen at ten sizes, and every built page (playwright.screens.config.ts)
   screens:
     runs-on: ubuntu-latest

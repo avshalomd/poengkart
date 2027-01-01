@@ -36,6 +36,7 @@ const CI_MINUTES = 6;
 
 const read = f => JSON.parse(readFileSync(f, 'utf8'));
 const clip = (s, n) => s.length > n ? s.slice(0, n) + '…' : s;
+// oxlint-disable-next-line no-control-regex -- the colours a terminal is sent
 const plain = s => s.replace(/\u001b\[[0-9;]*m/g, '');
 const median = xs => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
