@@ -8,14 +8,15 @@ what they found, and a week in which they found nothing is a run of one minute.
 ## The run
 
 1. **Look first.** Read the open issue labelled `maintenance` and the open pull requests
-   whose branch starts with `claude/maintenance-`. Use `gh api`: other `gh` commands may
+   with the same label. Use `gh api`: other `gh` commands may
    be refused. No issue and no such pull request: go to step 4. An issue measured more
    than three days ago means the checks did not run: say so, with the last run's outcome,
    and work on nothing.
 2. **Finish before you start.** An open maintenance pull request with red tests or a
    comment from the owner comes first. While two are open and waiting for the owner, open
    no more: say which two, and stop.
-3. **Mend at most two things**, one pull request each, in this order:
+3. **Mend at most two things**, one pull request each (only the first, when the session
+   may push to one branch alone), in this order:
    - a fault the random reader found. Replay it with the command in the issue, fix the
      cause, and add an ordinary test that fails without the fix;
    - a test that does not always pass. Find out why before you change anything: a real
@@ -39,7 +40,7 @@ what they found, and a week in which they found nothing is a run of one minute.
 ## A pull request
 
 Branch `claude/maintenance-<what>` from `origin/main`, or the branch this session may push
-to if it is given one. As small as it can be, and nothing a visitor would notice unless it
+to if it is given one, and the label `maintenance`: the next run finds it by that. As small as it can be, and nothing a visitor would notice unless it
 mends a fault. Before pushing, run `npm run typecheck`, `npm test`, and for Python
 `python3 -m pytest -q`; the browser tests run on GitHub. In the body: what was found, what
 caused it, what was done, what was left. `Refs #<the issue>`, never `Closes`: the issue
