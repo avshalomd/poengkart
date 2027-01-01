@@ -152,6 +152,14 @@ def test_every_file_the_documents_name_is_there():
     assert not sorted(gone)
 
 
+def test_every_command_the_documents_give_exists():
+    """The README told readers to run npm scripts that were not written yet."""
+    scripts = json.loads((ROOT / 'package.json').read_text())['scripts']
+    gone = [f'{doc.name}: npm run {c}' for doc in [ROOT / 'README.md', *sorted((ROOT / 'docs').glob('*.md'))]
+            for c in re.findall(r'npm run ([\w:-]+)', doc.read_text()) if c not in scripts]
+    assert not gone
+
+
 # ---- schools
 
 # two names that do stand on one point, and why

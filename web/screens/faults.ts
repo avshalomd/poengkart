@@ -14,6 +14,7 @@ import type { Page } from '@playwright/test';
    small tap       under 24 px to hit with a finger (WCAG 2.5.8)
    zooms           a field iPhone Safari zooms in on (under 16 px)
    leaked          undefined, NaN, null or [object Object] in what is read or heard
+   language        a word the other language left behind
    no name         a control a screen reader has nothing to say for
    twice           an id used twice
 
@@ -50,6 +51,9 @@ export function findFaults(page: Page): Promise<Fault[]> {
 
     // a dialog makes the rest inert, and what is inert is not what is looked at
     const all = [...document.body.querySelectorAll('*')].filter(e => !e.closest('[inert]') && !e.closest('#map .pk-pane') && seen(e));
+    // a box that scrolls down should not scroll sideways too: it hides the last icon of a row.
+    // a strip made to be swiped says so with scroll-snap
+    for (const e of all) if (/auto|scroll/.test(css(e).overflowX) && css(e).scrollSnapType === 'none' && e.scrollWidth > e.clientWidth + 1) say('sideways', e, e.scrollWidth - e.clientWidth);
     const texts: { e: Element; r: DOMRect; n: Text }[] = [];
     for (const e of all) for (const n of e.childNodes) {
       if (n.nodeType !== 3 || !(n as Text).data.trim()) continue;
@@ -78,6 +82,12 @@ export function findFaults(page: Page): Promise<Fault[]> {
     for (const { e, n } of texts) if (leaked.test(n.data)) say('leaked', e, n.data.trim().slice(0, 60));
     for (const e of all) for (const a of ['aria-label', 'title', 'placeholder', 'alt', 'aria-description']) if (leaked.test(e.getAttribute(a) || '')) say('leaked', e, e.getAttribute(a)!.slice(0, 60));
 
+    // what the other language left behind. Names of schools, programmes and places are Norwegian in both
+    const other = document.documentElement.lang === 'en' ? /(?<![\p{L}-])(ikke|eller|velg|lukk|søk|foto|skoler|inntak|programområder?|ingen|vis|tilbake)(?![\p{L}-])/iu : /(?<![\p{L}-])(the|and|close|search|photo|schools?|back|show|open|more|your|with)(?![\p{L}-])/iu;
+    const foreign = (e: Element, s: string) => { if (other.test(s) && !e.closest('[lang]:not(html)')) say('language', e, s.trim().slice(0, 60)); };
+    for (const { e, n } of texts) foreign(e, n.data);
+    for (const e of all) for (const a of ['aria-label', 'title', 'placeholder', 'alt']) foreign(e, e.getAttribute(a) || '');
+
     const ids = new Map<string, number>();
     for (const e of document.querySelectorAll('[id]')) if (!e.closest('noscript')) ids.set(e.id, (ids.get(e.id) || 0) + 1);
     for (const [id, n] of ids) if (n > 1) say('twice', document.getElementById(id)!, n);
@@ -100,6 +110,7 @@ export function findFaults(page: Page): Promise<Fault[]> {
       // in sight, and in sight inside whatever scrolls it
       const clip = [...ups(e.parentElement)].filter(p => css(p).overflowY !== 'visible').map(box).concat(new DOMRect(0, 0, W, H));
       if (!inline && clip.every(c => x > c.left && x < c.right && r.top >= c.top - 1 && r.bottom <= c.bottom + 1) && s.pointerEvents !== 'none' && !reaches(e, x, y) && !passing(document.elementFromPoint(x, y))) say('covered', e, 'by ' + name(document.elementFromPoint(x, y)!));
+      if (e.matches('input:not([type=checkbox], [type=radio], [type=range])') && (e as HTMLInputElement).value && e.scrollWidth > e.clientWidth + 1) say('cut', e, (e as HTMLInputElement).value);
       if (touch && !inline) {
         const a = getComputedStyle(e, '::after'), px = (v: string) => parseFloat(v) || 0, grown = a.content !== 'none' && a.position === 'absolute';
         const h = r.height - (grown ? px(a.top) + px(a.bottom) : 0), w = r.width - (grown ? px(a.left) + px(a.right) : 0);

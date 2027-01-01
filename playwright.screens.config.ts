@@ -7,8 +7,8 @@ import base from './playwright.config';
 // project walks the same screens (web/screens/states.ts) and looks for the same
 // faults (web/screens/faults.ts): a new screen or a new fault is one entry.
 const phone = (width: number, height: number) => ({ ...devices['Pixel 7'], viewport: { width, height } });
-const at = (use: object, lang: 'no' | 'en', font: 'n' | 'lg' | 'xl', colorScheme: 'light' | 'dark') =>
-  ({ testMatch: 'screens.spec.ts', use: { ...use, colorScheme, locale: lang === 'no' ? 'nb-NO' : 'en-GB' }, metadata: { lang, font } });
+const at = (use: object, lang: 'no' | 'en', font: 'n' | 'lg' | 'xl', colorScheme: 'light' | 'dark', contrast = false) =>
+  ({ testMatch: 'screens.spec.ts', use: { ...use, colorScheme, locale: lang === 'no' ? 'nb-NO' : 'en-GB' }, metadata: { lang, font, contrast } });
 const desk = (width: number, height: number) => ({ ...devices['Desktop Chrome'], viewport: { width, height } });
 
 export default defineConfig({
@@ -28,7 +28,7 @@ export default defineConfig({
     { name: 'phone-sideways-largest-text', ...at(phone(750, 340), 'no', 'xl', 'light') },
     { name: 'tablet', ...at(phone(820, 1180), 'no', 'lg', 'dark') },
     { name: 'narrow-window', ...at(desk(800, 700), 'no', 'n', 'light') },
-    { name: 'laptop-largest-text', ...at(desk(1280, 640), 'no', 'xl', 'dark') },
-    { name: 'desktop', ...at(desk(1440, 810), 'en', 'n', 'light') },
+    { name: 'laptop-largest-text', ...at(desk(1280, 640), 'no', 'xl', 'dark', true) },
+    { name: 'desktop', ...at(desk(1440, 810), 'en', 'n', 'light', true) },
   ],
 });

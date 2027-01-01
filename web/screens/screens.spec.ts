@@ -1,5 +1,6 @@
 import { test } from '@playwright/test';
 import { HINT_KEY, INTRO_SEEN, watchErrors } from '../e2e/helpers';
+import AxeBuilder from '@axe-core/playwright';
 import { findFaults } from './faults';
 import { SCREENS, type Hand } from './states';
 
@@ -60,6 +61,8 @@ test('no screen has a part that is cut, covered, torn or out of reach', async ({
       try { await s.then(hand); } catch (e) { note(`cannot be reached (${String(e).split('\n')[0]})`); return; }
       await still();
       const faults = (await findFaults(page)).filter(f => !MEANT.some(m => m.kind === f.kind && m.at.test(f.at)));
+      // text that is too faint to read: the browser's own sum, in both themes
+      if (info.project.metadata.contrast) for (const v of (await new AxeBuilder({ page }).withRules(['color-contrast']).analyze()).violations) for (const n of v.nodes) note(`faint, ${n.target.join(' ')} (${n.any[0]?.data?.contrastRatio} of ${n.any[0]?.data?.expectedContrastRatio})`);
       for (const f of faults) note(`${f.kind}, ${f.at}${f.text ? ` «${f.text}»` : ''}${f.by ? ` (${f.by})` : ''}`);
       if (faults.length) await info.attach(s.name, { body: await page.screenshot(), contentType: 'image/png' });
     });

@@ -34,8 +34,12 @@ test('every built page is whole', () => {
     const ids = [...live.matchAll(/\sid="([^"]+)"/g)].map(m => m[1]);
     for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) say(`two parts called #${id}`);
 
-    for (const [, , raw] of live.matchAll(/\s(href|src|srcset|content)="(\/(?!\/)[^"]*|https:\/\/poengkart\.no[^"]*)"/g)) {
-      const url = new URL(plain(raw).split(' ')[0], 'https://poengkart.no'), at = decodeURIComponent(url.pathname).slice(1);
+    for (const [attr, , raw] of live.matchAll(/\s(href|src|srcset|content)="([^"]*)"/g)) {
+      // a link with no slash in front is counted from the page it stands on; of a content="…" only an address is one
+      if (/^(#|data:|mailto:|tel:)/.test(raw) || /\scontent=/.test(attr) && !/^(\/|https:\/\/poengkart\.no)/.test(raw)) continue;
+      const url = new URL(plain(raw).trim().split(' ')[0], 'https://poengkart.no/' + f.replace(/(index)?\.html$/, ''));
+      if (url.hostname !== 'poengkart.no') continue;
+      const at = decodeURIComponent(url.pathname).slice(1);
       if (at.startsWith('_vercel/image')) {
         const src = url.searchParams.get('url') ?? '';
         if (/^https?:/.test(src) && !hostAllowed(new URL(src).hostname)) say(`a picture from ${new URL(src).hostname}, which vercel.json does not let through`);

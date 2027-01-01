@@ -80,11 +80,14 @@ DOM at all; coverage thresholds 80 % for statements, functions and lines,
 65 % for branches), `npm run e2e` the browser suite (Playwright: boot,
 permalinks, filters, points, wishes, the list, settings, the calculator,
 feedback, routes, a phone, axe, and the figure invariants) in Chromium,
-`npm run e2e:webkit` the same tests in Safari's engine, and
+`npm run e2e:webkit` the same tests in Safari's engine, `npm run
+e2e:screens` a walk over every screen at ten sizes, and
 `.venv/bin/python3 -m pytest` the dataset checks. `npm run typecheck` runs
 `tsc --noEmit`; there is no `astro check` (the project pins TypeScript 7,
 which `@astrojs/check` does not support), so the build is the check for
-`.astro` files and endpoints. GitHub Actions runs all five, plus the build,
+`.astro` files and endpoints. `npm run lint` runs oxlint
+([docs/guardrails.md](docs/guardrails.md) has every check and what it is
+for). GitHub Actions runs them all, plus the build,
 on every push to `main` and on every pull request.
 
 Production is deployed with the Vercel CLI from `main` (`vercel deploy
