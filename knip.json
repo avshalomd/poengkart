@@ -1,0 +1,27 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": [
+    "api/*.js",
+    "evals/*.ts",
+    "tools/*.mjs",
+    "tools/codemod/*.ts",
+    "web/src/main.ts",
+    "web/src/pages/**/*.{astro,ts}",
+    "web/test/**/*.ts",
+    "web/e2e/**/*.ts",
+    "web/fuzz/*.ts",
+    "server/app.ts",
+    "playwright.*.ts"
+  ],
+  "project": [
+    "api/**/*.js",
+    "evals/**/*.ts",
+    "server/**/*.{ts,mjs}",
+    "tools/**/*.{ts,mjs}",
+    "web/{src,test,e2e,fuzz}/**/*.{ts,astro}"
+  ],
+  "ignoreDependencies": [
+    "@types/supercluster"
+  ],
+  "ignoreExportsUsedInFile": true
+}

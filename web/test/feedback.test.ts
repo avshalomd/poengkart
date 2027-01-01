@@ -76,6 +76,14 @@ describe('the feedback form', () => {
     expect(ctx.rows[0]).toContain(document.querySelector('#s-list .prow .nm')!.textContent!.trim().replace(/\u00ad/g, ''));   // no unseen hyphens in a mail
   });
 
+  it('a programme in the chart is named with its level', () => {
+    loadFixtures(); initHelpers(); initListview(); stubMap();
+    openSide(asker());
+    const p = asker().programs.find(x => x.level === 'Vg1')!;
+    S.chart.prog = p;
+    expect(bugContext(null, 'school').chart).toBe(`prog: ${p.program} Vg1`);
+  });
+
   it('the snapshot names the view the reader is in', () => {
     loadFixtures(); initHelpers(); initListview(); stubMap();
     setView('list');
