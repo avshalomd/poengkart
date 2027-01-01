@@ -1,0 +1,150 @@
+# The wear that no pull request's tests look at, measured once a week.
+#
+# Every Sunday evening: code nothing uses, docs that name files that are gone,
+# pages that got heavier, how long a pull request waits for its tests, tests that
+# do not always pass (every browser test three times over, on the same code), and
+# a reader who clicks at random (web/fuzz/monkey.spec.ts) in search of crashes.
+# No model is asked and no key is needed. tools/maintenance.mjs says what each
+# check does.
+#
+# What they find is written into one issue, labelled `maintenance`, which closes
+# itself when a week finds nothing. A weekly Claude run reads that issue on Monday
+# morning and mends what it can, one small pull request at a time
+# (routines/maintenance.md).
+#
+# A pull request that changes the checks runs them too, and writes no issue.
+name: maintenance
+
+on:
+  schedule:
+    # GitHub starts a scheduled run up to nine hours late: this one is done
+    # before Monday morning all the same
+    - cron: "17 18 * * 0"
+  workflow_dispatch:
+  pull_request:
+    paths: [.github/workflows/maintenance.yml, tools/maintenance.mjs, web/fuzz/**, playwright.fuzz.config.ts, knip.json]
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: maintenance-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ASTRO_TELEMETRY_DISABLED: "1"
+  MAINTENANCE_OUT: found
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: npm ci
+      - run: pip install -q vulture==2.17
+      - run: npm run build
+      - name: The checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p found
+          for c in unused docs weight ci; do
+            node tools/maintenance.mjs $c || printf '## The check `%s` could not be made\n\nSee the run.\n' "$c" > "found/$c.md"
+          done
+      - uses: actions/upload-artifact@v4
+        with: { name: found-code, path: found, if-no-files-found: ignore, retention-days: 14 }
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { check: flaky, engine: chromium, shard: 1/5 }
+          - { check: flaky, engine: chromium, shard: 2/5 }
+          - { check: flaky, engine: chromium, shard: 3/5 }
+          - { check: flaky, engine: chromium, shard: 4/5 }
+          - { check: flaky, engine: chromium, shard: 5/5 }
+          - { check: flaky, engine: webkit, shard: 1/5 }
+          - { check: flaky, engine: webkit, shard: 2/5 }
+          - { check: flaky, engine: webkit, shard: 3/5 }
+          - { check: flaky, engine: webkit, shard: 4/5 }
+          - { check: flaky, engine: webkit, shard: 5/5 }
+          - { check: fuzz, engine: chromium, shard: 1/2 }
+          - { check: fuzz, engine: chromium, shard: 2/2 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - name: Run
+        env:
+          CI: 1
+          PLAYWRIGHT_JSON_OUTPUT_NAME: report.json
+          CONFIG: ${{ matrix.check == 'fuzz' && 'playwright.fuzz.config.ts' || matrix.engine == 'webkit' && 'playwright.webkit.config.ts' || 'playwright.config.ts' }}
+          REPEAT: ${{ matrix.check == 'flaky' && 3 || 1 }}
+          FUZZ_RUNS: 30
+        # a test that fails is what this looks for, so it does not fail the job;
+        # new seeds every week, and none that the last one used
+        run: |
+          export FUZZ_SEED=$((GITHUB_RUN_NUMBER * 100))
+          npx playwright test -c "$CONFIG" --shard=${{ matrix.shard }} --repeat-each=$REPEAT --retries=0 --reporter=json --trace off || true
+          node -e 'const s = JSON.parse(require("fs").readFileSync("report.json")).stats; console.log(s); process.exit(s.expected + s.unexpected ? 0 : 1)'
+      - id: name
+        run: echo "name=${{ matrix.check }}-${{ matrix.engine }}-$(echo ${{ matrix.shard }} | tr / -)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with: { name: "report-${{ steps.name.outputs.name }}", path: report.json, retention-days: 14 }
+
+  report:
+    needs: [code, browser]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    env:
+      TITLE: "Weekly maintenance: what the checks found"
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: in }
+      - name: What was found
+        run: |
+          mkdir -p found
+          cp in/found-code/*.md found/ 2>/dev/null || true
+          for c in flaky fuzz; do
+            node tools/maintenance.mjs $c in/report-$c-*/report.json || printf '## The check `%s` could not be made\n\nSee the run.\n' "$c" > "found/$c.md"
+          done
+          if [ "${{ needs.code.result }}" != success ] || [ "${{ needs.browser.result }}" != success ]; then
+            printf '## Some of the checks did not finish\n\nSee the run.\n' > found/run.md
+          fi
+          for c in run fuzz flaky weight ci unused docs; do
+            if [ -f "found/$c.md" ]; then cat "found/$c.md"; echo; fi
+          done > body.md
+          [ -s body.md ] || echo "Nothing to mend this week." > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+      - name: The issue
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --state open --label maintenance --limit 100 --json number,title -q ".[] | select(.title == env.TITLE) | .number" | head -1)
+          if [ -z "$(ls found)" ]; then
+            if [ -n "$n" ]; then gh issue close "$n" --comment "This week's checks found nothing. $RUN_URL"; fi
+            exit 0
+          fi
+          { echo "Measured $(date -u +%Y-%m-%d) on $GITHUB_SHA by [the weekly checks]($RUN_URL). \`routines/maintenance.md\` says what is done with it. Each week's findings replace the last, and the issue closes itself when there are none."
+            echo; head -c 60000 body.md; } > issue.md
+          gh label create maintenance --force --color 5319e7 --description "Found by the weekly checks (maintenance.yml)" > /dev/null
+          if [ -n "$n" ]; then gh issue edit "$n" --body-file issue.md
+          else gh issue create --title "$TITLE" --body-file issue.md --label maintenance; fi

@@ -90,6 +90,12 @@ which `@astrojs/check` does not support), so the build is the check for
 for). GitHub Actions runs them all, plus the build,
 on every push to `main` and on every pull request.
 
+Once a week `.github/workflows/maintenance.yml` looks for what those do not:
+tests that do not always pass, unused code, pages that got heavier, docs that
+name files that are gone, and crashes, found by a reader who clicks at random
+(`web/fuzz/monkey.spec.ts`). It writes what it finds into one issue labelled
+`maintenance`, and `routines/maintenance.md` says what is done about it.
+
 Production is deployed with the Vercel CLI from `main` (`vercel deploy
 --prod`), by hand or through the live workflow below; `tools/live/deploy.sh`
 then checks that https://poengkart.no serves `main`'s `schools.json`.
