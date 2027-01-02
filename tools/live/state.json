@@ -66,7 +66,7 @@
      "file": "akershus/akershus-2026-2027-rev4.html",
      "label": "Poenggrenser [2026]",
      "name": "akershus-2026-2027.html",
-     "sha256": "d4302822bdbae6d843710cffb6b074f8595a53c9591bdfd01fef37e27fe87730"
+     "sha256": "11304ef5a70eaabc914bee15e7d48d90e8f15a40aeaf7d0fc01c124ed961d3f3"
     }
    }
   },
@@ -88,7 +88,7 @@
      "file": "buskerud/buskerud-2026-2027-rev2.html",
      "label": "Her finner du nedre poenggrense for inntak i Buskerud 2026-2027",
      "name": "buskerud-2026-2027.html",
-     "sha256": "186e75eca5ac9c7a6cd81155a815c73720269dd16aff2fdb419f88e148dc1a13"
+     "sha256": "5df982fd9e87e011feb6ee2dfdcd8607070c84850c09f3ea94511e766c31cf8a"
     }
    }
   },
@@ -108,7 +108,7 @@
      "file": "mro/mro-powerbi-2026-2027.json",
      "label": "Karakterer",
      "name": "mro-powerbi-2026-2027.json",
-     "sha256": "98751c814010b6416fab5c0c78d85e55713e117899b8209e076a98774742e1bc"
+     "sha256": "0809647623435a6698b8cf3270f5f188b45537ae3df23c10e5f0743415205ea7"
     }
    }
   },
@@ -118,7 +118,7 @@
      "file": "oslo/oslo-2026.html",
      "label": "inntaksrunde i 2026",
      "name": "oslo-2026.html",
-     "sha256": "1d09450460ac2d45d0a9bcd4915036c64fd4cccc56a3338779a99626a95577a9"
+     "sha256": "554d7d1527f2fb24c4b50f5b7550108cdb0f054955cef3d8dd5442896c394b57"
     }
    }
   },
